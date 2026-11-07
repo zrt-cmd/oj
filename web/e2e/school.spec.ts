@@ -1,0 +1,52 @@
+import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const env = readFileSync(resolve(process.cwd(), '../.env'), 'utf8');
+const password = /^DEMO_PASSWORD=(.+)$/m.exec(env)?.[1].trim();
+
+test('teacher publishes an assignment; student joins, submits and sees a real service state', async ({ page }) => {
+  if (!password) throw Error('Run scripts/init_env.py and seed_demo before E2E.');
+  const suffix = Date.now().toString();
+  const className = `浏览器回归班级-${suffix}`;
+  const title = `输入输出回归-${suffix}`;
+  await page.goto('/school/');
+  await page.getByLabel('用户名', { exact: true }).fill('teacher');
+  await page.getByLabel('密码', { exact: true }).fill(password);
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await expect(page.getByText('教师工作台', { exact: true })).toBeVisible();
+  await page.getByLabel('新班级名称').fill(className);
+  await page.getByRole('button', { name: '创建班级', exact: true }).click();
+  const row = page.locator('.school-list-row').filter({ hasText: className });
+  await expect(row).toBeVisible();
+  const code = /班级码：([a-f0-9]+)/.exec(await row.innerText())?.[1];
+  expect(code).toBeTruthy();
+  await page.getByLabel('选择在线题目').selectOption({ label: 'A + B：读取并输出' });
+  await page.getByLabel('作业名称', { exact: true }).fill(title);
+  await page.getByLabel('作业所属班级').selectOption({ label: className });
+  await page.getByRole('button', { name: '发布作业', exact: true }).click();
+  await expect(page.locator('.school-assignment').filter({ hasText: title })).toBeVisible();
+  await page.getByRole('button', { name: '退出', exact: true }).click();
+  await page.getByLabel('用户名', { exact: true }).fill('student');
+  await page.getByLabel('密码', { exact: true }).fill(password);
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await expect(page.getByText('学生工作台', { exact: true })).toBeVisible();
+  await page.getByLabel('班级码', { exact: true }).fill(code!);
+  await page.getByRole('button', { name: '加入班级', exact: true }).click();
+  const assignment = page.locator('.school-assignment').filter({ hasText: title });
+  await expect(assignment).toBeVisible();
+  await assignment.getByRole('button', { name: 'A + B：读取并输出', exact: true }).click();
+  await page.getByLabel('Python 代码', { exact: true }).fill('print(sum(map(int, input().split())))');
+  await page.getByRole('button', { name: '提交到服务端评测' }).click();
+  await expect(page.getByText('提交编号：', { exact: false }).first()).toBeVisible();
+  // Full Compose may return AC; API-only development must expose a queue failure.
+  await expect(page.locator('.school-result')).toContainText(/评测结果：(AC|服务失败)/, { timeout: 30000 });
+  const testCases = await page.request.get('/api/v1/test-cases/');
+  expect((await testCases.json()).count).toBe(0);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+  expect(overflow).toBe(false);
+  await page.screenshot({ path: '../artifacts/school-desktop.png', fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);
+  await page.screenshot({ path: '../artifacts/school-mobile.png', fullPage: true });
+});

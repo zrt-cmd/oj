@@ -1,0 +1,13 @@
+.git
+.venv
+.env
+.env.*
+**/node_modules
+**/__pycache__
+**/*.sqlite3
+**/.pytest_cache
+web/dist
+workspace
+reports
+.paperleet
+artifacts

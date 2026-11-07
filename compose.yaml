@@ -1,0 +1,114 @@
+name: gzist-oj
+
+x-backend-env: &backend-env
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Run scripts/init_env.py first}
+  DJANGO_DEBUG: ${DJANGO_DEBUG:-1}
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+  CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+  DJANGO_SSL_REDIRECT: ${DJANGO_SSL_REDIRECT:-1}
+  DB_ENGINE: postgres
+  POSTGRES_HOST: db
+  POSTGRES_PORT: '5432'
+  POSTGRES_DB: ${POSTGRES_DB:-gzist_oj}
+  POSTGRES_USER: ${POSTGRES_USER:-gzist}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/init_env.py first}
+  REDIS_URL: redis://redis:6379/0
+  AI_PROVIDER: ${AI_PROVIDER:-disabled}
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: deploy/backend.Dockerfile
+  environment: *backend-env
+  restart: unless-stopped
+  depends_on:
+    db: {condition: service_healthy}
+    redis: {condition: service_healthy}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-gzist_oj}
+      POSTGRES_USER: ${POSTGRES_USER:-gzist}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/init_env.py first}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    ports: ['127.0.0.1:5432:5432']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+  redis:
+    image: redis:7.4-alpine
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    volumes: [redis_data:/data]
+    ports: ['127.0.0.1:6379:6379']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+  init:
+    <<: *backend
+    restart: 'no'
+    command: ['sh', '-c', 'python manage.py migrate --noinput && python manage.py collectstatic --noinput']
+    volumes: [static_data:/app/backend/staticfiles]
+  api:
+    <<: *backend
+    depends_on:
+      init: {condition: service_completed_successfully}
+    healthcheck:
+      test: ['CMD', 'python', '-c', 'import urllib.request; r=urllib.request.Request("http://127.0.0.1:8000/api/health", headers={"X-Forwarded-Proto":"https"}); urllib.request.urlopen(r, timeout=3)']
+      interval: 10s
+      timeout: 5s
+      retries: 15
+  judge:
+    build:
+      context: .
+      dockerfile: deploy/judge.Dockerfile
+    # go-judge needs namespaces/cgroups. This trusted service gets no app/DB/model secrets.
+    privileged: true
+    command: ['-http-addr=0.0.0.0:5050', '-auth-token=${JUDGE_TOKEN:?Run scripts/init_env.py first}', '-no-fallback', '-parallelism=2']
+    networks: [judge_net]
+    restart: unless-stopped
+  judge-worker:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      JUDGE_URL: http://judge:5050
+      JUDGE_TOKEN: ${JUDGE_TOKEN:?Run scripts/init_env.py first}
+    command: ['celery', '-A', 'config', 'worker', '-Q', 'judge', '--concurrency=2', '--loglevel=INFO']
+    depends_on:
+      init: {condition: service_completed_successfully}
+      judge: {condition: service_started}
+    networks: [default, judge_net]
+  ai-worker:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+    command: ['celery', '-A', 'config', 'worker', '-Q', 'ai', '--concurrency=2', '--loglevel=INFO']
+    depends_on:
+      init: {condition: service_completed_successfully}
+  web:
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+    ports: ['127.0.0.1:8080:80']
+    volumes: [static_data:/var/www/django-static:ro]
+    depends_on:
+      api: {condition: service_healthy}
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  static_data:
+networks:
+  judge_net:
+    internal: true

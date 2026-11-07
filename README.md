@@ -1,0 +1,108 @@
+# 广州理工 OJ 与 AI 助教开发骨架
+
+供团队继续开发的在线教学项目：保留 PaperLeet 的 React 练习界面与题库，新增 Django/DRF 教学后台、正式提交记录、Redis/Celery 任务、独立判题沙箱和分级 AI 助教接口。
+
+这是第一版开发骨架，不是已经通过全校规模验收的完整多模态平台。原版来源与 MIT 许可见 [上游记录](docs/UPSTREAM.md)，原许可证保留在根目录 `LICENSE`。
+
+## 当前功能
+
+- 学生/教师/管理员登录，session + CSRF，账号与班级访问隔离。
+- 班级创建/加入、作业发布与查询，教师查看自己班级作业的提交。
+- Python 输入输出题提交、代码与测试快照、异步状态、历史查询和隔离判题适配器。
+- AI 三档提示 API 与独立队列；默认关闭，配置真实服务后使用，不返回虚构演示答案。
+- 当前导出 58 篇论文、78 个原版算法练习及可视化，保留本地学习工具。
+- 数据库迁移、示例数据、Compose、项目检查和团队文档。
+
+正式在线判题首版只支持 Python 输入输出题，内置 A+B 示例。PaperLeet 函数式 PyTorch 练习保留为本机学习模式，学校模式不将其学习测试当作正式成绩；团队后续需补可信在线适配器。尚未实现语音、录屏分析、RAG、微调和教学效果研究。
+
+## 本机运行前端和后台
+
+适合 Windows 成员先看界面、开发业务、跑测试，不要求 Docker 启动。需要 Python 3.12、Node.js 22/24 和 Git。根目录 PowerShell 执行：
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.lock
+npm.cmd --prefix web ci
+.\.venv\Scripts\python.exe scripts/init_env.py
+.\.venv\Scripts\python.exe scripts/export_catalog.py
+.\.venv\Scripts\python.exe backend/manage.py migrate
+.\.venv\Scripts\python.exe backend/manage.py seed_demo
+.\.venv\Scripts\python.exe backend/manage.py import_paperleet --owner teacher
+.\.venv\Scripts\python.exe scripts/dev_school.py
+```
+
+打开 <http://127.0.0.1:5173/school/>；管理员后台 <http://127.0.0.1:8000/admin/>。
+
+演示账号为 `admin`、`teacher`、`student`，密码由初始化脚本随机生成，**在自己电脑的 `.env` 查看 `DEMO_PASSWORD`**。初始化不会覆盖现有 `.env`，seed 不重置已有密码。
+
+此模式默认 SQLite，仅供 UI/API 开发。没有 Redis、worker 和 Linux 沙箱时，提交会显示队列/服务失败；不会在本机后台直接执行学生代码。完整判题使用 Compose。不要将 SQLite API 接到使用另一套 PostgreSQL 数据库的 worker。
+
+macOS/Linux 在虚拟环境中使用 `python`、`npm`；虚拟环境解释器为 `.venv/bin/python`。
+
+## 完整服务栈
+
+需要 Linux Docker Engine 或 Windows Docker Desktop 的 WSL2 Linux 引擎。根目录 `.env` 初始化后：
+
+```bash
+docker compose up --build -d
+```
+
+PowerShell 安全传入本机生成的演示密码，初始化容器里的开发数据库：
+
+```powershell
+$demoEntry = Get-Content -LiteralPath .env | Where-Object { $_ -like 'DEMO_PASSWORD=*' }
+$env:DEMO_PASSWORD = $demoEntry.Substring('DEMO_PASSWORD='.Length)
+docker compose exec -e DEMO_PASSWORD api python manage.py seed_demo
+Remove-Item Env:DEMO_PASSWORD
+docker compose exec api python manage.py import_paperleet --owner teacher
+```
+
+访问 <http://127.0.0.1:8080/school/>。服务包括 web、api、db、redis、judge、judge-worker、ai-worker；init 自动迁移并收集后台静态文件。judge 不公开主机端口。
+
+模型密钥只放本机 `.env`，按 [部署说明](docs/DEPLOYMENT.md) 启用。
+
+## 团队代码入口
+
+```text
+backend/config/             Django 配置、路由与 Celery 入口
+backend/school/             教学模型、权限、接口、任务、判题/AI 适配器
+backend/school/tests/       权限、提交快照、队列与判题回归
+web/src/school/             教学工作台与带会话/CSRF的 API 客户端
+web/src/                   保留的 PaperLeet 学习界面
+paperleet/                 原版本地 CLI 和学习工具
+problems/ + papers.yaml     论文练习题包和课程编排
+deploy/ + compose.yaml      服务镜像、Nginx 与容器编排
+scripts/                   初始化、导出、开发启动与检查
+docs/                      架构、API、部署、团队协作、上游来源
+```
+
+先读 [架构](docs/ARCHITECTURE.md)、[接口](docs/API.md)、[团队开发](docs/TEAM_DEVELOPMENT.md)、[部署](docs/DEPLOYMENT.md)。
+
+## 检查与回归
+
+```powershell
+.\.venv\Scripts\python.exe scripts/check_project.py
+```
+
+检查包含后台测试、迁移漂移、原版前端检查和学校模式构建。接口测试模拟队列和沙箱，真实 PostgreSQL/Redis/go-judge 链路需要另做 Linux Compose E2E。
+
+启动开发服务器、安装 Chrome 后，可执行 `npm.cmd --prefix web run test:e2e` 验证教师和学生流程。该测试会在开发数据库创建回归班级/作业，勿对正式教学库运行。当前已验证范围与未覆盖项目见 [验证记录](docs/VALIDATION.md)。
+
+## 原版个人本机练习
+
+运行原版函数式算法测试需单独安装原版 PyTorch 依赖并切换 offline 前端：
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e .
+# 终端一
+.\.venv\Scripts\python.exe -m paperleet.cli serve
+# 终端二
+$env:VITE_API_MODE = 'offline'
+npm.cmd --prefix web run dev
+```
+
+访问 <http://127.0.0.1:5173/>。切回学校模式时移除临时环境变量或设为 `school`。原版说明保存在 `docs/upstream/`。
+
+## 交付边界
+
+正式数据、成果署名和知识产权按学校项目约定管理；开源来源与自主贡献分开记录。不要提交 `.env`、学生数据、数据库或模型密钥。上线前需要 HTTPS、独立判题隔离验证、监控备份和真实负载测试。
