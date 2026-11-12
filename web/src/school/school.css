@@ -282,3 +282,9 @@
   .school-details li{grid-template-columns:1fr;gap:2px}
   .school-recent li{grid-template-columns:1fr auto}
 }
+
+/* 标题下的主题色短横杠：页面标题 3px，区块标题 2px */
+.school-main h1{position:relative;padding-bottom:10px}
+.school-main h1::after{content:"";position:absolute;left:0;bottom:0;width:320px;max-width:100%;height:3px;background:var(--oj-brand-blue)}
+.school-workspace-pane h2{position:relative;padding-bottom:8px}
+.school-workspace-pane h2::after{content:"";position:absolute;left:0;bottom:0;width:320px;max-width:100%;height:2px;background:var(--oj-brand-blue)}
