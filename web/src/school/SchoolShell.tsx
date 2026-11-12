@@ -1,12 +1,12 @@
 ﻿import { useCallback, useEffect, useState } from 'react';
 import App from '../App';
 import type { Assignment, Classroom, Page, Problem, User } from './api';
-import { api, onSessionExpired, session, signIn, signOut } from './api';
+import { api, onSessionExpired, session, signOut } from './api';
 import Account from './Account';
 import Assignments from './Assignments';
 import Classrooms from './Classrooms';
 import History from './History';
-import LoginPreview from './LoginPreview';
+import LoginPage from './LoginPage';
 import ProblemBank from './ProblemBank';
 import ProgressPanel from './ProgressPanel';
 import Publish from './Publish';
@@ -79,19 +79,10 @@ export default function SchoolShell() {
   }
 
   if (loading) return <main className="school-main"><p role="status">正在连接服务…</p></main>;
-  if (!user) {
-    const enter = (value: User) => { setError(''); setUser(value); };
-    const variant = loginVariant();
-    // ?login=a / ?login=b 预览两套改版方案；不带参数仍是原来的整页布局。
-    if (variant !== 'classic') return <>
-      {error && <p className="login-global-error" role="alert">{error}</p>}
-      <LoginPreview variant={variant} onLogin={enter} />
-    </>;
-    return <main className="school-main">
-      {error && <p className="school-error" role="alert">{error}</p>}
-      <Login onLogin={enter} />
-    </main>;
-  }
+  if (!user) return <>
+    {error && <p className="login-global-error" role="alert">{error}</p>}
+    <LoginPage onLogin={value => { setError(''); setUser(value); }} />
+  </>;
 
   return <>
     <header className="school-nav">
@@ -127,11 +118,6 @@ export default function SchoolShell() {
       setError((failure as Error).message);
     }
   }
-}
-
-function loginVariant(): 'classic' | 'a' | 'b' {
-  const value = new URLSearchParams(location.search).get('login');
-  return value === 'a' || value === 'b' ? value : 'classic';
 }
 
 function isActive(route: Route, view: Route['view']): boolean {
@@ -196,45 +182,5 @@ function NoAccess({ text }: { text: string }) {
     <h1>没有访问权限</h1>
     <p className="school-help">{text}</p>
     <button onClick={() => navigate({ view: 'bank', filters: emptyBank })}>返回题库</button>
-  </section>;
-}
-
-function Login({ onLogin }: { onLogin: (user: User) => void }) {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  return <section className="school-login">
-    <div>
-      <p className="school-eyebrow">广州理工学院 · 程序设计教学</p>
-      <h1>题目、代码与真实评测结果</h1>
-      <p>教师布置作业并查看成绩；学生在线编写 Python，提交后由隔离沙箱逐例评测，结果以通过、答案错误、超时、超内存、运行错误或输出超限显示。</p>
-      <ul className="school-login-points">
-        <li>正式提交进入服务端判题队列，不依赖浏览器计算</li>
-        <li>公开样例与自定义输入可以单独运行，不计成绩</li>
-        <li>提交历史与个人进度可随时复核</li>
-      </ul>
-    </div>
-    <form onSubmit={async event => {
-      event.preventDefault();
-      setBusy(true);
-      setError('');
-      try {
-        const value = await signIn(username, password);
-        setPassword('');
-        onLogin(value);
-      } catch (failure) {
-        setError((failure as Error).message);
-      } finally {
-        setBusy(false);
-      }
-    }}>
-      <h2>登录教学工作台</h2>
-      <label>用户名<input autoComplete="username" required value={username} onChange={event => setUsername(event.target.value)} /></label>
-      <label>密码<input type="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} /></label>
-      {error && <p className="school-error" role="alert">{error}</p>}
-      <button className="school-primary" disabled={busy}>{busy ? '正在登录…' : '登录'}</button>
-      <p className="school-help">账号由任课教师或管理员发放，没有公开注册入口。</p>
-    </form>
   </section>;
 }

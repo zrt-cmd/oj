@@ -7,10 +7,10 @@ const MARK = <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true" 
     strokeLinecap="round" strokeLinejoin="round" />
 </svg>;
 
-// 登录页两套视觉方案，用 ?login=a / ?login=b 预览；默认仍是原来的整页布局。
-// 两套都不做业务逻辑，只决定外壳；表单在 LoginForm 里。
-export default function LoginPreview({ variant, onLogin }: { variant: 'a' | 'b'; onLogin: (user: User) => void }) {
-  if (variant === 'a') return <div className="login-a" data-login="a">
+// 登录页：左侧品牌区满高，右侧居中登录卡片。
+// 品牌区只放校名与定位，不做营销长文；移动端折叠成顶部品牌条。
+export default function LoginPage({ onLogin }: { onLogin: (user: User) => void }) {
+  return <div className="login-a" data-login="a">
     <aside className="login-a-brand">
       <div className="login-brand">
         <span className="login-mark">{MARK}</span>
@@ -34,24 +34,8 @@ export default function LoginPreview({ variant, onLogin }: { variant: 'a' | 'b';
       <div className="login-card">
         <h1>登录</h1>
         <p className="login-sub">使用任课教师或管理员发放的账号</p>
-        <LoginForm variant="a" onLogin={onLogin} />
+        <LoginForm onLogin={onLogin} />
       </div>
     </section>
-  </div>;
-
-  return <div className="login-b" data-login="b">
-    <header className="login-b-bar">
-      <span className="login-mark small">{MARK}</span>
-      <strong>广州理工 OJ</strong>
-      <span className="login-b-note">程序设计教学平台</span>
-    </header>
-    <main className="login-b-main">
-      <div className="login-card">
-        <h1>登录教学工作台</h1>
-        <p className="login-sub">账号由任课教师或管理员发放</p>
-        <LoginForm variant="b" onLogin={onLogin} />
-      </div>
-    </main>
-    <footer className="login-b-foot">广州理工学院 · 程序设计教学平台 · v0.1.0</footer>
   </div>;
 }

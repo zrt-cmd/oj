@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+﻿import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -33,7 +33,7 @@ export async function signIn(page: Page, username: string, password = demoPasswo
   await page.waitForFunction(() => {
     const account = document.querySelector('.school-account');
     if (account) return !account.textContent?.includes('正在连接');
-    return !!document.querySelector('.school-login');
+    return !!document.querySelector('[data-login]');
   });
   // 已经是目标账号就直接复用会话，避免反复登录撞上 10 次/分钟的登录限流。
   const current = await page.request.get('/api/v1/session/')
