@@ -130,6 +130,21 @@ test.describe('学生做题', () => {
     await go(page, '题库');
     await expectNoHorizontalScroll(page);
   });
+
+  test('快捷键可以触发运行与提交', async ({ page }) => {
+    await signIn(page, 'student');
+    await openAssignmentProblem(page, state.title, state.problems[0]);
+    await setCode(page, 'a, b = map(int, input().split())\nprint(a + b)');
+    await page.getByLabel('自定义输入（stdin）').fill('2 3\n');
+
+    // Ctrl+' 运行自定义输入
+    await page.keyboard.press('Control+Quote');
+    await expect(page.locator('.school-panel').filter({ hasText: '运行结果' })).toBeVisible({ timeout: 20000 });
+
+    // Ctrl+Enter 正式提交
+    await page.keyboard.press('Control+Enter');
+    await expect(page.locator('.school-panel').filter({ hasText: '评测结论' })).toContainText(/提交编号/, { timeout: 20000 });
+  });
 });
 
 test.describe('教师核对与题面安全', () => {
