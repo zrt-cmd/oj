@@ -1,5 +1,4 @@
-﻿import { useCallback, useEffect, useState } from 'react';
-import App from '../App';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type { Assignment, Classroom, Page, Problem, User } from './api';
 import { api, onSessionExpired, session, signOut } from './api';
 import Account from './Account';
@@ -11,11 +10,15 @@ import ProblemBank from './ProblemBank';
 import ProgressPanel from './ProgressPanel';
 import Publish from './Publish';
 import TeacherResults from './TeacherResults';
-import Workspace from './Workspace';
 import { navigate, parseHash } from './router';
 import type { Route } from './router';
 import { emptyBank } from './router';
 import './school.css';
+
+// 这两个入口很重：App 带着整个 PaperLeet 学习界面，Workspace 带着 CodeMirror 与 KaTeX。
+// 都改成按需加载，登录页和题库页就不用为它们下载几百 KB。
+const App = lazy(() => import('../App'));
+const Workspace = lazy(() => import('./Workspace'));
 
 type NavItem = { view: Route['view']; label: string; teacherOnly?: boolean; studentOnly?: boolean };
 
@@ -74,7 +77,9 @@ export default function SchoolShell() {
       <aside className="school-library-note">
         论文学习题库：草稿保存在当前浏览器。课程作业与在线评测请进入<a href="/school/">教学工作台</a>。
       </aside>
-      {!loading && <App key={user?.id ?? 'guest'} />}
+      {!loading && <Suspense fallback={<main className="school-main"><p role="status">正在加载学习界面…</p></main>}>
+        <App key={user?.id ?? 'guest'} />
+      </Suspense>}
     </>;
   }
 
@@ -162,7 +167,9 @@ function Dashboard({ route, user }: { route: Route; user: User }) {
   return <>
     {error && <p className="school-error" role="alert">{error}</p>}
     {route.view === 'bank' && <ProblemBank filters={route.filters} />}
-    {route.view === 'problem' && <Workspace problemId={route.id} assignmentId={route.assignment} user={user} />}
+    {route.view === 'problem' && <Suspense fallback={<p role="status">正在加载做题页…</p>}>
+      <Workspace problemId={route.id} assignmentId={route.assignment} user={user} />
+    </Suspense>}
     {route.view === 'assignments' && <Assignments assignments={assignments} problems={problems} user={user} loading={loading} />}
     {route.view === 'history' && <History user={user} filters={route.filters} problems={problems} assignments={assignments} />}
     {route.view === 'progress' && (teacher ? <NoAccess text="进度页面向学生展示个人通过情况。" /> : <ProgressPanel />)}

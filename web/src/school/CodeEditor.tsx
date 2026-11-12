@@ -1,4 +1,4 @@
-import { python } from '@codemirror/lang-python';
+﻿import { python } from '@codemirror/lang-python';
 import { indentUnit } from '@codemirror/language';
 import { EditorView } from '@codemirror/view';
 import CodeMirror from '@uiw/react-codemirror';
@@ -13,7 +13,7 @@ type Props = {
 
 // Python 编辑器：语法高亮、四空格缩进、自动补全括号。
 // 关闭自动补全弹窗，避免考试环境下弹出的候选框打断输入。
-export default function CodeEditor({ value, onChange, readOnly = false, label = 'Python 代码', height = '340px' }: Props) {
+export default function CodeEditor({ value, onChange, readOnly = false, label = 'Python 代码', height = 'min(40dvh, 340px)' }: Props) {
   return <CodeMirror
     value={value}
     height={height}

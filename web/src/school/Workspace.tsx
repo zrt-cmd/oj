@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Assignment, Page, Problem, Run, Submission, User } from './api';
 import { ApiError, api, newId, query } from './api';
 import { clearLastSubmission, loadDraft, loadLastSubmission, saveDraft, saveLastSubmission } from './draft';
@@ -34,6 +34,9 @@ export default function Workspace({ problemId, assignmentId, user }: Props) {
   const [recent, setRecent] = useState<Submission[]>([]);
 
   const teacher = user.role === 'teacher';
+  // 提前算好“是否有任务在评测中”：提交/运行/快捷键都要用它做互斥，
+  // 放在下方会导致快捷键在加载态下读到未初始化的绑定。
+  const active = !!submission && isRunning(submission.status);
 
   useEffect(() => {
     let active = true;
@@ -107,7 +110,7 @@ export default function Workspace({ problemId, assignmentId, user }: Props) {
   usePolling(!!run && isRunning(run.status), pollRun);
 
   async function startRun(payload: { sample?: number; stdin?: string }) {
-    if (!problem) return;
+    if (!problem || runBusy || active) return;
     setRunBusy(true);
     setRunNotice('');
     setError('');
@@ -127,7 +130,7 @@ export default function Workspace({ problemId, assignmentId, user }: Props) {
   }
 
   async function submit() {
-    if (!problem) return;
+    if (!problem || submitting || active) return;
     setSubmitting(true);
     setError('');
     const id = pendingId ?? newId();
@@ -166,6 +169,26 @@ export default function Workspace({ problemId, assignmentId, user }: Props) {
     }
   }
 
+  // 快捷键：Ctrl/⌘ + Enter 正式提交，Ctrl/⌘ + ' 运行自定义输入。
+  // 用 ref 保存最新处理函数，避免每次输入都重新绑定全局监听。
+  const shortcut = useRef({ submit, run: () => startRun({ stdin }) });
+  shortcut.current = { submit, run: () => startRun({ stdin }) };
+  useEffect(() => {
+    if (teacher) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        void shortcut.current.submit();
+      } else if (event.key === "'" || event.key === '’') {
+        event.preventDefault();
+        void shortcut.current.run();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [teacher]);
+
   if (loading) return <section className="school-section"><p role="status">正在加载题目…</p></section>;
   if (!problem) return <section className="school-section">
     <p className="school-error" role="alert">{error || '题目不存在或没有访问权限。'}</p>
@@ -173,7 +196,6 @@ export default function Workspace({ problemId, assignmentId, user }: Props) {
   </section>;
 
   const due = dueState(assignment?.due_at ?? null);
-  const active = !!submission && isRunning(submission.status);
 
   return <section className="school-section">
     <div className="school-heading">
@@ -248,6 +270,7 @@ export default function Workspace({ problemId, assignmentId, user }: Props) {
               <p className="school-help">
                 运行不会产生成绩，也不会出现在提交历史里；只有“正式提交评测”才会被记为一次提交。
                 {pendingId && ' 上次提交未确认，重试沿用同一个提交编号。'}
+                {' '}快捷键：Ctrl/⌘ + Enter 提交，Ctrl/⌘ + &apos; 运行。
               </p>
             </>}
       </div>
