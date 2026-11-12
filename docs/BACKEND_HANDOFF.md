@@ -1,6 +1,6 @@
 # B 后端交接说明
 
-版本：2026-11-12（对应迁移 `0002`、`0003`）
+版本：2026-11-12（对应 v1.4 判题文档与迁移 `0002`、`0003`）
 范围：MVP 分工文档中 B-01 至 B-05 的业务后端与集成部分。前端页面、真实 go-judge 验收仍由 A/C 完成。
 
 接口字段的唯一依据是 [API 文档](API.md)；本文只说明交付内容、交接动作和当前验证边界。
@@ -32,6 +32,7 @@
 - 同一 UUID 同内容重试优先返回原记录，即使作业已截止；不同内容返回 400。
 - 沙箱状态统一映射：`Accepted` 后比较输出得到 AC/WA；TLE/MLE/OLE/RE 按状态映射；未知状态、Internal Error、File Error、格式异常、HTTP 故障统一记为 `failed`，不伪造成 WA/AC。
 - `report` 只包含安全摘要：逐例通过状态、结论、耗时/内存、题目版本和限制，不含私有输入、期望输出或原始运行内容。
+- 按 `Submission/Run/Hint` UUID 记录接收、入队、领取、结束日志；日志不包含源码、stdin 或私有测试内容，可用于 J1/J4 证据串联。
 
 ### B-04 独立运行、进度与成绩
 
@@ -52,6 +53,27 @@
 - `backend/school/management/commands/verify_mvp_problems.py --pack ...`：需在可访问 go-judge 的环境运行，逐题验证参考程序 AC、代表性错解至少被一组测试拒绝。
 - AI 默认 `disabled`：`POST /api/v1/hints/` 立即返回 503，不创建 HintRequest、不入队、不调用模型。
 - `recover_tasks` 现在也恢复陈旧的 `Run` 任务。
+
+## 1.1 与 v1.4 文档的闸门对应
+
+| 闸门 | B 的交付状态 |
+| --- | --- |
+| M1 接口与题目基线 | `docs/API.md` 已定稿；受限题包含 10 题、私有测试和参考/错解，C 可用 `p01-a-plus-b` 先联调 |
+| M2 真实判题贯通 | C 负责打通；B 按 UUID 对照 API、worker 日志与 PostgreSQL |
+| M3 业务与页面闭环 | 权限、题库、运行、进度、成绩/CSV、10 题导入代码完成；真实证据待 C，页面待 A |
+| M4 运行保障 | B 配合核对数据；`recover_tasks` 覆盖 Submission/Run/Hint 陈旧任务 |
+| M5 版本签收 | B 统筹归档 J1–J8 证据、迁移版本、镜像版本和未解决问题 |
+
+J1–J8 的真实服务栈验收尚未完成，当前只能提供模拟回归和接口实现。各项状态见 [VALIDATION.md](VALIDATION.md)。
+
+## 1.2 10 道题的导入方式与来源记录
+
+- 公开元数据（题面、输入输出说明、约束、模板、难度、标签、公开样例）在 `backend/school/management/commands/_mvp_problems.py`。
+- 每题的 `source` 由 `seed_mvp` 写入 `广州理工 OJ 原创练习题`；题目、模板和公开样例可以留在仓库。
+- 私有测试、参考程序、代表性错解由仓库外受限题包提供，每题至少 5 组私有测试；不得提交到 Git 或前端。
+- 导入命令：`python backend/manage.py seed_mvp --pack /受限路径/pilot_pack.json`。
+- 数据核对：题目数 10、每题公开样例 2 组、私有测试 5 组、2 名教师、30 名学生、2 个班级、4 份多题作业。
+- 真实逐题 AC/非 AC：`verify_mvp_problems --pack ...`，需在 go-judge 可达环境运行。
 
 ## 2. 文件索引
 
@@ -89,15 +111,16 @@ docs/API.md                                      前端/后端/判题唯一接�
 
 1. 执行新迁移后重启 api/worker：`python manage.py migrate`。
 2. `run_code` 与 `judge_submission` 复用 `judge` 队列；Compose 的 judge-worker 已能消费，但运行与正式提交会竞争并发槽位，需按真实负载调 `--concurrency`。
-3. 把受限题包复制到 worker 后执行：
+3. M1 联调可先用受限题包中的 `p01-a-plus-b` 验证参考/错解；正式 J1/J2 仍必须经 API → Celery → go-judge，不能用 `verify_mvp_problems` 代替。
+4. 把受限题包复制到 worker 后执行：
    ```bash
    docker compose cp /受限路径/pilot_pack.json judge-worker:/tmp/pilot_pack.json
    docker compose exec judge-worker python manage.py verify_mvp_problems --pack /tmp/pilot_pack.json
    ```
    该命令要求 `JUDGE_URL`/`JUDGE_TOKEN` 可达，不能用 SQLite 模拟结果代替。
-4. 真实验收至少覆盖：正确解 AC、错误解 WA、死循环 TLE、超内存 MLE、异常退出 RE、超输出 OLE、未知沙箱状态 `failed`、重复投递不重复执行、陈旧任务恢复。
-5. 新环境变量：`MAX_UNFINISHED_SUBMISSIONS`、`MAX_UNFINISHED_RUNS`、`MVP_PASSWORD`；Compose 已透传前两个（有默认值），`MVP_PASSWORD` 只在执行 seed 时通过 `-e` 传入。
-6. 备份/恢复时注意新增 `Run` 表和历史未评记录的统计口径：成绩只认正式 `Submission`。
+5. 真实验收至少覆盖：正确解 AC、错误解 WA、死循环 TLE、超内存 MLE、异常退出 RE、超输出 OLE、未知沙箱状态 `failed`、重复投递不重复执行、陈旧任务恢复。
+6. 新环境变量：`MAX_UNFINISHED_SUBMISSIONS`、`MAX_UNFINISHED_RUNS`、`MVP_PASSWORD`；Compose 已透传前两个（有默认值），`MVP_PASSWORD` 只在执行 seed 时通过 `-e` 传入。
+7. 备份/恢复时注意新增 `Run` 表和历史未评记录的统计口径：成绩只认正式 `Submission`。
 
 ## 5. 本机运行与检查
 
@@ -120,17 +143,17 @@ DJANGO_SETTINGS_MODULE=config.test_settings .venv/Scripts/python.exe backend/man
 
 已执行：
 
-- 59 项后端回归全部通过；Django check、迁移漂移检查通过；前端 `check` 与学校模式构建通过。
+- 63 项后端回归全部通过；Django check、迁移漂移检查通过；前端 `check` 与学校模式构建通过。
 - 10 道题的参考解在本机普通 Python 子进程中逐组通过；代表性错解至少被一组测试拒绝。
 - `seed_mvp --pack` 幂等创建 10 题、2 教师、30 学生、2 班级、4 份作业。
 
 未执行/未完成：
 
-- 本机没有可用 go-judge，`verify_mvp_problems` 未运行；真实 AC/WA/TLE/MLE/RE/OLE、隔离、Compose E2E 仍需 C 验收。
+- 本机没有可用 go-judge，`verify_mvp_problems` 未运行；J1/J2/J6/J7 的真实服务栈验收未完成，J3/J4/J5 只有模拟回归，J8 未验证。真实 AC/WA/TLE/MLE/RE/OLE、隔离、Compose E2E 仍需 C 验收。
 - 300 人并发、72 小时稳定性、备份恢复、HTTPS 和教学效果研究不在本 MVP 验证范围。
 - 前端尚未接入新增接口；AI 页面入口尚未隐藏。
 - 试点题面、模板和公开样例可以留在仓库；私有测试、参考/错解和账号密码通过仓库外受限题包/环境变量交接，不进入 Git、镜像或前端静态资源。`pilot_pack*.json` 已在 `.gitignore` 中。
-- 若仓库历史中曾提交过受限题包，需在正式公开前清理历史或把仓库转为受限访问。
+- 远程分支已重写为不含受限题包的提交，但旧提交 `b829780` 仍可能通过 Gitee commit hash 访问；正式公开前必须将仓库设为私有或联系 Gitee 清理不可达旧对象。
 
 ## 7. 回滚与迁移注意
 

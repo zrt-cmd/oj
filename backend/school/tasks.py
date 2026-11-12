@@ -12,15 +12,18 @@ def judge_submission(identifier):
     if not claimed:
         return
     submission = Submission.objects.get(pk=identifier)
+    logger.info('Submission id=%s claimed', identifier)
     try:
         from .judging import grade_submission
         verdict, report = grade_submission(submission)
         Submission.objects.filter(pk=identifier, status='running').update(
             status='succeeded', verdict=verdict, report=report, error='', updated_at=timezone.now())
+        logger.info('Submission id=%s finished status=succeeded verdict=%s', identifier, verdict)
     except Exception:
         logger.exception('Submission %s failed', identifier)
         Submission.objects.filter(pk=identifier, status='running').update(
             status='failed', error='评测服务未能完成任务，请管理员检查队列及沙箱。', updated_at=timezone.now())
+        logger.info('Submission id=%s finished status=failed', identifier)
 
 
 @shared_task
@@ -30,6 +33,7 @@ def run_code(identifier):
     if not claimed:
         return
     run = Run.objects.select_related('problem', 'sample').get(pk=identifier)
+    logger.info('Run id=%s claimed', identifier)
     try:
         from .judging import (INFRA_STATUSES, KNOWN_STATUSES, SandboxUnavailable, normalized_output,
                               run_python)
@@ -50,10 +54,12 @@ def run_code(identifier):
                 run.sample.expected_stdout)
         Run.objects.filter(pk=identifier, status='running').update(
             status='succeeded', result=payload, error='', updated_at=timezone.now())
+        logger.info('Run id=%s finished status=succeeded sandbox=%s', identifier, sandbox_status)
     except Exception:
         logger.exception('Run %s failed', identifier)
         Run.objects.filter(pk=identifier, status='running').update(
             status='failed', error='运行服务未能完成任务，请管理员检查队列及沙箱。', updated_at=timezone.now())
+        logger.info('Run id=%s finished status=failed', identifier)
 
 
 @shared_task
@@ -61,6 +67,7 @@ def generate_hint(identifier):
     if not HintRequest.objects.filter(pk=identifier, status='queued').update(status='running', updated_at=timezone.now()):
         return
     hint = HintRequest.objects.select_related('submission').get(pk=identifier)
+    logger.info('Hint id=%s claimed', identifier)
     try:
         from django.conf import settings
         if settings.AI_PROVIDER == 'disabled':
@@ -68,7 +75,9 @@ def generate_hint(identifier):
         from .ai import generate_guidance
         answer = generate_guidance(hint)
         HintRequest.objects.filter(pk=identifier).update(status='succeeded', answer=answer, updated_at=timezone.now())
+        logger.info('Hint id=%s finished status=succeeded', identifier)
     except Exception:
         logger.exception('Hint %s failed', identifier)
         HintRequest.objects.filter(pk=identifier).update(
             status='failed', error='AI 助教未配置或模型服务暂不可用，请管理员检查。', updated_at=timezone.now())
+        logger.info('Hint id=%s finished status=failed', identifier)

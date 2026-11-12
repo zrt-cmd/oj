@@ -52,6 +52,7 @@ def publish(instance, task, queue):
     """DB is the source of truth; an unavailable broker is a visible failure."""
     try:
         task.apply_async(args=[str(instance.pk)], queue=queue, retry=False)
+        logger.info('%s id=%s published queue=%s', type(instance).__name__, instance.pk, queue)
     except Exception:
         logger.exception('Could not publish %s job %s', queue, instance.pk)
         type(instance).objects.filter(pk=instance.pk, status='queued').update(
@@ -114,6 +115,7 @@ def create_submission(user, data):
         if (previous.problem_id != problem.pk or previous.source_sha256 != digest
                 or previous.assignment_id != getattr(assignment, 'pk', None) or previous.language != language):
             raise ValidationError({'id': '该编号已用于另一份提交，请生成新的编号。'})
+        logger.info('Submission id=%s owner=%s replayed', previous.pk, user.pk)
         return previous, False
 
     limit = getattr(settings, 'MAX_UNFINISHED_SUBMISSIONS', 5)
@@ -150,6 +152,9 @@ def create_submission(user, data):
             return submission, False
         from .tasks import judge_submission
         transaction.on_commit(lambda: publish(submission, judge_submission, 'judge'))
+        # IDs and routing only: never source code, stdin or private test data.
+        logger.info('Submission id=%s owner=%s problem=%s assignment=%s language=%s status=queued',
+                    submission.pk, user.pk, problem.pk, getattr(assignment, 'pk', None), language)
     return submission, True
 
 
@@ -179,6 +184,8 @@ def create_run(user, data):
                                  stdin=stdin, sample=sample, is_sample=is_sample)
         from .tasks import run_code
         transaction.on_commit(lambda: publish(run, run_code, 'judge'))
+        logger.info('Run id=%s owner=%s problem=%s sample=%s status=queued',
+                    run.pk, user.pk, problem.pk, sample.pk if sample else None)
     return run
 
 

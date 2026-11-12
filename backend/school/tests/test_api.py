@@ -1,6 +1,7 @@
 import uuid
 from datetime import timedelta
 from unittest.mock import patch
+from django.core.cache import cache
 from django.test import TestCase, Client, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -22,6 +23,8 @@ class SchoolAPItests(TestCase):
         cls.work.problems.add(cls.problem)
 
     def setUp(self):
+        # Throttle history is kept in the process cache; isolate tests from each other.
+        cache.clear()
         self.client = APIClient()
         self.client.force_authenticate(self.student)
 
@@ -188,6 +191,13 @@ class SchoolAPItests(TestCase):
         self.assertEqual(self.client.get('/api/v1/submissions/?status=unknown').status_code, 400)
         self.assertEqual(self.client.get('/api/v1/submissions/?verdict=unknown').status_code, 400)
         self.assertEqual(self.client.get('/api/v1/submissions/?problem=abc').status_code, 400)
+
+    def test_submission_lifecycle_logs_id_not_source(self):
+        with self.assertLogs('school.services', level='INFO') as captured:
+            response, _ = self.submit()
+        output = '\n'.join(captured.output)
+        self.assertIn(str(response.data['id']), output)
+        self.assertNotIn('print(42)', output)
 
     def test_forged_owner_and_verdict_fields_are_ignored(self):
         response, _ = self.submit(owner=self.other.pk, verdict='AC', source_sha256='fake')

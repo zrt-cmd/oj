@@ -81,6 +81,18 @@ class AssignmentResultsTests(TestCase):
         cell = next(item for item in row['results'] if item['problem_id'] == self.p1.pk)
         self.assertEqual(cell['status'], 'none')
 
+    def test_csv_matches_every_json_row(self):
+        self.make_fixtures()
+        data = self.results().data
+        response = self.client.get(f'/api/v1/assignments/{self.assignment.pk}/results/?export=csv')
+        rows = list(csv.reader(StringIO(response.content.decode('utf-8-sig'))))
+        by_user = {row[0]: row for row in rows[1:]}
+        for json_row in data['rows']:
+            csv_row = by_user[json_row['username']]
+            self.assertEqual(csv_row[-3], str(json_row['passed']))
+            self.assertEqual(csv_row[-2], json_row['score'])
+            self.assertEqual(csv_row[-1], '是' if json_row['needs_review'] else '否')
+
     def test_results_permissions(self):
         self.client.force_authenticate(self.other_teacher)
         self.assertEqual(self.results().status_code, 404)
