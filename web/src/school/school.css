@@ -69,10 +69,10 @@
 /* ---------- 登录页：校徽色边框的面板 ---------- */
 .login-page{display:flex;flex-direction:column;min-height:100vh;background:var(--oj-bg);color:var(--oj-ink);font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
 .login-main{flex:1;display:flex;align-items:center;justify-content:center;padding:48px 16px 40px}
-.login-panel{width:100%;max-width:420px;background:#fff;border:2px solid var(--oj-brand-blue)}
+.login-panel{width:100%;max-width:440px;background:#fff;border:1px solid #c9d3da;border-top:3px solid var(--oj-brand-blue)}
 .login-brand{display:flex;flex-direction:column;align-items:center;gap:2px;padding:26px 20px 20px;text-align:center;border-bottom:1px solid var(--oj-line)}
 .login-logo{width:132px;height:auto;margin-bottom:12px}
-.login-brand strong{font-size:19px;font-weight:600;letter-spacing:.02em;color:var(--oj-brand-blue)}
+.login-brand strong{font-size:19px;font-weight:600;letter-spacing:.02em;color:var(--oj-ink)}
 .login-brand span{font-size:13px;color:var(--oj-muted)}
 .login-box{padding:22px 24px 20px;border:0;border-radius:0;background:transparent;max-width:none}
 .login-box h1{font-size:16px;font-weight:600;margin:0 0 16px;padding-bottom:8px;border-bottom:1px solid var(--oj-line-2)}
