@@ -14,5 +14,5 @@
 
 - [x] 运行 `python scripts/check_project.py`，确认迁移、后端和前端检查通过。
 - [x] 在 Docker Linux 环境重建 API/worker/judge，应用 B 的 `0002/0003` 迁移；用本地演示题验证正式 AC/WA/TLE/MLE/RE/OLE 与独立运行。
-- [ ] 待 B 受限题包可用后，运行 `verify_mvp_problems` 并通过 API 逐题提交；记录 UUID、版本和脱敏结果。
+- [x] B 受限题包已交接；本地运行 `verify_mvp_problems`，并通过 API 逐题提交参考程序与错解；UUID 和脱敏结果见 `JUDGE_VALIDATION_C.md`。
 - [ ] 做 Redis/worker/judge 故障、沙箱隔离、备份恢复和目标 Linux/HTTPS 验收；仅把实际通过项记录为通过。
