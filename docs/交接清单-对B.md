@@ -1,7 +1,7 @@
-﻿# 交接清单（B）：前端对业务后端的需求
+# 交接清单（B）：前端对业务后端的需求
 
 > **给**：B（业务后端与集成）　**由**：A（前端与做题体验）　**日期**：2026-11-12
-> **基线**：A 的分支 `feat/frontend-mvp-a01-a05`，基于你的 `feat/backend-mvp-b01-b05`（`7d15bfb`）
+> **基线**：A 的分支 `feat/frontend-mvp-a01-a05`，**已 rebase 到 C 的 `feat/judge-c-integration`（`5497701`）之上**，该提交又基于你的 `feat/backend-mvp-b01-b05`（`7d15bfb`）
 > **依据**：`docs/API.md`、v1.4 任务书
 
 ## 0. 怎么用这份清单
@@ -149,10 +149,11 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/login/ -Method Post -WebSession $
 
 ## 8. 需要你决定：集成基线
 
-A 的分支现在压在本地（未推送），基于你的 `7d15bfb`。两选一：
+A 的分支现在压在本地（未推送），代码上已经叠在 C 的 `feat/judge-c-integration` 之上。三选一：
 
-- **方案一（推荐）**：你先把 `feat/backend-mvp-b01-b05` 合进 `main`，A rebase 后推上去；
-- **方案二**：以你的 feature 分支为临时集成基线，M5 前统一合并。
+- **方案一（推荐）**：先把你的 `feat/backend-mvp-b01-b05` 与 C 的分支合进 `main`，A rebase 后推上去，`main` 成为唯一基线；
+- **方案二**：以 C 的 `feat/judge-c-integration` 为临时集成基线，A 直接推在其上，M5 前统一合并；
+- **方案三**：维持三条分支各自开发，M5 前由你统一合并（风险最高，容易漏文件）。
 
 不定这件事，M5 的「三人对应同一版本」签不了。
 
