@@ -27,6 +27,7 @@ export default function Assignments({ assignments, problems, user, loading }: Pr
                 <header>
                   <h2>{item.title}</h2>
                   <p className="school-help">{item.classroom_name} · {item.problem_count} 道题</p>
+                  {item.description && <p className="school-assignment-desc">{item.description}</p>}
                   <p className={due.overdue ? 'school-status school-status-warn' : 'school-help'}>{due.text}</p>
                 </header>
                 <div className="school-problem-links">

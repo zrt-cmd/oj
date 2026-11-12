@@ -2,6 +2,8 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
+  // 预先登录并保存会话，避免逐用例登录撞上登录限流。
+  globalSetup: './e2e/global-setup.ts',
   workers: 1,
   timeout: 60000,
   use: {

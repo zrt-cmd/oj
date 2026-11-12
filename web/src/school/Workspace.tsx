@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Assignment, Page, Problem, Run, Submission, User } from './api';
 import { ApiError, api, newId, query } from './api';
 import { clearLastSubmission, loadDraft, loadLastSubmission, saveDraft, saveLastSubmission } from './draft';
@@ -6,7 +6,7 @@ import { bytes, difficultyLabel, dueState } from './format';
 import Markdown from './Markdown';
 import { navigate } from './router';
 import CodeEditor from './CodeEditor';
-import { caseSummary, errorMessages, isRunning, isTerminal, outcome } from './status';
+import { caseSummary, isRunning, outcome } from './status';
 import { usePolling } from './usePoll';
 
 type Props = { problemId: number; assignmentId: number | null; user: User };
@@ -28,6 +28,7 @@ export default function Workspace({ problemId, assignmentId, user }: Props) {
 
   const [submission, setSubmission] = useState<Submission | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   // 网络失败或 5xx 时保留同一提交编号，重试不会重复计数。
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [recent, setRecent] = useState<Submission[]>([]);
@@ -149,6 +150,22 @@ export default function Workspace({ problemId, assignmentId, user }: Props) {
     }
   }
 
+  // 只允许取消尚未开始的任务；服务端会把 cancelled 写回记录，页面据此停止轮询。
+  async function cancelSubmission() {
+    if (!submission) return;
+    setCancelling(true);
+    setError('');
+    try {
+      const value = await api<Submission>(`/api/v1/submissions/${submission.id}/cancel/`, { method: 'POST', body: '{}' });
+      setSubmission(value);
+      setRecent(previous => previous.map(row => (row.id === value.id ? value : row)));
+    } catch (failure) {
+      setError((failure as Error).message);
+    } finally {
+      setCancelling(false);
+    }
+  }
+
   if (loading) return <section className="school-section"><p role="status">正在加载题目…</p></section>;
   if (!problem) return <section className="school-section">
     <p className="school-error" role="alert">{error || '题目不存在或没有访问权限。'}</p>
@@ -237,7 +254,11 @@ export default function Workspace({ problemId, assignmentId, user }: Props) {
     </div>
 
     {run && !teacher && <RunPanel run={run} notice={runNotice} />}
-    {submission && <SubmissionPanel submission={submission} />}
+    {submission && <SubmissionPanel
+      submission={submission}
+      cancelling={cancelling}
+      onCancel={() => void cancelSubmission()}
+    />}
 
     {recent.length > 0 && <div className="school-recent">
       <h3>本题最近的提交</h3>
@@ -275,6 +296,7 @@ function RunPanel({ run, notice }: { run: Run; notice: string }) {
           {value.matched ? '与样例输出一致' : '与样例输出不一致'}
         </span>}
       </p>
+      <p className="school-help">本次运行限制：时限 {run.time_limit_ms} ms，内存 {run.memory_limit_mb} MB。</p>
       {notice && <p className="school-help">{notice}</p>}
       <div className="school-outputs">
         <div><span className="school-help">标准输出</span><pre>{value.stdout || '（空）'}</pre></div>
@@ -284,10 +306,15 @@ function RunPanel({ run, notice }: { run: Run; notice: string }) {
   </div>;
 }
 
-function SubmissionPanel({ submission }: { submission: Submission }) {
+function SubmissionPanel({ submission, cancelling, onCancel }: {
+  submission: Submission;
+  cancelling: boolean;
+  onCancel: () => void;
+}) {
   const value = outcome(submission);
   const summary = caseSummary(submission.report);
-  const failures = errorMessages(submission.report);
+  // 只报“第几组未通过”，不带隐藏输入、期望输出和原始输出。
+  const failed = (submission.report?.tests ?? []).filter(test => !test.passed).map(test => test.why);
   return <div className="school-panel" aria-live="polite">
     <div className="school-panel-head">
       <h3>
@@ -299,6 +326,9 @@ function SubmissionPanel({ submission }: { submission: Submission }) {
         {' · '}
         <time>{new Date(submission.created_at).toLocaleString('zh-CN', { hour12: false })}</time>
       </span>
+      {submission.status === 'queued' && <button type="button" disabled={cancelling} onClick={onCancel}>
+        {cancelling ? '正在取消…' : '取消本次提交'}
+      </button>}
     </div>
 
     {isRunning(submission.status) && <p>评测进行中，页面会自动更新结果。</p>}
@@ -309,7 +339,7 @@ function SubmissionPanel({ submission }: { submission: Submission }) {
 
     {submission.status === 'succeeded' && <>
       {summary && <p className="school-meta"><span>通过测试 {summary.passed} / {summary.total}</span></p>}
-      {failures.length > 0 && <p className="school-help">未通过的用例：{Array.from(new Set(failures)).join('、')}</p>}
+      {failed.length > 0 && <p className="school-help">未通过的用例：{failed.join('、')}</p>}
       {submission.report && <details className="school-details">
         <summary>逐例摘要（不含隐藏输入与期望输出）</summary>
         <ul>

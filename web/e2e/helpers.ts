@@ -35,6 +35,13 @@ export async function signIn(page: Page, username: string, password = demoPasswo
     if (account) return !account.textContent?.includes('正在连接');
     return !!document.querySelector('.school-login');
   });
+  // 已经是目标账号就直接复用会话，避免反复登录撞上 10 次/分钟的登录限流。
+  const current = await page.request.get('/api/v1/session/')
+    .then(response => response.json())
+    .then((value: { user: { username: string } | null }) => value.user?.username ?? null)
+    .catch(() => null);
+  if (current === username) return;
+
   const account = page.locator('.school-account');
   if (await account.count() && (await account.innerText()).includes('退出')) {
     await page.getByRole('button', { name: '退出', exact: true }).click();

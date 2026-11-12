@@ -182,3 +182,4 @@
   .school-details li{grid-template-columns:1fr;gap:2px}
   .school-recent li{grid-template-columns:1fr auto}
 }
+.school-assignment-desc{margin:6px 0;font-size:14px;color:#41586b;white-space:pre-wrap}

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+﻿import { expect, test } from '@playwright/test';
 import {
   createClassroom, expectNoHorizontalScroll, go, joinClassroom, openAssignmentProblem,
   setCode, signIn, stamp,
@@ -7,6 +7,12 @@ import {
 // 开发/接口模式验收：没有 go-judge 时，提交只能停在排队或服务失败。
 // 本文件允许“服务失败”，但绝不允许页面出现伪造的通过或答案错误；
 // 真实 AC/WA 的精确断言在 mvp-real.spec.ts。
+//
+// 会话由 e2e/global-setup.ts 预先登录并保存，用例之间直接复用，
+// 避免每个用例重新登录撞上“登录 10 次/分钟”的限流。
+const TEACHER = 'e2e/.auth/teacher.json';
+const STUDENT = 'e2e/.auth/student.json';
+
 const state = {
   className: `浏览器验收班-${stamp()}`,
   title: `验收作业-${stamp()}`,
@@ -18,7 +24,10 @@ const state = {
 
 test.describe.configure({ mode: 'serial' });
 
-test.describe('教学工作台（开发/接口模式）', () => {
+test.describe('教师建班与发布', () => {
+  // 桌面验收基准宽度 1366px（A-05）。
+  test.use({ storageState: TEACHER, viewport: { width: 1366, height: 900 } });
+
   test('教师建班并发布含两道题的作业', async ({ page }) => {
     await signIn(page, 'teacher');
     await expect(page.locator('.school-nav nav').getByRole('link', { name: '题库', exact: true })).toBeVisible();
@@ -52,6 +61,10 @@ test.describe('教学工作台（开发/接口模式）', () => {
     await page.reload();
     await expect(page.locator('.school-assignment').filter({ hasText: state.title })).toBeVisible();
   });
+});
+
+test.describe('学生做题', () => {
+  test.use({ storageState: STUDENT, viewport: { width: 1366, height: 900 } });
 
   test('学生用班级码入班并打开作业题目', async ({ page }) => {
     await signIn(page, 'student');
@@ -101,7 +114,6 @@ test.describe('教学工作台（开发/接口模式）', () => {
     await openAssignmentProblem(page, state.title, state.problems[0]);
     await setCode(page, `# ${state.marker}\nprint(1)`);
 
-    await page.getByRole('button', { name: '退出', exact: true }).click();
     await signIn(page, 'teacher');
     await openAssignmentProblem(page, state.title, state.problems[0]);
     // 教师端不渲染学生编辑器，页面里也不应出现学生草稿内容。
@@ -117,5 +129,82 @@ test.describe('教学工作台（开发/接口模式）', () => {
     await expectNoHorizontalScroll(page);
     await go(page, '题库');
     await expectNoHorizontalScroll(page);
+  });
+});
+
+test.describe('教师核对与题面安全', () => {
+  test.use({ storageState: TEACHER, viewport: { width: 1366, height: 900 } });
+
+  test('教师成绩页展示矩阵并可导出 CSV', async ({ page }) => {
+    await signIn(page, 'teacher');
+    await go(page, '成绩');
+    await page.getByLabel('选择作业').selectOption({ label: `${state.title}（${state.className}）` });
+    await expect(page.locator('.school-table tbody tr').first()).toBeVisible();
+    await expect(page.locator('.school-table')).toContainText('student');
+    // 页面上的分数与“通过题数”来自服务端，开发模式没有 AC，应是 0.00 与 0 / 2。
+    await expect(page.locator('.school-table tbody tr').first()).toContainText('0 / 2');
+    await expect(page.locator('.school-table tbody tr').first()).toContainText('0.00');
+
+    const pending = page.waitForEvent('download');
+    await page.getByRole('button', { name: '导出 CSV' }).click();
+    const file = await pending;
+    expect(file.suggestedFilename()).toMatch(/assignment-\d+-results\.csv$/);
+  });
+
+  test('题面里的危险 HTML 不会执行', async ({ page }) => {
+    await signIn(page, 'teacher');
+    const csrf = (await (await page.request.get('/api/v1/session/')).json()).csrfToken;
+    const slug = `xss-check-${stamp()}`;
+    const create = await page.request.post('/api/v1/problems/', {
+      headers: { 'X-CSRFToken': csrf },
+      data: {
+        slug,
+        title: `XSS 验收题 ${slug}`,
+        statement: '正常题面说明。\n\n<script>window.__xss = 1</script>\n\n<img src="/favicon.svg" onerror="window.__xss = 2">\n\n**加粗结论**',
+        input_description: '无',
+        output_description: '无',
+        kind: 'stdio',
+      },
+    });
+    expect(create.status(), await create.text()).toBe(201);
+    const problemId = (await create.json()).id;
+
+    const cases = [
+      { stdin: '1\n', expected_stdout: '1\n', is_public: true },
+      { stdin: '2\n', expected_stdout: '2\n', is_public: true },
+      { stdin: '3\n', expected_stdout: '3\n', is_public: false },
+    ];
+    for (const course of cases) {
+      const made = await page.request.post('/api/v1/test-cases/', {
+        headers: { 'X-CSRFToken': csrf },
+        data: { problem: problemId, position: 0, ...course },
+      });
+      expect(made.status(), await made.text()).toBe(201);
+    }
+    const publish = await page.request.patch(`/api/v1/problems/${problemId}/`, {
+      headers: { 'X-CSRFToken': csrf },
+      data: { published: true },
+    });
+    expect(publish.status(), await publish.text()).toBe(200);
+
+    await signIn(page, 'student');
+    await page.goto(`/school/#/problems/${problemId}`, { waitUntil: 'domcontentloaded' });
+    // 页面里有多段 Markdown（题面、输入、输出、约束），只看第一段题面。
+    const statement = page.locator('.school-md').first();
+    await expect(statement).toContainText('正常题面说明');
+    await expect(statement).toContainText('加粗结论');
+    // 原始 HTML 既不能变成可执行节点，也不能变成元素。
+    expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
+    await expect(statement.locator('script')).toHaveCount(0);
+    await expect(statement.locator('img')).toHaveCount(0);
+
+    // 验收题不留给学生：收回发布状态（重新登录后 CSRF token 已轮换）。
+    await signIn(page, 'teacher');
+    const csrfAfter = (await (await page.request.get('/api/v1/session/')).json()).csrfToken;
+    const unpublish = await page.request.patch(`/api/v1/problems/${problemId}/`, {
+      headers: { 'X-CSRFToken': csrfAfter },
+      data: { published: false },
+    });
+    expect(unpublish.status(), await unpublish.text()).toBe(200);
   });
 });

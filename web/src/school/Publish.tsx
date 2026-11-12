@@ -85,6 +85,9 @@ export default function Publish({ user, classrooms, problems, onReload }: Props)
       <label>截止时间（可留空）
         <input type="datetime-local" value={due} onChange={event => setDue(event.target.value)} />
       </label>
+      {due && new Date(due).getTime() <= Date.now() && <p className="school-status school-status-warn">
+        截止时间已经过去，学生将无法提交这次作业。若非有意，请改到将来的时间。
+      </p>}
       <label>说明（可选）
         <textarea rows={2} value={description} onChange={event => setDescription(event.target.value)} />
       </label>

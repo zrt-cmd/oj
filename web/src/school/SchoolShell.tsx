@@ -103,7 +103,7 @@ export default function SchoolShell() {
     </header>
     <main className="school-main">
       {error && <p className="school-global-error" role="alert">{error}</p>}
-      <Dashboard route={route} user={user} />
+      <Dashboard key={user.id} route={route} user={user} />
     </main>
   </>;
 

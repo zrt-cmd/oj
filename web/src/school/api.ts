@@ -154,7 +154,15 @@ export async function api<T>(path: string, init: RequestInit = {}, fetcher: type
   const value = contentType.includes('application/json') ? await response.json() : null;
   if (!response.ok) {
     if (await confirmLoggedOut(response.status, path, fetcher)) throw new ApiError('登录已失效，请重新登录。', 401);
-    throw new ApiError(value ? errorMessage(value) : `接口返回 ${response.status}，请检查服务和登录状态。`, response.status);
+    // 没有 JSON 错误体时（网关/代理直接返回状态码）也要给出可读的中文原因。
+    const fallback = response.status === 503
+      ? '服务暂时不可用（判题或数据服务未就绪），请稍后重试。'
+      : response.status === 429
+        ? '操作过于频繁，请稍后再试。'
+        : response.status === 403
+          ? '没有访问权限，请联系教师确认班级或作业。'
+          : `接口返回 ${response.status}，请检查服务和登录状态。`;
+    throw new ApiError(value ? errorMessage(value) : fallback, response.status);
   }
   return value as T;
 }

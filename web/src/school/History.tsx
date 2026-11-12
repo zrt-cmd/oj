@@ -18,7 +18,10 @@ export default function History({ user, filters, problems, assignments }: Props)
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<Submission | null>(null);
+  const [studentText, setStudentText] = useState(filters.student);
   const teacher = user.role === 'teacher';
+
+  useEffect(() => { setStudentText(filters.student); }, [filters.student]);
 
   useEffect(() => {
     let active = true;
@@ -29,15 +32,22 @@ export default function History({ user, filters, problems, assignments }: Props)
       .catch(failure => { if (active) { setError((failure as Error).message); setPage(null); } })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [filters.problem, filters.assignment, filters.verdict, filters.page]);
+  }, [filters.problem, filters.assignment, filters.verdict, filters.student, filters.page]);
 
   function update(patch: Partial<HistoryFilters>) {
     setSelected(null);
     navigate({ view: 'history', filters: { ...filters, ...patch, page: patch.page ?? 1 } });
   }
 
+  // 学生用户名输入停止 300ms 后才写地址栏，避免逐字母查询。
+  useEffect(() => {
+    if (studentText === filters.student) return;
+    const timer = window.setTimeout(() => update({ student: studentText }), 300);
+    return () => window.clearTimeout(timer);
+  }, [studentText]);
+
   const rows = page?.results ?? [];
-  const filtered = filters.problem || filters.assignment || filters.verdict;
+  const filtered = filters.problem || filters.assignment || filters.verdict || filters.student;
 
   return <section className="school-section">
     <div className="school-heading">
@@ -67,6 +77,9 @@ export default function History({ user, filters, problems, assignments }: Props)
           {VERDICT_OPTIONS.map(code => <option key={code} value={code}>{code}</option>)}
         </select>
       </label>
+      {teacher && <label>学生用户名
+        <input value={studentText} onChange={event => setStudentText(event.target.value)} placeholder="例如 student01" />
+      </label>}
       {filtered && <button type="button" onClick={() => update(emptyHistory)}>清除筛选</button>}
     </form>
 
@@ -136,6 +149,7 @@ function SubmissionDetail({ submission, assignment, onClose, onLoad }: {
       <span>{assignment?.title ?? '自由练习'}</span>
       <span>{dateTime(submission.created_at)}</span>
       <span>提交编号 <code title={submission.id}>{submission.id.slice(0, 8)}</code></span>
+      {submission.report && <span>题目版本 v{submission.report.problem_version}</span>}
       {summary && <span>通过 {summary.passed}/{summary.total}</span>}
     </p>
     {submission.status === 'failed' && <p className="school-error">这是服务故障，不是代码判定结果。</p>}

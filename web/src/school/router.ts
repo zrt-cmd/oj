@@ -1,4 +1,4 @@
-import type { Difficulty, ProblemState } from './api';
+﻿import type { Difficulty, ProblemState } from './api';
 
 // 视图状态全部放在地址栏 hash 里：刷新、收藏、分享都能回到同一个筛选。
 // 组件不持有第二份筛选状态，避免地址栏和页面显示不一致。
@@ -14,6 +14,8 @@ export type HistoryFilters = {
   problem: number | null;
   assignment: number | null;
   verdict: string;
+  // 仅教师可用：按学生用户名筛选。
+  student: string;
   page: number;
 };
 
@@ -29,7 +31,7 @@ export type Route =
   | { view: 'account' };
 
 export const emptyBank: BankFilters = { q: '', difficulty: '', tag: '', status: '', page: 1 };
-export const emptyHistory: HistoryFilters = { problem: null, assignment: null, verdict: '', page: 1 };
+export const emptyHistory: HistoryFilters = { problem: null, assignment: null, verdict: '', student: '', page: 1 };
 
 function number(value: string | null): number | null {
   if (!value) return null;
@@ -60,6 +62,7 @@ export function parseHash(hash: string): Route {
           problem: number(params.get('problem')),
           assignment: number(params.get('assignment')),
           verdict: params.get('verdict') ?? '',
+          student: params.get('student') ?? '',
           page: page(params.get('page')),
         },
       };
