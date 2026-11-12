@@ -111,7 +111,7 @@ export default function TeacherResults({ assignments, selected }: Props) {
                   <td className="school-mono">{row.score}</td>
                   <td>{row.needs_review
                     ? <span className="school-status school-status-warn">待核查</span>
-                    : <span className="school-help">已确认</span>}</td>
+                    : <span className="school-help">无需核查</span>}</td>
                 </tr>)}
               </tbody>
             </table>

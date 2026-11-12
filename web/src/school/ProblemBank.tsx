@@ -53,7 +53,7 @@ export default function ProblemBank({ filters }: Props) {
         <p className="school-eyebrow">在线题库</p>
         <h1>选择题开始练习</h1>
       </div>
-      <span className="school-help">共 {page?.count ?? 0} 道可评测题</span>
+      <span className="school-help">{page ? `共 ${page.count} 道可评测题` : '正在加载…'}</span>
     </div>
 
     <form className="school-filters" role="search" onSubmit={event => event.preventDefault()}>
