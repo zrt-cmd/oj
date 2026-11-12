@@ -1,6 +1,6 @@
-import { test } from '@playwright/test';
+﻿import { test } from '@playwright/test';
 import { resolve } from 'node:path';
-import { go, openAssignmentProblem, pilotPassword, setCode, signIn } from './helpers';
+import { go, openAssignmentProblem, pilotPassword, signIn } from './helpers';
 
 // 验收取证脚本：只在显式设置 MVP_EVIDENCE=1 时运行，截图落在 web/artifacts/evidence/。
 // 使用 seed_mvp 创建的试点账号（teacher1/student01），页面里带真实的班级、作业与成绩。
@@ -30,7 +30,7 @@ test.describe('页面取证', () => {
     const assignmentTitle = (await card.locator('h2').innerText()).trim();
     await card.locator('.school-problem-links button').first().click();
     await page.locator('.school-workspace').waitFor();
-    await setCode(page, 'a, b = map(int, input().split())\nprint(a + b)');
+    // 不往编辑器里打字：截图展示学生看到的题目模板与空草稿。
     await page.screenshot({ path: `${out}/03-workspace-1366.png`, fullPage: true });
 
     await go(page, '提交记录');
