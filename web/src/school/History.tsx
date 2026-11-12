@@ -91,7 +91,7 @@ export default function History({ user, filters, problems, assignments }: Props)
               >
                 <span>{item.problem_title}</span>
                 <span className={`school-status school-status-${value.tone}`}>{value.text}</span>
-                <span>{teacher ? item.owner : dateTime(item.created_at)}</span>
+                <span>{teacher ? `学生 #${item.owner}` : dateTime(item.created_at)}</span>
                 <span>{teacher ? dateTime(item.created_at) : assignment?.title ?? '自由练习'}</span>
               </button>;
             })}
