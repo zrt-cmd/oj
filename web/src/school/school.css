@@ -13,6 +13,8 @@
   --oj-navy:#112b3e;
   --oj-accent:#146c78;
   --oj-accent-dark:#105763;
+  --oj-brand-blue:#083080;
+  --oj-brand-blue-dark:#062565;
   --oj-ok:#177a47;
   --oj-bad:#b3261e;
   --oj-warn:#a35a00;
@@ -64,38 +66,41 @@
 .school-notice-warn{color:#7a4c00;background:#fff4d6;border-left-color:var(--oj-warn)}
 .school-global-error{color:var(--oj-bad);font-weight:600;font-size:13px}
 
-/* ---------- 登录页：校徽居中，表单在下方 ---------- */
+/* ---------- 登录页：校徽色边框的面板 ---------- */
 .login-page{display:flex;flex-direction:column;min-height:100vh;background:var(--oj-bg);color:var(--oj-ink);font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
-.login-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:48px 16px 40px}
-.login-brand{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
-.login-logo{width:150px;height:auto;margin-bottom:16px}
-.login-brand strong{font-size:20px;font-weight:600;letter-spacing:.02em}
+.login-main{flex:1;display:flex;align-items:center;justify-content:center;padding:48px 16px 40px}
+.login-panel{width:100%;max-width:420px;background:#fff;border:2px solid var(--oj-brand-blue)}
+.login-brand{display:flex;flex-direction:column;align-items:center;gap:2px;padding:26px 20px 20px;text-align:center;border-bottom:1px solid var(--oj-line)}
+.login-logo{width:132px;height:auto;margin-bottom:12px}
+.login-brand strong{font-size:19px;font-weight:600;letter-spacing:.02em;color:var(--oj-brand-blue)}
 .login-brand span{font-size:13px;color:var(--oj-muted)}
-.login-box{width:100%;max-width:380px;background:#fff;border:1px solid var(--oj-line);border-radius:2px;padding:26px 26px 22px}
-.login-box h1{font-size:18px;font-weight:600;margin:0 0 18px}
+.login-box{padding:22px 24px 20px;border:0;border-radius:0;background:transparent;max-width:none}
+.login-box h1{font-size:16px;font-weight:600;margin:0 0 16px;padding-bottom:8px;border-bottom:1px solid var(--oj-line-2)}
 .login-foot{padding:10px 16px;text-align:center;font-size:12px;color:#8494a1;background:#fff;border-top:1px solid var(--oj-line)}
 .login-form{display:flex;flex-direction:column;gap:10px;margin:0}
 .login-field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--oj-muted)}
 .login-field>label{font-weight:400}
 .login-field input{width:100%;box-sizing:border-box;height:36px;border:1px solid #c3ccd4;border-radius:2px;padding:6px 8px;font:inherit;font-size:14px;color:var(--oj-ink);background:#fff}
-.login-field input:focus{outline:2px solid #3c9ca4;outline-offset:-1px;border-color:var(--oj-accent)}
+.login-field input:focus{outline:2px solid var(--oj-brand-blue);outline-offset:-1px;border-color:var(--oj-brand-blue)}
 .login-password{position:relative;display:block}
 .login-password input{padding-right:60px}
-.login-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--oj-accent);font:inherit;font-size:12px;padding:5px 7px;border-radius:2px;cursor:pointer}
-.login-eye:hover{background:#eef5f7}
+.login-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--oj-brand-blue);font:inherit;font-size:12px;padding:5px 7px;border-radius:2px;cursor:pointer}
+.login-eye:hover{background:#eef2fa}
 .login-error{min-height:16px;margin:0;font-size:12px;line-height:1.5;color:var(--oj-bad)}
 .login-error-empty{visibility:hidden}
-.login-submit{width:100%;border:0;border-radius:2px;background:var(--oj-accent);color:#fff;padding:10px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
-.login-submit:hover:not(:disabled){background:var(--oj-accent-dark)}
-.login-submit:disabled{background:#d5e2e5;color:#5c7780;cursor:not-allowed}
+.login-submit{width:100%;border:0;border-radius:2px;background:var(--oj-brand-blue);color:#fff;padding:10px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.login-submit:hover:not(:disabled){background:var(--oj-brand-blue-dark)}
+.login-submit:disabled{background:#c3cfe3;color:#5c6b80;cursor:not-allowed}
 .login-help{font-size:12px;line-height:1.6;color:var(--oj-faint);margin:0}
 .login-demo{margin:0;font-size:12px;color:#8a6a00;background:#fff7e0;border-radius:2px;padding:5px 7px}
 .login-global-error{position:fixed;inset:0 0 auto;z-index:10;margin:0;padding:8px 16px;background:#fdeceb;color:var(--oj-bad);font-size:13px;text-align:center}
 @media(max-width:820px){
-  .login-main{padding:32px 14px 26px;gap:20px}
-  .login-logo{width:96px;margin-bottom:10px}
+  .login-main{padding:28px 14px 24px}
+  .login-panel{max-width:360px}
+  .login-brand{padding:20px 16px 16px}
+  .login-logo{width:96px;margin-bottom:8px}
   .login-brand strong{font-size:17px}
-  .login-box{padding:20px 18px 18px}
+  .login-box{padding:18px 18px 16px}
 }
 /* ---------- 题库 ---------- */
 .school-filters{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end;margin:14px 0 10px}
