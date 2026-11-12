@@ -1,4 +1,4 @@
-﻿import { expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import {
   createClassroom, expectNoHorizontalScroll, go, joinClassroom, openAssignmentProblem,
   setCode, signIn, stamp,
@@ -155,56 +155,64 @@ test.describe('教师核对与题面安全', () => {
     await signIn(page, 'teacher');
     const csrf = (await (await page.request.get('/api/v1/session/')).json()).csrfToken;
     const slug = `xss-check-${stamp()}`;
-    const create = await page.request.post('/api/v1/problems/', {
-      headers: { 'X-CSRFToken': csrf },
-      data: {
-        slug,
-        title: `XSS 验收题 ${slug}`,
-        statement: '正常题面说明。\n\n<script>window.__xss = 1</script>\n\n<img src="/favicon.svg" onerror="window.__xss = 2">\n\n**加粗结论**',
-        input_description: '无',
-        output_description: '无',
-        kind: 'stdio',
-      },
-    });
-    expect(create.status(), await create.text()).toBe(201);
-    const problemId = (await create.json()).id;
-
-    const cases = [
-      { stdin: '1\n', expected_stdout: '1\n', is_public: true },
-      { stdin: '2\n', expected_stdout: '2\n', is_public: true },
-      { stdin: '3\n', expected_stdout: '3\n', is_public: false },
-    ];
-    for (const course of cases) {
-      const made = await page.request.post('/api/v1/test-cases/', {
+    let problemId = 0;
+    try {
+      const create = await page.request.post('/api/v1/problems/', {
         headers: { 'X-CSRFToken': csrf },
-        data: { problem: problemId, position: 0, ...course },
+        data: {
+          slug,
+          title: `XSS 验收题 ${slug}`,
+          statement: '正常题面说明。\n\n<script>window.__xss = 1</script>\n\n<img src="/favicon.svg" onerror="window.__xss = 2">\n\n**加粗结论**',
+          input_description: '无',
+          output_description: '无',
+          kind: 'stdio',
+        },
       });
-      expect(made.status(), await made.text()).toBe(201);
+      expect(create.status(), await create.text()).toBe(201);
+      problemId = (await create.json()).id;
+
+      const cases = [
+        { stdin: '1\n', expected_stdout: '1\n', is_public: true },
+        { stdin: '2\n', expected_stdout: '2\n', is_public: true },
+        { stdin: '3\n', expected_stdout: '3\n', is_public: false },
+      ];
+      for (const course of cases) {
+        const made = await page.request.post('/api/v1/test-cases/', {
+          headers: { 'X-CSRFToken': csrf },
+          data: { problem: problemId, position: 0, ...course },
+        });
+        expect(made.status(), await made.text()).toBe(201);
+      }
+      const publish = await page.request.patch(`/api/v1/problems/${problemId}/`, {
+        headers: { 'X-CSRFToken': csrf },
+        data: { published: true },
+      });
+      expect(publish.status(), await publish.text()).toBe(200);
+
+      await signIn(page, 'student');
+      await page.goto(`/school/#/problems/${problemId}`, { waitUntil: 'domcontentloaded' });
+      // 页面里有多段 Markdown（题面、输入、输出、约束），只看第一段题面。
+      const statement = page.locator('.school-md').first();
+      await expect(statement).toContainText('正常题面说明');
+      await expect(statement).toContainText('加粗结论');
+      // 原始 HTML 既不能变成可执行节点，也不能变成元素。
+      expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
+      await expect(statement.locator('script')).toHaveCount(0);
+      await expect(statement.locator('img')).toHaveCount(0);
+    } finally {
+      // 无论断言成功与否都要收回发布，避免验收题留在学生题库里。
+      if (problemId) {
+        try {
+          await signIn(page, 'teacher');
+          const fresh = (await (await page.request.get('/api/v1/session/')).json()).csrfToken;
+          await page.request.patch(`/api/v1/problems/${problemId}/`, {
+            headers: { 'X-CSRFToken': fresh },
+            data: { published: false },
+          });
+        } catch {
+          // 清理失败不能掩盖真正的断言失败，留给人工处理。
+        }
+      }
     }
-    const publish = await page.request.patch(`/api/v1/problems/${problemId}/`, {
-      headers: { 'X-CSRFToken': csrf },
-      data: { published: true },
-    });
-    expect(publish.status(), await publish.text()).toBe(200);
-
-    await signIn(page, 'student');
-    await page.goto(`/school/#/problems/${problemId}`, { waitUntil: 'domcontentloaded' });
-    // 页面里有多段 Markdown（题面、输入、输出、约束），只看第一段题面。
-    const statement = page.locator('.school-md').first();
-    await expect(statement).toContainText('正常题面说明');
-    await expect(statement).toContainText('加粗结论');
-    // 原始 HTML 既不能变成可执行节点，也不能变成元素。
-    expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
-    await expect(statement.locator('script')).toHaveCount(0);
-    await expect(statement.locator('img')).toHaveCount(0);
-
-    // 验收题不留给学生：收回发布状态（重新登录后 CSRF token 已轮换）。
-    await signIn(page, 'teacher');
-    const csrfAfter = (await (await page.request.get('/api/v1/session/')).json()).csrfToken;
-    const unpublish = await page.request.patch(`/api/v1/problems/${problemId}/`, {
-      headers: { 'X-CSRFToken': csrfAfter },
-      data: { published: false },
-    });
-    expect(unpublish.status(), await unpublish.text()).toBe(200);
   });
 });

@@ -3,13 +3,15 @@
 只做接口形状与权限自检，不判断判题结论（真实判题要到 go-judge 环境）。
 """
 import json
+import os
 import sys
 
 import httpx
 
-BASE = "http://127.0.0.1:8000"
-student = {"username": "student01", "password": "MvpDemo!2026x"}
-teacher = {"username": "teacher1", "password": "MvpDemo!2026x"}
+BASE = os.getenv("OJ_BASE_URL", "http://127.0.0.1:8000")
+PASSWORD = os.getenv("MVP_PASSWORD", "")
+student = {"username": os.getenv("OJ_STUDENT", "student01"), "password": PASSWORD}
+teacher = {"username": os.getenv("OJ_TEACHER", "teacher1"), "password": PASSWORD}
 
 
 def login(client, account):
@@ -30,6 +32,9 @@ def check(name, condition, detail=""):
 
 
 def main():
+    if not PASSWORD:
+        print("缺少 MVP_PASSWORD：请先在仓库外设置该环境变量（试点账号口令），不要写进代码。")
+        return 2
     ok = True
     with httpx.Client(timeout=20) as client:
         print("== 学生 ==")
