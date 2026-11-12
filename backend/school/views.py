@@ -1,6 +1,7 @@
 import uuid
-from django.contrib.auth import authenticate, login, logout
-from django.db.models import Q, F
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
+from django.db.models import Q
+from django.http import HttpResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -11,12 +12,19 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework.throttling import AnonRateThrottle, ScopedRateThrottle
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
-from .models import Assignment, Classroom, Enrollment, HintRequest, Problem, Submission, TestCase, User
-from .permissions import TeacherWrites, is_teacher
-from .serializers import AssignmentSerializer, ClassroomSerializer, HintSerializer, HintInputSerializer, ProblemSerializer, SubmissionSerializer, SubmissionInputSerializer, TestCaseSerializer, UserSerializer
-from .services import create_hint, create_submission, visible_assignments, visible_problems, visible_submissions
+from .models import Assignment, Classroom, Enrollment, HintRequest, Problem, Run, Submission, TestCase, User
+from .permissions import IsSuperUser, TeacherWrites, is_teacher
+from .reports import assignment_results, assignment_results_csv
+from .serializers import (AssignmentSerializer, ClassroomSerializer, HintInputSerializer, HintSerializer,
+                          ProblemSerializer, PublicTestCaseSerializer, RunInputSerializer, RunSerializer,
+                          SubmissionInputSerializer, SubmissionSerializer, TestCaseSerializer,
+                          UserAdminSerializer, UserSerializer, password_errors)
+from .services import (annotate_user_status, create_hint, create_run, create_submission, user_progress,
+                       visible_assignments, visible_problems, visible_submissions)
+
+VERDICTS = {'AC', 'WA', 'TLE', 'MLE', 'RE', 'OLE'}
 
 
 class SessionView(APIView):
@@ -51,6 +59,21 @@ class LogoutView(APIView):
         return Response({'ok': True})
 
 
+class PasswordChangeView(APIView):
+    def post(self, request):
+        current = request.data.get('current_password')
+        new = request.data.get('new_password')
+        if not isinstance(current, str) or not isinstance(new, str):
+            return Response({'error': '请填写当前密码和新密码。'}, status=400)
+        if not request.user.check_password(current):
+            return Response({'current_password': ['当前密码不正确。']}, status=400)
+        password_errors(new, user=request.user)
+        request.user.set_password(new)
+        request.user.save(update_fields=['password'])
+        update_session_auth_hash(request, request.user)
+        return Response({'ok': True, 'csrfToken': get_token(request)})
+
+
 class HealthView(APIView):
     permission_classes = [AllowAny]
 
@@ -59,6 +82,41 @@ class HealthView(APIView):
         return Response({'ok': True, 'mode': 'school', 'version': '0.1.0',
                          'auth_required': True, 'judge': {'ready': request.user.is_authenticated},
                          'ai': {'configured': settings.AI_PROVIDER != 'disabled'}})
+
+
+class UserViewSet(viewsets.ModelViewSet):
+    """Admin-only account provisioning; roles never change through other APIs."""
+    serializer_class = UserAdminSerializer
+    permission_classes = [IsSuperUser]
+    http_method_names = ['get', 'post', 'patch', 'head', 'options']
+
+    def get_queryset(self):
+        qs = User.objects.order_by('id')
+        role = self.request.query_params.get('role')
+        if role:
+            if role not in User.Role.values:
+                raise ValidationError({'role': '角色筛选无效。'})
+            qs = qs.filter(role=role)
+        active = self.request.query_params.get('is_active')
+        if active in ('true', 'false'):
+            qs = qs.filter(is_active=active == 'true')
+        q = self.request.query_params.get('q', '').strip()
+        if q:
+            qs = qs.filter(Q(username__icontains=q) | Q(first_name__icontains=q))
+        return qs
+
+    @action(detail=True, methods=['post'], url_path='reset-password')
+    def reset_password(self, request, pk=None):
+        user = self.get_object()
+        new = request.data.get('new_password')
+        if not isinstance(new, str) or not new:
+            return Response({'new_password': ['请设置新密码。']}, status=400)
+        password_errors(new, user=user)
+        user.set_password(new)
+        user.save(update_fields=['password'])
+        if user == request.user:
+            update_session_auth_hash(request, user)
+        return Response({'ok': True})
 
 
 class ClassroomViewSet(viewsets.ModelViewSet):
@@ -102,17 +160,49 @@ class ProblemViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'head', 'options']
 
     def get_queryset(self):
-        qs = visible_problems(self.request.user)
+        qs = visible_problems(self.request.user).prefetch_related('tags')
+        if not is_teacher(self.request.user):
+            # The online problem bank only exposes published, formally judgeable tasks.
+            qs = qs.filter(published=True, kind=Problem.Kind.STDIO)
         if self.action in ('update', 'partial_update') and not self.request.user.is_superuser:
             qs = qs.filter(owner=self.request.user)
-        return qs.order_by('id')
+        params = self.request.query_params
+        q = params.get('q', '').strip()
+        if q:
+            qs = qs.filter(Q(title__icontains=q) | Q(slug__icontains=q) | Q(statement__icontains=q))
+        difficulty = params.get('difficulty')
+        if difficulty:
+            if difficulty not in Problem.Difficulty.values:
+                raise ValidationError({'difficulty': '难度筛选无效。'})
+            qs = qs.filter(difficulty=difficulty)
+        tag = params.get('tag')
+        if tag:
+            qs = qs.filter(tags__name__iexact=tag)
+        qs = annotate_user_status(qs, self.request.user)
+        problem_status = params.get('status')
+        if problem_status:
+            if problem_status == 'solved':
+                qs = qs.filter(_is_solved=True)
+            elif problem_status == 'attempted':
+                qs = qs.filter(_is_solved=False, _has_submission=True)
+            elif problem_status == 'untried':
+                qs = qs.filter(_has_submission=False)
+            else:
+                raise ValidationError({'status': '题目状态筛选无效。'})
+        return qs.distinct().order_by('id')
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
 
     def perform_update(self, serializer):
-        serializer.save(version=F('version') + 1)
+        serializer.save()
         serializer.instance.refresh_from_db()
+
+    @action(detail=True, methods=['get'])
+    def samples(self, request, pk=None):
+        problem = self.get_object()
+        cases = problem.cases.filter(is_public=True)
+        return Response(PublicTestCaseSerializer(cases, many=True).data)
 
 
 class TestCaseViewSet(viewsets.ModelViewSet):
@@ -123,7 +213,15 @@ class TestCaseViewSet(viewsets.ModelViewSet):
         if not is_teacher(self.request.user):
             return TestCase.objects.none()
         qs = TestCase.objects.select_related('problem')
-        return qs if self.request.user.is_superuser else qs.filter(problem__owner=self.request.user)
+        if not self.request.user.is_superuser:
+            qs = qs.filter(problem__owner=self.request.user)
+        problem = self.request.query_params.get('problem')
+        if problem:
+            try:
+                qs = qs.filter(problem_id=int(problem))
+            except ValueError:
+                raise ValidationError({'problem': '题目筛选值无效。'})
+        return qs
 
     def check_problem(self, problem):
         if not is_teacher(self.request.user) or (not self.request.user.is_superuser and problem.owner_id != self.request.user.pk):
@@ -135,7 +233,19 @@ class TestCaseViewSet(viewsets.ModelViewSet):
 
     def perform_update(self, serializer):
         self.check_problem(serializer.validated_data.get('problem', serializer.instance.problem))
+        instance = serializer.instance
+        if instance.problem.published and not instance.is_public:
+            new_public = serializer.validated_data.get('is_public', instance.is_public)
+            if new_public and not instance.problem.cases.filter(is_public=False).exclude(pk=instance.pk).exists():
+                raise ValidationError({'is_public': '已发布题目至少保留一组私有测试。'})
         serializer.save()
+
+    def perform_destroy(self, instance):
+        problem = instance.problem
+        if (problem.published and not instance.is_public
+                and not problem.cases.filter(is_public=False).exclude(pk=instance.pk).exists()):
+            raise ValidationError({'detail': '已发布题目至少保留一组私有测试。'})
+        instance.delete()
 
 
 class AssignmentViewSet(viewsets.ModelViewSet):
@@ -151,11 +261,24 @@ class AssignmentViewSet(viewsets.ModelViewSet):
 
     def validate_assignment(self, serializer):
         classroom = serializer.validated_data.get('classroom', getattr(serializer.instance, 'classroom', None))
+        if classroom is None:
+            raise ValidationError({'classroom': '请选择班级。'})
         if not self.request.user.is_superuser and classroom.teacher_id != self.request.user.pk:
             raise PermissionDenied('只能为自己负责的班级布置作业。')
-        for problem in serializer.validated_data.get('problems', []):
-            if not visible_problems(self.request.user).filter(pk=problem.pk).exists():
+        problems = serializer.validated_data.get('problems')
+        if problems is None and serializer.instance is not None:
+            problems = list(serializer.instance.problems.all())
+        problems = list(problems or [])
+        visible = visible_problems(self.request.user)
+        for problem in problems:
+            if not visible.filter(pk=problem.pk).exists():
                 raise PermissionDenied('作业包含不可访问的题目。')
+        published = serializer.validated_data.get('published', getattr(serializer.instance, 'published', False))
+        if published:
+            if not problems:
+                raise ValidationError({'problems': '已发布作业至少包含一道题。'})
+            if any(problem.kind != Problem.Kind.STDIO or not problem.published for problem in problems):
+                raise ValidationError({'problems': '已发布作业只能包含已发布的 Python 输入输出题。'})
 
     def perform_create(self, serializer):
         self.validate_assignment(serializer)
@@ -165,6 +288,19 @@ class AssignmentViewSet(viewsets.ModelViewSet):
         self.validate_assignment(serializer)
         serializer.save()
 
+    @action(detail=True, methods=['get'])
+    def results(self, request, pk=None):
+        assignment = self.get_object()
+        if not is_teacher(request.user) or (
+                not request.user.is_superuser and assignment.classroom.teacher_id != request.user.pk):
+            raise PermissionDenied('只有本班教师可以查看作业成绩。')
+        data = assignment_results(assignment)
+        if request.query_params.get('export') == 'csv':
+            response = HttpResponse(assignment_results_csv(data), content_type='text/csv; charset=utf-8')
+            response['Content-Disposition'] = f'attachment; filename="assignment-{assignment.pk}-results.csv"'
+            return response
+        return Response(data)
+
 
 class SubmissionViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = SubmissionSerializer
@@ -172,8 +308,27 @@ class SubmissionViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         qs = visible_submissions(self.request.user)
-        if self.request.query_params.get('assignment'):
-            qs = qs.filter(assignment_id=self.request.query_params['assignment'])
+        params = self.request.query_params
+        for key in ('assignment', 'problem'):
+            value = params.get(key)
+            if value:
+                try:
+                    qs = qs.filter(**{f'{key}_id': int(value)})
+                except ValueError:
+                    raise ValidationError({key: '筛选值无效。'})
+        submission_status = params.get('status')
+        if submission_status:
+            if submission_status not in Submission.Status.values:
+                raise ValidationError({'status': '状态筛选无效。'})
+            qs = qs.filter(status=submission_status)
+        verdict = params.get('verdict')
+        if verdict:
+            if verdict not in VERDICTS:
+                raise ValidationError({'verdict': '评测结果筛选无效。'})
+            qs = qs.filter(verdict=verdict)
+        student = params.get('student')
+        if student:
+            qs = qs.filter(owner__username=student)
         return qs
 
     def create(self, request):
@@ -198,6 +353,33 @@ class SubmissionViewSet(viewsets.ReadOnlyModelViewSet):
             raise ValidationError('只能取消尚未开始的任务。')
         submission.refresh_from_db()
         return Response(SubmissionSerializer(submission).data)
+
+
+class RunViewSet(viewsets.ReadOnlyModelViewSet):
+    """Sample/custom runs are practice only: no official verdict, history or grade."""
+    serializer_class = RunSerializer
+    http_method_names = ['get', 'post', 'head', 'options']
+
+    def get_queryset(self):
+        return Run.objects.filter(owner=self.request.user).select_related('problem').order_by('-created_at')
+
+    def create(self, request):
+        serializer = RunInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        run = create_run(request.user, serializer.validated_data)
+        run.refresh_from_db()
+        return Response(RunSerializer(run).data, status=201)
+
+    def get_throttles(self):
+        if self.action == 'create':
+            self.throttle_scope = 'run'
+            return [ScopedRateThrottle()]
+        return super().get_throttles()
+
+
+class ProgressView(APIView):
+    def get(self, request):
+        return Response(user_progress(request.user))
 
 
 class HintViewSet(viewsets.ReadOnlyModelViewSet):

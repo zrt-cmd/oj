@@ -1,7 +1,8 @@
 import uuid
 from datetime import timedelta
 from unittest.mock import patch
-from django.test import TestCase, Client
+from django.core.cache import cache
+from django.test import TestCase, Client, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 from school.models import Assignment, Classroom, Enrollment, HintRequest, Problem, Submission, TestCase as JudgeCase, User
@@ -22,6 +23,8 @@ class SchoolAPItests(TestCase):
         cls.work.problems.add(cls.problem)
 
     def setUp(self):
+        # Throttle history is kept in the process cache; isolate tests from each other.
+        cache.clear()
         self.client = APIClient()
         self.client.force_authenticate(self.student)
 
@@ -111,20 +114,32 @@ class SchoolAPItests(TestCase):
         denied = self.client.post('/api/v1/hints/', {'submission': response.data['id'], 'question': 'help'}, format='json')
         self.assertEqual(denied.status_code, 404)
         self.client.force_authenticate(self.student)
-        with patch('school.tasks.generate_hint.apply_async'):
+        with patch('school.tasks.generate_hint.apply_async') as task:
             with self.captureOnCommitCallbacks(execute=True):
                 created = self.client.post('/api/v1/hints/', {'submission': response.data['id'], 'question': 'help'}, format='json')
-        self.assertEqual(created.status_code, 201)
-        from school.tasks import generate_hint
-        with patch('school.tasks.logger'):
-            generate_hint(created.data['id'])
-        self.assertEqual(HintRequest.objects.get(pk=created.data['id']).status, 'failed')
+        # Disabled AI must fail immediately, without persisting a job or calling the model.
+        self.assertEqual(created.status_code, 503)
+        self.assertEqual(HintRequest.objects.count(), 0)
+        task.assert_not_called()
 
     def test_private_problem_and_cross_teacher_assignment_cannot_be_published(self):
         private = Problem.objects.create(slug='private', title='Private', statement='secret', owner=self.other_teacher)
         self.client.force_authenticate(self.teacher)
         response = self.client.post('/api/v1/assignments/', {'classroom': self.classroom.pk, 'title': 'bad', 'problems': [private.pk], 'published': True}, format='json')
         self.assertEqual(response.status_code, 403)
+
+    def test_published_assignment_rejects_draft_problem(self):
+        draft = Problem.objects.create(slug='draft', title='Draft', statement='x',
+                                       owner=self.teacher, published=False)
+        self.client.force_authenticate(self.teacher)
+        response = self.client.post('/api/v1/assignments/', {
+            'classroom': self.classroom.pk, 'title': 'bad', 'problems': [draft.pk], 'published': True},
+            format='json')
+        self.assertEqual(response.status_code, 400)
+        allowed = self.client.post('/api/v1/assignments/', {
+            'classroom': self.classroom.pk, 'title': 'draft homework', 'problems': [draft.pk],
+            'published': False}, format='json')
+        self.assertEqual(allowed.status_code, 201)
 
     def test_student_can_join_with_code_but_cannot_enroll_other_people(self):
         self.client.force_authenticate(self.other)
@@ -141,3 +156,53 @@ class SchoolAPItests(TestCase):
             judge_submission(response.data['id'])
         self.assertEqual(grade.call_count, 1)
         self.assertEqual(Submission.objects.get(pk=response.data['id']).verdict, 'AC')
+
+    def test_duplicate_uuid_retry_after_deadline_returns_original(self):
+        identifier = str(uuid.uuid4())
+        response, _ = self.submit(id=identifier)
+        self.assertEqual(response.status_code, 201)
+        self.work.due_at = timezone.now() - timedelta(seconds=1)
+        self.work.save()
+        again, task = self.submit(id=identifier)
+        self.assertEqual(again.status_code, 200)
+        self.assertEqual(again.data['id'], identifier)
+        self.assertEqual(task.call_count, 0)
+        self.assertEqual(self.submit(id=identifier, code='print(0)')[0].status_code, 400)
+        self.assertEqual(self.submit()[0].status_code, 400)
+
+    @override_settings(MAX_UNFINISHED_SUBMISSIONS=1)
+    def test_unfinished_submission_quota_is_enforced(self):
+        first, _ = self.submit()
+        self.assertEqual(first.status_code, 201)
+        second, _ = self.submit()
+        self.assertEqual(second.status_code, 429)
+
+    def test_language_and_history_filters(self):
+        response, _ = self.submit()
+        self.assertEqual(response.data['language'], 'python')
+        job = Submission.objects.get(pk=response.data['id'])
+        job.status, job.verdict = 'succeeded', 'AC'
+        job.save(update_fields=['status', 'verdict'])
+        self.assertEqual(self.client.get(f'/api/v1/submissions/?problem={self.problem.pk}').data['count'], 1)
+        self.assertEqual(self.client.get(f'/api/v1/submissions/?assignment={self.work.pk}').data['count'], 1)
+        self.assertEqual(self.client.get('/api/v1/submissions/?status=succeeded').data['count'], 1)
+        self.assertEqual(self.client.get('/api/v1/submissions/?verdict=AC').data['count'], 1)
+        self.assertEqual(self.client.get('/api/v1/submissions/?verdict=WA').data['count'], 0)
+        self.assertEqual(self.client.get('/api/v1/submissions/?status=unknown').status_code, 400)
+        self.assertEqual(self.client.get('/api/v1/submissions/?verdict=unknown').status_code, 400)
+        self.assertEqual(self.client.get('/api/v1/submissions/?problem=abc').status_code, 400)
+
+    def test_submission_lifecycle_logs_id_not_source(self):
+        with self.assertLogs('school.services', level='INFO') as captured:
+            response, _ = self.submit()
+        output = '\n'.join(captured.output)
+        self.assertIn(str(response.data['id']), output)
+        self.assertNotIn('print(42)', output)
+
+    def test_forged_owner_and_verdict_fields_are_ignored(self):
+        response, _ = self.submit(owner=self.other.pk, verdict='AC', source_sha256='fake')
+        self.assertEqual(response.status_code, 201)
+        job = Submission.objects.get(pk=response.data['id'])
+        self.assertEqual(job.owner_id, self.student.pk)
+        self.assertEqual(job.verdict, '')
+        self.assertNotEqual(job.source_sha256, 'fake')

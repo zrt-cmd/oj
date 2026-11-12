@@ -8,7 +8,16 @@
 python scripts/init_env.py
 docker compose up --build -d
 docker compose exec -e DEMO_PASSWORD="本机.env里的DEMO_PASSWORD" api python manage.py seed_demo
+docker compose cp /受限路径/pilot_pack.json api:/tmp/pilot_pack.json
+docker compose exec -e MVP_PASSWORD="本机.env里的MVP_PASSWORD" api python manage.py seed_mvp --pack /tmp/pilot_pack.json
 docker compose exec api python manage.py import_paperleet --owner teacher
+```
+
+`seed_mvp` 创建 10 道试点题、2 名教师、30 名学生和 2 个班级，可重复执行且不重置已有密码。私有测试/参考程序通过受限题包 `--pack` 传入，不写入镜像或仓库。真实验收需把题包复制到 judge-worker 后执行：
+
+```bash
+docker compose cp /受限路径/pilot_pack.json judge-worker:/tmp/pilot_pack.json
+docker compose exec judge-worker python manage.py verify_mvp_problems --pack /tmp/pilot_pack.json
 ```
 
 Windows PowerShell 也可按根 README 的安全读取方法传入演示密码，不要把真实密码写进共享终端记录。
@@ -19,11 +28,14 @@ Windows PowerShell 也可按根 README 的安全读取方法传入演示密码�
 
 ## 实际流程验证
 
-1. teacher 登录，确认试点班级和第一份作业存在。
+1. teacher 登录，确认试点班级和多题作业存在；用 `seed_mvp` 的 `teacher1`/`teacher2` 可核对 10 道题。
 2. student 登录，选择 A+B，提交 `print(sum(map(int, input().split())))`，应最终 AC。
-3. 提交 `print(0)`，应 WA；提交死循环，应 TLE。
-4. 用第二个学生账号尝试读取前者的提交，应该 404/无权限。
-5. 请求 AI 提示：默认明确显示未配置；配置后返回真实模型响应。
+3. 提交 `print(0)`，应 WA；提交死循环，应 TLE；运行公开样例或自定义输入应返回真实输出，但不增加进度/成绩。
+4. 用第二个学生账号尝试读取前者的提交/运行，应该 404/无权限；学生访问成绩汇总应 403。
+5. teacher 打开作业成绩汇总，核对通过题数、两位小数分数和待核查标记，下载 CSV 与页面数值一致。
+6. 请求 AI 提示：默认返回 503，且不创建任务；配置后返回真实模型响应。
+
+以上流程按 [v1.4 判题文档](MVP版本项目分配（三人真实判题）.md) 的 J1–J8 记录责任人、执行日期、代码提交号、环境、步骤、提交 UUID 和证据位置；未真实执行的项目只能记“未验证”。
 
 沙箱镜像只提供 Python 标准库。若添加 PyTorch 算法题，先建立可信调用/评分协议，再在运行时镜像安装锁定 CPU 依赖。不能把 Django 或模型密钥环境带进沙箱。
 
@@ -54,6 +66,8 @@ recover_tasks 仅在确认服务状态后标记陈旧任务失败，不直接重
 配置正式域名、HTTPS、`DJANGO_DEBUG=0`、允许的 Host 和 CSRF Origin、仅受控反向代理可达 API、更换演示账号并关闭演示数据。当前 nginx 配置用于本机 HTTP 开发；需要自行配置 TLS 入口并正确传递受信任的 HTTPS 协议信息。DEBUG 关闭后安全 cookie 需要 HTTPS。
 
 判题机应放在独立 Linux 主机/虚拟机；验证 namespace、cgroup、无外网、文件系统与运行时限制。根据真实程序资源消耗设置 worker 数、沙箱并行数和主机配额，压测后才能承诺容量。
+
+业务侧每用户未完成额度：`MAX_UNFINISHED_SUBMISSIONS`（默认 5）与 `MAX_UNFINISHED_RUNS`（默认 3）；提交/运行频率另有 DRF 限流。API 与 worker 共用 `judge` 队列，运行与正式提交会互相竞争并发槽位，正式交付前按实际负载调整 worker 并发和额度。
 
 公网入口还需补边缘限流、日志告警、任务队列/worker 监控、数据库备份与恢复演练。DRF 默认单机缓存限流只是开发基线，不是分布式防刷保证。
 

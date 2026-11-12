@@ -1,4 +1,230 @@
-.school-nav{display:flex;align-items:center;gap:24px;flex-wrap:wrap;padding:15px 4%;background:#112b3e;color:#f5f8fc;font-family:system-ui,sans-serif}
-.school-nav a{color:inherit;text-decoration:none}.school-name{font-size:19px;font-weight:700}.school-name span{display:block;font-size:11px;font-weight:400;opacity:.75;margin-top:3px}.school-nav nav{display:flex;gap:20px;flex:1}.school-nav nav a{font-size:14px;padding:7px 0}.school-nav nav a[aria-current]{border-bottom:2px solid #72c4c7}.school-account{display:flex;gap:12px;align-items:center;font-size:13px}
-.school-nav button{color:inherit;background:transparent;border:1px solid #ffffff55;padding:6px 12px;border-radius:5px;cursor:pointer}.school-main{max-width:1220px;margin:auto;padding:40px 24px 80px;color:#173247;font-family:system-ui,sans-serif;line-height:1.65}.school-main h1{font-size:27px;line-height:1.45;margin:5px 0 18px}.school-main h2{font-size:19px;margin:0 0 18px}.school-main h3{font-size:16px;margin:0 0 8px}.school-main p{margin:8px 0}.school-main a{color:#176d79}.school-eyebrow{text-transform:uppercase;letter-spacing:.08em;font-size:12px;color:#287b82}.school-heading{display:flex;justify-content:space-between;gap:20px;align-items:center}.school-overview{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;border-block:1px solid #dce4e9;padding:20px 0;margin:12px 0 36px}.school-overview>div{display:flex;gap:14px;align-items:center}.school-overview strong{font-size:28px}.school-overview span{font-size:14px;color:#607487}.school-section{padding:28px 0;border-bottom:1px solid #dce4e9}.school-columns{display:grid;grid-template-columns:1fr 1fr;gap:36px}.school-list-row{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #edf0f3}.school-list-row small{color:#657889}.school-main button{border:1px solid #b9c9d3;background:#fff;color:#173247;padding:9px 15px;border-radius:6px;cursor:pointer;font:inherit;font-size:14px}.school-main button:hover{background:#eef5f7}.school-main button:disabled{opacity:.5;cursor:wait}.school-main .school-primary{background:#146c78;color:#fff;border-color:#146c78}.school-main .school-primary:hover{background:#105763}.school-main input,.school-main select,.school-main textarea{border:1px solid #bbcbd5;border-radius:6px;background:#fff;color:#173247;padding:10px 12px;font:inherit;min-width:0}.school-main input:focus,.school-main textarea:focus,.school-main select:focus{outline:2px solid #3c9ca4;outline-offset:2px}.school-inline-form{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0}.school-inline-form input{flex:1;min-width:170px}.school-assignment{padding:10px 0 18px}.school-assignment p{font-size:13px;color:#657889}.school-problem-links{display:flex;flex-wrap:wrap;gap:8px}.school-workspace{display:grid;grid-template-columns:.85fr 1.15fr;gap:32px;margin:25px 0}.school-statement{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}.school-code{width:100%;min-height:260px;font:14px/1.65 Consolas,monospace!important;margin:8px 0;resize:vertical;tab-size:4}.school-submit-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.school-help{font-size:13px;color:#607487}.school-error,.school-global-error{padding:12px 14px;background:#fff1ef;color:#9b342a;border-radius:6px;overflow-wrap:anywhere}.school-global-error{margin:12px 4%;font:14px system-ui}.school-notice{padding:12px 14px;background:#eef6f7;color:#205760;border-radius:6px}.school-result{border-top:1px solid #dce4e9;padding-top:22px;margin-top:22px}.school-result code{overflow-wrap:anywhere}.school-history-row{display:grid!important;width:100%;grid-template-columns:1.1fr .5fr 1fr;text-align:left;gap:14px;margin:8px 0}.school-history-row time{font-size:13px;color:#607487}.school-login{display:grid;grid-template-columns:1.2fr 1fr;gap:80px;padding:60px 0;align-items:center}.school-login h1{font-size:34px;max-width:460px}.school-login>div>p{max-width:470px;color:#607487}.school-login form{padding:30px;border:1px solid #dce4e9;border-radius:10px}.school-login label{display:flex;flex-direction:column;gap:6px;margin:18px 0}.school-login button{width:100%;margin-top:8px}.school-login-features{display:flex;gap:20px;flex-wrap:wrap;margin-top:30px;font-size:13px;color:#287b82}.school-library-note{padding:12px 4%;background:#edf6f7;color:#285560;font:13px/1.7 system-ui}.school-library-note a{color:#146c78;margin:0 3px}
-@media(max-width:760px){.school-nav{gap:14px}.school-nav nav{order:3;flex-basis:100%}.school-account{margin-left:auto}.school-main{padding:24px 16px 48px}.school-login,.school-columns,.school-workspace{grid-template-columns:1fr;gap:25px}.school-login{padding:20px 0}.school-login h1{font-size:27px}.school-main h1{font-size:23px}.school-overview{gap:10px}.school-overview>div{flex-direction:column;gap:0;align-items:flex-start}.school-history-row{grid-template-columns:1fr auto}.school-history-row time{grid-column:1/-1}.school-heading{align-items:flex-start}.school-inline-form input,.school-inline-form select{max-width:100%}}
+﻿/* 学校工作台样式。全部使用 .school- 前缀，避免影响原版 PaperLeet 学习界面。 */
+.school-nav{display:flex;align-items:center;gap:24px;flex-wrap:wrap;padding:14px 4%;background:#112b3e;color:#f5f8fc;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.school-nav a{color:inherit;text-decoration:none}
+.school-name{font-size:18px;font-weight:700;line-height:1.25}
+.school-name span{display:block;font-size:11px;font-weight:400;opacity:.75;margin-top:2px}
+.school-nav nav{display:flex;gap:18px;flex:1;flex-wrap:wrap}
+.school-nav nav a{font-size:14px;padding:6px 0;border-bottom:2px solid transparent}
+.school-nav nav a[aria-current]{border-bottom-color:#72c4c7}
+.school-account{display:flex;gap:12px;align-items:center;font-size:13px}
+.school-nav button{color:inherit;background:transparent;border:1px solid #ffffff55;padding:6px 12px;border-radius:5px;cursor:pointer;font:inherit}
+
+.school-main{max-width:1220px;margin:auto;padding:32px 24px 80px;color:#173247;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.65}
+.school-main h1{font-size:26px;line-height:1.4;margin:4px 0 12px}
+.school-main h2{font-size:19px;margin:0 0 12px}
+.school-main h3{font-size:16px;margin:18px 0 8px}
+.school-main p{margin:8px 0}
+.school-main a{color:#176d79}
+.school-eyebrow{text-transform:uppercase;letter-spacing:.08em;font-size:12px;color:#287b82;margin:0}
+.school-heading{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;flex-wrap:wrap}
+.school-section{padding:24px 0;border-bottom:1px solid #dce4e9}
+.school-help{color:#607487;font-size:13px}
+.school-meta{display:flex;gap:18px;flex-wrap:wrap;color:#607487;font-size:13px}
+.school-mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.school-empty{color:#607487;padding:20px 0}
+
+.school-main button{border:1px solid #b9c9d3;background:#fff;color:#173247;padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit;font-size:14px}
+.school-main button:hover:not(:disabled){background:#eef5f7}
+.school-main button:disabled{opacity:.5;cursor:not-allowed}
+.school-main .school-primary{background:#146c78;color:#fff;border-color:#146c78}
+.school-main .school-primary:hover:not(:disabled){background:#105763}
+.school-main input,.school-main select,.school-main textarea{border:1px solid #bbcbd5;border-radius:6px;background:#fff;color:#173247;padding:9px 11px;font:inherit;min-width:0;width:100%}
+.school-main input:focus,.school-main textarea:focus,.school-main select:focus{outline:2px solid #3c9ca4;outline-offset:2px}
+.school-main label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#41586b}
+
+.school-error{color:#b3261e;background:#fdeceb;border-left:3px solid #b3261e;padding:8px 12px;border-radius:4px;font-size:14px}
+.school-notice{color:#0f5b46;background:#e6f4ec;border-left:3px solid #1a7f4b;padding:8px 12px;border-radius:4px;font-size:14px}
+.school-notice-warn{color:#7a4c00;background:#fff4d6;border-left-color:#b37a00}
+.school-global-error{color:#b3261e;font-weight:600}
+
+/* 登录页：左侧品牌区 + 右侧登录卡片 */
+
+/* 筛选与标签 */
+.school-filters{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:12px;align-items:end;margin:18px 0 12px}
+.school-filters>button{align-self:end;height:38px}
+.school-tags{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+.school-tag{border-radius:999px;padding:4px 12px;font-size:13px}
+.school-tag.active{background:#146c78;color:#fff;border-color:#146c78}
+
+/* 题库 */
+.school-bank{border:1px solid #dce4e9;border-radius:8px;overflow:hidden;margin-top:12px}
+.school-bank-head,.school-bank-row{display:grid;grid-template-columns:64px 2.4fr 72px 1.4fr 84px;gap:12px;align-items:center;padding:11px 14px}
+.school-bank-head{background:#f5f8fa;font-size:12px;color:#607487;text-transform:uppercase;letter-spacing:.04em}
+.school-bank-row{border-top:1px solid #edf0f3;text-decoration:none;color:inherit;font-size:14px}
+.school-bank-row:hover{background:#f7fbfc}
+.school-bank-title{font-weight:600;color:#173247}
+.school-bank-tags{color:#607487;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.school-state{font-size:12px;padding:3px 8px;border-radius:999px;text-align:center;background:#eef2f5;color:#5c6b78;justify-self:start}
+.school-state-solved{background:#e6f4ec;color:#1a7f4b}
+.school-state-attempted{background:#fff4d6;color:#8a5a00}
+.school-pager{display:flex;gap:14px;align-items:center;justify-content:flex-end;margin-top:14px;font-size:13px;color:#607487}
+
+/* 状态徽标：颜色只表达“通过/未通过/服务问题”，由 status.ts 统一决定 */
+.school-status{display:inline-block;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:600}
+.school-status-ok{background:#e6f4ec;color:#1a7f4b}
+.school-status-bad{background:#fdeceb;color:#b3261e}
+.school-status-warn{background:#fff4d6;color:#8a5a00}
+.school-status-info{background:#e8f1f8;color:#1f5f8b}
+.school-status-muted{background:#eef2f5;color:#5c6b78}
+
+/* 做题工作台 */
+.school-workspace{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:20px;align-items:start}
+.school-workspace-pane{min-width:0}
+.school-editor-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.school-editor{border:1px solid #c9d6de;border-radius:8px;overflow:hidden;font-size:14px}
+.school-editor-tools{display:flex;gap:12px;align-items:center;margin:8px 0 4px;flex-wrap:wrap}
+.school-run-row{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
+.school-stdin{margin-top:6px}
+.school-stdin textarea{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.school-sample{border:1px solid #dce4e9;border-radius:8px;margin:10px 0;overflow:hidden}
+.school-sample-head{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#f5f8fa;font-size:13px}
+.school-sample-body{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#edf0f3}
+.school-sample-body>div{background:#fff;padding:10px 12px;min-width:0}
+.school-sample pre{background:#f7f9fa;border-radius:4px;padding:8px;margin:4px 0 0;overflow:auto;font-size:13px;max-height:160px}
+.school-panel{border:1px solid #dce4e9;border-radius:8px;padding:16px;margin-top:20px}
+.school-panel-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.school-outputs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.school-outputs pre{background:#f7f9fa;border:1px solid #edf0f3;border-radius:6px;padding:10px;overflow:auto;max-height:220px;font-size:13px}
+.school-error-output{color:#b3261e}
+.school-details{margin-top:12px;font-size:14px}
+.school-details ul{list-style:none;padding:0;margin:8px 0 0}
+.school-details li{display:grid;grid-template-columns:1fr auto auto;gap:12px;padding:6px 0;border-top:1px solid #edf0f3}
+.school-recent{margin-top:24px}
+.school-recent ul{list-style:none;padding:0;margin:0}
+.school-recent li{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:8px 0;border-top:1px solid #edf0f3;font-size:14px}
+
+/* 作业 */
+.school-assignments{display:grid;gap:16px;margin-top:16px}
+.school-assignment{border:1px solid #dce4e9;border-radius:8px;padding:16px}
+.school-assignment h2{font-size:17px;margin:0 0 4px}
+.school-problem-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.school-problem-links button{font-size:13px;padding:6px 10px}
+.school-dot{color:#1a7f4b;margin-left:6px;font-weight:700}
+
+/* 进度与统计 */
+.school-progress{display:flex;gap:14px;align-items:center;margin:18px 0}
+.school-progress-bar{flex:1;height:10px;background:#eef2f5;border-radius:999px;overflow:hidden}
+.school-progress-bar span{display:block;height:100%;background:#146c78}
+.school-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;border-block:1px solid #dce4e9;padding:18px 0;margin:12px 0}
+.school-stats>div{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.school-stats strong{font-size:28px;line-height:1}
+
+/* 历史与详情 */
+.school-history{border:1px solid #dce4e9;border-radius:8px;overflow:hidden;margin-top:12px}
+.school-history-head,.school-history-row{display:grid;grid-template-columns:2fr 1fr 1.2fr 1.2fr;gap:12px;align-items:center;padding:10px 14px;text-align:left}
+.school-history-head{background:#f5f8fa;font-size:12px;color:#607487;text-transform:uppercase;letter-spacing:.04em}
+.school-history-row{width:100%;border:0;border-top:1px solid #edf0f3;border-radius:0;background:#fff;font-size:14px;cursor:pointer}
+.school-history-row:hover{background:#f7fbfc}
+.school-history-row[aria-current]{background:#eef7f8}
+.school-detail{margin-top:18px;border:1px solid #dce4e9;border-radius:8px;padding:16px}
+.school-detail-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.school-code-view{background:#f7f9fa;border:1px solid #edf0f3;border-radius:6px;padding:12px;overflow:auto;max-height:340px;font-size:13px}
+.school-detail-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+
+/* 班级与发布 */
+.school-inline-form{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:14px 0}
+.school-inline-form label{flex:1 1 220px}
+.school-classrooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:16px}
+.school-classroom{border:1px solid #dce4e9;border-radius:8px;padding:16px}
+.school-classroom h2{font-size:16px;margin:0 0 4px}
+.school-publish{display:grid;gap:14px;max-width:720px;margin-top:16px}
+.school-picker{border:1px solid #dce4e9;border-radius:8px;padding:12px;margin:0;display:grid;gap:8px}
+.school-picker legend{font-size:13px;color:#41586b;padding:0 6px}
+.school-picker label{flex-direction:row;align-items:center;gap:10px;font-size:14px;color:#173247}
+.school-picker input[type=checkbox]{width:auto}
+.school-submit-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+
+/* 成绩表 */
+.school-table-wrap{overflow-x:auto;border:1px solid #dce4e9;border-radius:8px;margin-top:12px}
+.school-table{border-collapse:collapse;width:100%;font-size:13px;min-width:640px}
+.school-table th,.school-table td{padding:10px 12px;text-align:left;border-top:1px solid #edf0f3;white-space:nowrap}
+.school-table thead th{background:#f5f8fa;color:#607487;font-size:12px;font-weight:600;text-transform:none;position:sticky;top:0}
+.school-table tbody th{font-weight:600}
+.school-table .school-help{display:block;font-weight:400}
+
+/* 题面 Markdown */
+.school-md{font-size:15px}
+.school-md pre{background:#f7f9fa;border:1px solid #edf0f3;border-radius:6px;padding:10px;overflow:auto}
+.school-md code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px}
+.school-md table{border-collapse:collapse}
+.school-md th,.school-md td{border:1px solid #dce4e9;padding:6px 10px}
+
+.school-skeleton{display:grid;gap:10px;margin-top:16px}
+.school-skeleton-row{height:38px;border-radius:6px;background:linear-gradient(90deg,#eef2f5,#f7f9fa,#eef2f5);background-size:200% 100%;animation:school-shimmer 1.2s infinite}
+@keyframes school-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.school-library-note{padding:10px 4%;background:#f5f8fa;color:#41586b;font-size:13px;border-bottom:1px solid #dce4e9}
+
+@media(max-width:900px){
+  .school-workspace{grid-template-columns:1fr;gap:24px}
+  .school-filters{grid-template-columns:1fr 1fr}
+  .school-stats{grid-template-columns:repeat(2,1fr)}
+  .school-sample-body,.school-outputs{grid-template-columns:1fr}
+}
+@media(max-width:760px){
+  .school-nav{gap:12px}
+  .school-nav nav{order:3;flex-basis:100%;gap:14px}
+  .school-account{margin-left:auto}
+  .school-main{padding:20px 16px 56px}
+  .school-main h1{font-size:22px}
+  .school-bank-head{display:none}
+  .school-bank-row{grid-template-columns:1fr auto;gap:6px;padding:12px}
+  .school-bank-tags{display:none}
+  .school-bank-row .school-mono{grid-column:1;font-size:12px;color:#607487}
+  .school-history-head{display:none}
+  .school-history-row{grid-template-columns:1fr auto;gap:6px}
+  .school-history-row>*:nth-child(3),.school-history-row>*:nth-child(4){font-size:12px;color:#607487}
+  .school-details li{grid-template-columns:1fr;gap:2px}
+  .school-recent li{grid-template-columns:1fr auto}
+}
+.school-assignment-desc{margin:6px 0;font-size:14px;color:#41586b;white-space:pre-wrap}
+
+/* ===== 登录页改版方案（?login=a / ?login=b 预览） ===== */
+.login-a{font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:#173247}
+.login-mark{display:inline-flex;align-items:center;justify-content:center;color:#8fd3d6}
+.login-card{width:100%;max-width:400px;background:#fff;border:1px solid #dce4e9;border-radius:12px;padding:32px;box-shadow:0 10px 30px #112b3e12}
+.login-card h1{font-size:24px;line-height:1.3;margin:0 0 6px;color:#173247}
+.login-sub{color:#607487;font-size:13px;margin:0 0 22px}
+.login-form{display:flex;flex-direction:column;gap:14px;margin:0}
+.login-field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#41586b}
+.login-field>label{font-weight:500}
+.login-field input{width:100%;box-sizing:border-box;border:1px solid #bbcbd5;border-radius:8px;padding:11px 12px;font:inherit;font-size:15px;color:#173247;background:#fff}
+.login-field input:focus{outline:2px solid #3c9ca4;outline-offset:1px;border-color:#3c9ca4}
+.login-password{position:relative;display:block}
+.login-password input{padding-right:66px}
+.login-eye{position:absolute;right:5px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#146c78;font:inherit;font-size:12px;padding:7px 9px;border-radius:6px;cursor:pointer}
+.login-eye:hover{background:#eef5f7}
+.login-error{min-height:20px;margin:0;font-size:13px;line-height:1.5;color:#b3261e}
+.login-error-empty{visibility:hidden}
+.login-submit{width:100%;border:0;border-radius:8px;background:#146c78;color:#fff;padding:12px 16px;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.login-submit:hover:not(:disabled){background:#105763}
+.login-submit:disabled{background:#d5e2e5;color:#5c7780;cursor:not-allowed}
+.login-help{font-size:12px;line-height:1.7;color:#7d8f9c;margin:2px 0 0}
+.login-demo{margin:0;font-size:12px;color:#8a6a00;background:#fff7e0;border-radius:6px;padding:6px 8px}
+.login-global-error{position:fixed;inset:0 0 auto;z-index:10;margin:0;padding:10px 16px;background:#fdeceb;color:#b3261e;font-size:13px;text-align:center}
+
+/* 方案 A：左侧品牌满高 + 右侧居中卡片 */
+.login-a{display:grid;grid-template-columns:1fr 1fr;min-height:100vh}
+.login-a-brand{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:40px;padding:56px 56px 40px;background:#112b3e;color:#f0f5f9}
+.login-a-brand::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(#ffffff0d 1px,transparent 1px),linear-gradient(90deg,#ffffff0d 1px,transparent 1px);background-size:48px 48px}
+.login-a-brand>*{position:relative;z-index:1}
+.login-brand{display:flex;align-items:center;gap:12px}
+.login-brand strong{display:block;font-size:17px;line-height:1.3}
+.login-brand em{display:block;font-style:normal;font-size:12px;opacity:.72;margin-top:2px}
+.login-a-copy h2{font-size:30px;line-height:1.45;margin:0 0 14px;font-weight:700}
+.login-a-copy p{margin:0;max-width:36ch;font-size:14px;line-height:1.75;color:#c6d6e0}
+.login-a-tags{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:22px 0 0}
+.login-a-tags li{border:1px solid #ffffff33;border-radius:999px;padding:5px 12px;font-size:12px;color:#dce9f0}
+.login-a-foot{margin:0;font-size:12px;color:#7f97a8}
+.login-a-form{display:grid;place-items:center;padding:48px 24px;background:#f7fafc}
+
+
+@media(max-width:900px){
+  .login-a{grid-template-columns:1fr;min-height:100vh}
+  .login-a-brand{padding:26px 22px 22px;gap:14px}
+  .login-a-brand::after{display:none}
+  .login-a-copy h2{font-size:20px;margin:0}
+  .login-a-copy p,.login-a-tags{display:none}
+  .login-a-foot{display:none}
+  .login-a-form{padding:26px 18px 48px}
+  .login-card{padding:24px}
+}
