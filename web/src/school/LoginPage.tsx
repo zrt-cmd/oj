@@ -7,14 +7,17 @@ export default function LoginPage({ onLogin }: { onLogin: (user: User) => void }
     <main className="login-main">
       <div className="login-panel">
         <div className="login-brand">
-          <img
-            className="login-logo"
-            src="/school-logo.jpg"
-            alt="广州理工学院校徽"
-            width={120}
-            height={117}
-            decoding="async"
-          />
+          <picture>
+            <source srcSet="/school-logo.webp" type="image/webp" />
+            <img
+              className="login-logo"
+              src="/school-logo.png"
+              alt="广州理工学院校徽"
+              width={132}
+              height={132}
+              decoding="async"
+            />
+          </picture>
           <strong>广州理工学院</strong>
           <span>程序设计教学平台</span>
         </div>
