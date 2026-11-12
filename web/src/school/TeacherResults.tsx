@@ -47,18 +47,18 @@ export default function TeacherResults({ assignments, selected }: Props) {
     }
   }
 
-  return <section className="school-section">
-    <div className="school-heading">
-      <div>
-        <p className="school-eyebrow">作业成绩</p>
-        <h1>完成情况与成绩</h1>
-      </div>
-      <button onClick={() => void exportCsv()} disabled={!selected || downloading || !data}>
+  // 没有任何学生需要核查时，状态列整列都是“—”，占地方也没信息量，直接不显示。
+  const showReview = !!data && data.rows.some(row => row.needs_review);
+
+  return <section className="school-section school-results">
+    <div className="res-head">
+      <h1>作业成绩</h1>
+      <button className="res-button" onClick={() => void exportCsv()} disabled={!selected || downloading || !data}>
         {downloading ? '正在导出…' : '导出 CSV'}
       </button>
     </div>
 
-    <form className="school-filters" onSubmit={event => event.preventDefault()}>
+    <form className="res-filters" onSubmit={event => event.preventDefault()}>
       <label>选择作业
         <select value={selected ?? ''} onChange={event => navigate({ view: 'results', assignment: Number(event.target.value) })}>
           <option value="" disabled>请选择作业</option>
@@ -72,15 +72,14 @@ export default function TeacherResults({ assignments, selected }: Props) {
     {loading && <Skeleton rows={4} />}
 
     {data && <>
-      <p className="school-meta">
+      <p className="res-meta">
         <span>{data.assignment.classroom_name}</span>
         <span>{data.assignment.problem_count} 道题</span>
         <span>{data.rows.length} 名学生</span>
         <span>生成于 {dateTime(data.generated_at)}</span>
       </p>
-      <p className="school-help">
-        成绩只由本作业的正式提交计算：每题至少一次“通过”计 1 分，分数 = 通过题数 ÷ 题数 × 100。
-        标记“待核查”的学生存在排队中或服务失败的提交，需要确认后再认定。
+      <p className="res-note">
+        每题至少一次“通过”计 1 分，分数 = 通过题数 ÷ 题数 × 100；“待核查”表示存在排队中或服务失败的提交。
       </p>
 
       {data.rows.length === 0
@@ -89,29 +88,32 @@ export default function TeacherResults({ assignments, selected }: Props) {
             <table className="school-table">
               <thead>
                 <tr>
-                  <th scope="col">学生</th>
-                  {data.problems.map(problem => <th scope="col" key={problem.id}>#{problem.id} {problem.title}</th>)}
-                  <th scope="col">通过题数</th>
-                  <th scope="col">分数</th>
-                  <th scope="col">状态</th>
+                  <th scope="col" className="res-name">学生</th>
+                  {data.problems.map(problem => <th scope="col" key={problem.id} className="res-problem">#{problem.id} {problem.title}</th>)}
+                  <th scope="col" className="res-num">通过题数</th>
+                  <th scope="col" className="res-num">分数</th>
+                  {showReview && <th scope="col" className="res-review-col">状态</th>}
                 </tr>
               </thead>
               <tbody>
                 {data.rows.map(row => <tr key={row.student_id}>
-                  <th scope="row">{row.first_name || row.username}<span className="school-help">{row.first_name ? ` ${row.username}` : ''}</span></th>
+                  <th scope="row" className="res-name">
+                    {row.first_name || row.username}
+                    {row.first_name && <span className="res-username">{row.username}</span>}
+                  </th>
                   {row.results.map(item => {
                     const value = cell(item.status, item.verdict);
-                    return <td key={item.problem_id}>
-                      <span className={`school-status school-status-${value.tone}`} title={value.code}>
-                        {value.text}{value.code ? ` ${value.code}` : ''}
+                    return <td key={item.problem_id} className="res-problem">
+                      <span className={`res-cell res-${value.tone}`} title={value.code}>
+                        <i aria-hidden="true" />{value.text}{value.code ? ` ${value.code}` : ''}
                       </span>
                     </td>;
                   })}
-                  <td>{row.passed} / {row.total}</td>
-                  <td className="school-mono">{row.score}</td>
-                  <td>{row.needs_review
-                    ? <span className="school-status school-status-warn">待核查</span>
-                    : <span className="school-help">无需核查</span>}</td>
+                  <td className="res-num">{row.passed} / {row.total}</td>
+                  <td className="res-num school-mono">{row.score}</td>
+                  {showReview && <td className="res-review-col">{row.needs_review
+                    ? <span className="res-review">待核查</span>
+                    : <span className="res-ok">—</span>}</td>}
                 </tr>)}
               </tbody>
             </table>
