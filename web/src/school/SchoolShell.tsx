@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+﻿import { useCallback, useEffect, useState } from 'react';
 import App from '../App';
 import type { Assignment, Classroom, Page, Problem, User } from './api';
 import { api, onSessionExpired, session, signIn, signOut } from './api';
@@ -6,6 +6,7 @@ import Account from './Account';
 import Assignments from './Assignments';
 import Classrooms from './Classrooms';
 import History from './History';
+import LoginPreview from './LoginPreview';
 import ProblemBank from './ProblemBank';
 import ProgressPanel from './ProgressPanel';
 import Publish from './Publish';
@@ -78,10 +79,19 @@ export default function SchoolShell() {
   }
 
   if (loading) return <main className="school-main"><p role="status">正在连接服务…</p></main>;
-  if (!user) return <main className="school-main">
-    {error && <p className="school-error" role="alert">{error}</p>}
-    <Login onLogin={value => { setError(''); setUser(value); }} />
-  </main>;
+  if (!user) {
+    const enter = (value: User) => { setError(''); setUser(value); };
+    const variant = loginVariant();
+    // ?login=a / ?login=b 预览两套改版方案；不带参数仍是原来的整页布局。
+    if (variant !== 'classic') return <>
+      {error && <p className="login-global-error" role="alert">{error}</p>}
+      <LoginPreview variant={variant} onLogin={enter} />
+    </>;
+    return <main className="school-main">
+      {error && <p className="school-error" role="alert">{error}</p>}
+      <Login onLogin={enter} />
+    </main>;
+  }
 
   return <>
     <header className="school-nav">
@@ -117,6 +127,11 @@ export default function SchoolShell() {
       setError((failure as Error).message);
     }
   }
+}
+
+function loginVariant(): 'classic' | 'a' | 'b' {
+  const value = new URLSearchParams(location.search).get('login');
+  return value === 'a' || value === 'b' ? value : 'classic';
 }
 
 function isActive(route: Route, view: Route['view']): boolean {

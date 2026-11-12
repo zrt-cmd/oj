@@ -183,3 +183,62 @@
   .school-recent li{grid-template-columns:1fr auto}
 }
 .school-assignment-desc{margin:6px 0;font-size:14px;color:#41586b;white-space:pre-wrap}
+
+/* ===== 登录页改版方案（?login=a / ?login=b 预览） ===== */
+.login-a,.login-b{font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:#173247}
+.login-mark{display:inline-flex;align-items:center;justify-content:center;color:#8fd3d6}
+.login-card{width:100%;max-width:400px;background:#fff;border:1px solid #dce4e9;border-radius:12px;padding:32px;box-shadow:0 10px 30px #112b3e12}
+.login-card h1{font-size:24px;line-height:1.3;margin:0 0 6px;color:#173247}
+.login-sub{color:#607487;font-size:13px;margin:0 0 22px}
+.login-form{display:flex;flex-direction:column;gap:14px;margin:0}
+.login-field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#41586b}
+.login-field>span{font-weight:500}
+.login-field input{width:100%;box-sizing:border-box;border:1px solid #bbcbd5;border-radius:8px;padding:11px 12px;font:inherit;font-size:15px;color:#173247;background:#fff}
+.login-field input:focus{outline:2px solid #3c9ca4;outline-offset:1px;border-color:#3c9ca4}
+.login-password{position:relative;display:block}
+.login-password input{padding-right:66px}
+.login-eye{position:absolute;right:5px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#146c78;font:inherit;font-size:12px;padding:7px 9px;border-radius:6px;cursor:pointer}
+.login-eye:hover{background:#eef5f7}
+.login-error{min-height:20px;margin:0;font-size:13px;line-height:1.5;color:#b3261e}
+.login-error-empty{visibility:hidden}
+.login-submit{width:100%;border:0;border-radius:8px;background:#146c78;color:#fff;padding:12px 16px;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.login-submit:hover:not(:disabled){background:#105763}
+.login-submit:disabled{opacity:.55;cursor:not-allowed}
+.login-help{font-size:12px;line-height:1.7;color:#7d8f9c;margin:2px 0 0}
+.login-demo{margin:0;font-size:12px;color:#8a6a00;background:#fff7e0;border-radius:6px;padding:6px 8px}
+.login-global-error{position:fixed;inset:0 0 auto;z-index:10;margin:0;padding:10px 16px;background:#fdeceb;color:#b3261e;font-size:13px;text-align:center}
+
+/* 方案 A：左侧品牌满高 + 右侧居中卡片 */
+.login-a{display:grid;grid-template-columns:1fr 1fr;min-height:100vh}
+.login-a-brand{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:40px;padding:56px 56px 40px;background:#112b3e;color:#f0f5f9}
+.login-a-brand::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(#ffffff0d 1px,transparent 1px),linear-gradient(90deg,#ffffff0d 1px,transparent 1px);background-size:48px 48px}
+.login-a-brand>*{position:relative;z-index:1}
+.login-brand{display:flex;align-items:center;gap:12px}
+.login-brand strong{display:block;font-size:17px;line-height:1.3}
+.login-brand em{display:block;font-style:normal;font-size:12px;opacity:.72;margin-top:2px}
+.login-a-copy h2{font-size:30px;line-height:1.45;margin:0 0 14px;font-weight:700}
+.login-a-copy p{margin:0;max-width:36ch;font-size:14px;line-height:1.75;color:#c6d6e0}
+.login-a-tags{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:22px 0 0}
+.login-a-tags li{border:1px solid #ffffff33;border-radius:999px;padding:5px 12px;font-size:12px;color:#dce9f0}
+.login-a-foot{margin:0;font-size:12px;color:#7f97a8}
+.login-a-form{display:grid;place-items:center;padding:48px 24px;background:#f7fafc}
+
+/* 方案 B：顶部细条 + 居中卡片 */
+.login-b{display:flex;flex-direction:column;min-height:100vh;background:#f5f8fa}
+.login-b-bar{display:flex;align-items:center;gap:10px;height:58px;padding:0 24px;background:#112b3e;color:#f5f8fc}
+.login-b-bar strong{font-size:16px}
+.login-b-note{font-size:12px;opacity:.7}
+.login-b-main{flex:1;display:grid;place-items:center;padding:40px 20px}
+.login-b .login-card{box-shadow:0 8px 24px #112b3e0f}
+.login-b-foot{text-align:center;color:#7d8f9c;font-size:12px;padding:0 16px 24px}
+
+@media(max-width:900px){
+  .login-a{grid-template-columns:1fr;min-height:100vh}
+  .login-a-brand{padding:26px 22px 22px;gap:14px}
+  .login-a-brand::after{display:none}
+  .login-a-copy h2{font-size:20px;margin:0}
+  .login-a-copy p,.login-a-tags{display:none}
+  .login-a-foot{display:none}
+  .login-a-form{padding:26px 18px 48px}
+  .login-card{padding:24px}
+}
