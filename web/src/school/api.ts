@@ -37,9 +37,10 @@ export type Assignment = {
 };
 
 // report 只含安全摘要：不含私有输入、期望输出和原始输出。
+// 沙箱没有返回资源数据时 time_ms/memory_kb 是 null，页面必须显示“不可用”而不是 0。
 export type TestRecord = {
   id: string; layer: string; passed: boolean; why: string; message: string;
-  time_ms: number; memory_kb: number;
+  time_ms: number | null; memory_kb: number | null;
 };
 export type SubmissionReport = {
   problem: string; official: boolean; language: string; source_sha256: string;
@@ -55,8 +56,12 @@ export type Submission = {
 };
 
 export type RunResult = {
-  sandbox_status: string; stdout: string; stderr: string; exit_status: number;
-  time_ms: number; memory_kb: number; matched?: boolean;
+  sandbox_status: string; stdout: string; stderr: string;
+  // 退出码与资源数据都可能缺失（例如超时、被信号终止、沙箱未上报）。
+  exit_status: number | null;
+  time_ms: number | null;
+  memory_kb: number | null;
+  matched?: boolean;
 };
 export type Run = {
   id: string; owner: number; problem: number; problem_title: string; language: string;

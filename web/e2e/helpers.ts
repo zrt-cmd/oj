@@ -113,3 +113,23 @@ export async function openAssignmentProblem(page: Page, assignment: string, prob
 export async function expectNoHorizontalScroll(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 }
+
+/**
+ * 在“布置作业”的题目列表里挑一道题，返回它的标题。
+ * 真实判题验收需要一道已知正确解的题，默认找 A + B；环境里没有就明确报错，而不是随便挑一道。
+ */
+export async function pickProblemTitle(page: Page, preferences: string[]): Promise<string> {
+  await go(page, '布置作业');
+  const labels = page.locator('.school-picker label');
+  const count = await labels.count();
+  const titles: string[] = [];
+  for (let index = 0; index < count; index += 1) {
+    const text = await labels.nth(index).innerText();
+    titles.push(text.replace(/^#\d+\s*/, '').split('\n')[0].trim());
+  }
+  for (const wanted of preferences) {
+    const found = titles.find(title => title === wanted) ?? titles.find(title => title.includes(wanted));
+    if (found) return found;
+  }
+  throw new Error(`环境里找不到题目：${preferences.join(' / ')}；现有题目：${titles.join('、') || '（无）'}`);
+}

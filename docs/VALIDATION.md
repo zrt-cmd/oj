@@ -38,7 +38,12 @@
 - 前端接口契约冒烟 `scripts/smoke_frontend_api.py` 全部通过：题库字段与筛选、学生看不到私有测试数量、公开样例、运行接口受理、进度、历史分页与筛选、成绩矩阵字段、CSV 导出（`text/csv`）。
 - 本机提交在无 Redis/worker 时会立即落为 `failed`，页面显示“服务失败”并明确说明“不代表代码错误”——这是 J4 期望的呈现方式，不是前端缺陷。
 
-**未验证**：真实 AC/WA/TLE/MLE/RE/OLE 的页面证据、J5 的真实分数一致性。`e2e/mvp-real.spec.ts` 已按“正确解必须 AC、错误解必须 WA”写好，需在 C 的真实服务栈执行（`MVP_REAL=1`），当前未运行。
+**未验证**：真实 AC/WA/TLE/MLE/RE/OLE 的页面证据、J5 的真实分数一致性。`e2e/mvp-real.spec.ts` 已按“正确解必须 AC、错误解必须 WA、死循环 TLE、非零退出 RE”写好（6 条），需在 C 的真实服务栈执行（`MVP_REAL=1`），当前未运行。
+
+### 适配 C 的判题分支（`feat/judge-c-integration`）
+
+- C 的 `sandbox_metrics` 在沙箱未上报资源时返回 `null`，不再填 0；正式提交还要求有效 `exitStatus`。A 侧据此把 `time_ms`/`memory_kb`/`exit_status` 改为可空，页面统一显示「不可用」，不会出现 `0 ms` 或 `NaN MB`。
+- verdict 集合未变（AC/WA/TLE/MLE/RE/OLE），页面映射无需调整；单份正式提交有 120 秒总时长上限，页面轮询不设上限，等待到终态即可。
 
 ## 已验证
 

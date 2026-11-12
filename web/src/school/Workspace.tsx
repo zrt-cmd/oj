@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Assignment, Page, Problem, Run, Submission, User } from './api';
 import { ApiError, api, newId, query } from './api';
 import { clearLastSubmission, loadDraft, loadLastSubmission, saveDraft, saveLastSubmission } from './draft';
-import { bytes, difficultyLabel, dueState } from './format';
+import { bytes, difficultyLabel, duration, dueState, memory } from './format';
 import Markdown from './Markdown';
 import { navigate } from './router';
 import CodeEditor from './CodeEditor';
@@ -289,9 +289,9 @@ function RunPanel({ run, notice }: { run: Run; notice: string }) {
     {value && <>
       <p className="school-meta">
         <span>沙箱状态 {value.sandbox_status}</span>
-        <span>用时 {value.time_ms} ms</span>
-        <span>内存 {Math.round(value.memory_kb / 1024 * 10) / 10} MB</span>
-        <span>退出码 {value.exit_status}</span>
+        <span>用时 {duration(value.time_ms)}</span>
+        <span>内存 {memory(value.memory_kb)}</span>
+        <span>退出码 {value.exit_status ?? '不可用'}</span>
         {typeof value.matched === 'boolean' && <span className={value.matched ? 'school-status school-status-ok' : 'school-status school-status-bad'}>
           {value.matched ? '与样例输出一致' : '与样例输出不一致'}
         </span>}
@@ -348,7 +348,7 @@ function SubmissionPanel({ submission, cancelling, onCancel }: {
             <span className={test.passed ? 'school-status school-status-ok' : 'school-status school-status-bad'}>
               {test.passed ? '通过' : test.message || '未通过'}
             </span>
-            <span className="school-help">{test.time_ms} ms · {Math.round(test.memory_kb / 1024 * 10) / 10} MB</span>
+            <span className="school-help">{duration(test.time_ms)} · {memory(test.memory_kb)}</span>
           </li>)}
         </ul>
       </details>}

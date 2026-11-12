@@ -18,12 +18,15 @@ export function date(iso: string | null): string {
   return Number.isNaN(value.getTime()) ? '—' : value.toLocaleDateString('zh-CN');
 }
 
-export function duration(ms: number): string {
+// 沙箱没有上报资源数据时服务端给 null：显示“不可用”，不能显示 0 或 NaN。
+export function duration(ms: number | null | undefined): string {
+  if (ms === null || ms === undefined) return '不可用';
   if (!Number.isFinite(ms) || ms <= 0) return '0 ms';
   return ms >= 1000 ? `${(ms / 1000).toFixed(2)} s` : `${Math.round(ms)} ms`;
 }
 
-export function memory(kb: number): string {
+export function memory(kb: number | null | undefined): string {
+  if (kb === null || kb === undefined) return '不可用';
   if (!Number.isFinite(kb) || kb <= 0) return '0 KB';
   return kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${Math.round(kb)} KB`;
 }

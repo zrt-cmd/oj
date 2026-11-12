@@ -46,20 +46,23 @@
 
 ```powershell
 $env:MVP_REAL='1'
-$env:E2E_BASE_URL='http://<交付地址>'
+$env:E2E_BASE_URL='http://127.0.0.1:8080'   # 你的 Compose 栈；其他环境换成实际地址
 $env:PLAYWRIGHT_EXECUTABLE='<本机 Chromium 路径，可选>'   # 无法下载浏览器时用
 npm.cmd --prefix web run test:e2e
 ```
 
-**5 条必须全绿，且是精确断言：**
+用例会自动在「布置作业」里找 `A + B 问题`（`seed_mvp`）或 `A + B：读取并输出`（`seed_demo`），找不到会直接报“环境里找不到题目”，不会随便挑一道。
+
+**6 条必须全绿，且是精确断言：**
 
 | # | 用例 | 通过标准 |
 | --- | --- | --- |
 | 1 | 学生提交正确解 | 结论显示「通过（AC）」，并出现「通过测试 n / n」 |
 | 2 | 学生提交错误解 | 结论显示「答案错误（WA）」；**不能**是「服务失败」 |
-| 3 | 自定义输入运行 | 显示真实输出（输入 `2 3` 应输出 `5`）、标注“不产生成绩”、**不出现**「通过（AC）」和「与样例输出一致」 |
-| 4 | 教师成绩页 | 该学生 `1 / 1`、分数 `100.00` |
-| 5 | 导出 CSV | 触发下载，文件名匹配 `assignment-<id>-results.csv` |
+| 3 | 死循环 / 异常退出 | 分别显示「运行超时（TLE）」「运行错误（RE）」 |
+| 4 | 自定义输入运行 | 显示真实输出（输入 `2 3` 应输出 `5`）、标注“不产生成绩”、**不出现**「通过（AC）」和「与样例输出一致」 |
+| 5 | 教师成绩页 | 该学生 `1 / 1`、分数 `100.00`（WA/TLE/RE 都不计分） |
+| 6 | 导出 CSV | 触发下载，文件名匹配 `assignment-<id>-results.csv` |
 
 正常链路只要出现「服务失败」，这一项就算未通过，不能放宽断言。
 
@@ -84,12 +87,17 @@ npm.cmd --prefix web run test:e2e
 ### 构建
 
 ```powershell
+# 方式一（推荐）：走 Compose，web 镜像里已固定 VITE_API_MODE=school
+docker compose up --build -d web
+
+# 方式二：本机手build
 npm.cmd --prefix web ci --ignore-scripts   # esbuild 的 postinstall 在受限环境会失败
 npm.cmd --prefix web run build             # 产物：web/dist/
 ```
 
-> **关键**：`web/vite.config.ts` 的 `envDir` 指向仓库根目录，`VITE_API_MODE` 是**构建期**变量。
+> **本机手build要注意**：`web/vite.config.ts` 的 `envDir` 指向仓库根目录，`VITE_API_MODE` 是**构建期**变量。
 > 必须在仓库根 `.env` 里写 `VITE_API_MODE=school`（或构建时注入），否则打出来的是**原版 PaperLeet 界面**，不是学校工作台。
+> `deploy/web.Dockerfile` 里已经有 `ENV VITE_API_MODE=school`，走 Compose 不会踩这个坑。
 >
 > 构建后自检：`Select-String -Path web/dist/assets/index-*.js -Pattern "教学工作台"` 必须命中。
 
