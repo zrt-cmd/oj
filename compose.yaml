@@ -78,6 +78,7 @@ services:
     restart: unless-stopped
   judge-worker:
     <<: *backend
+    user: '10001:10001'
     environment:
       <<: *backend-env
       JUDGE_URL: http://judge:5050
@@ -89,6 +90,7 @@ services:
     networks: [default, judge_net]
   ai-worker:
     <<: *backend
+    profiles: ['ai']
     environment:
       <<: *backend-env
       AI_BASE_URL: ${AI_BASE_URL:-}

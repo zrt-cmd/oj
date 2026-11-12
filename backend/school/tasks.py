@@ -16,14 +16,20 @@ def judge_submission(identifier):
     try:
         from .judging import grade_submission
         verdict, report = grade_submission(submission)
-        Submission.objects.filter(pk=identifier, status='running').update(
+        completed = Submission.objects.filter(pk=identifier, status='running').update(
             status='succeeded', verdict=verdict, report=report, error='', updated_at=timezone.now())
-        logger.info('Submission id=%s finished status=succeeded verdict=%s', identifier, verdict)
+        if completed:
+            logger.info('Submission id=%s finished status=succeeded verdict=%s', identifier, verdict)
+        else:
+            logger.warning('Submission id=%s result discarded after state changed', identifier)
     except Exception:
         logger.exception('Submission %s failed', identifier)
-        Submission.objects.filter(pk=identifier, status='running').update(
+        failed = Submission.objects.filter(pk=identifier, status='running').update(
             status='failed', error='评测服务未能完成任务，请管理员检查队列及沙箱。', updated_at=timezone.now())
-        logger.info('Submission id=%s finished status=failed', identifier)
+        if failed:
+            logger.info('Submission id=%s finished status=failed', identifier)
+        else:
+            logger.warning('Submission id=%s failure discarded after state changed', identifier)
 
 
 @shared_task
@@ -35,31 +41,35 @@ def run_code(identifier):
     run = Run.objects.select_related('problem', 'sample').get(pk=identifier)
     logger.info('Run id=%s claimed', identifier)
     try:
-        from .judging import (INFRA_STATUSES, KNOWN_STATUSES, SandboxUnavailable, normalized_output,
-                              run_python)
-        result = run_python(run.code, run.stdin, run.problem.time_limit_ms, run.problem.memory_limit_mb)
+        from .judging import normalized_output, run_python, sandbox_metrics, validate_sandbox_result
+        result = validate_sandbox_result(
+            run_python(run.code, run.stdin, run.problem.time_limit_ms, run.problem.memory_limit_mb))
         sandbox_status = result.get('status')
-        if sandbox_status in INFRA_STATUSES or sandbox_status not in KNOWN_STATUSES:
-            raise SandboxUnavailable('沙箱返回未知或内部错误状态，本次运行失败。')
+        metrics = sandbox_metrics(result)
         payload = {
             'sandbox_status': sandbox_status,
             'stdout': result.get('files', {}).get('stdout', ''),
             'stderr': result.get('files', {}).get('stderr', ''),
-            'exit_status': result.get('exitStatus', 0),
-            'time_ms': round((result.get('time') or 0) / 1_000_000),
-            'memory_kb': (result.get('memory') or 0) // 1024,
+            'exit_status': result.get('exitStatus'),
+            **metrics,
         }
         if run.is_sample and run.sample_id:
             payload['matched'] = normalized_output(payload['stdout']) == normalized_output(
                 run.sample.expected_stdout)
-        Run.objects.filter(pk=identifier, status='running').update(
+        completed = Run.objects.filter(pk=identifier, status='running').update(
             status='succeeded', result=payload, error='', updated_at=timezone.now())
-        logger.info('Run id=%s finished status=succeeded sandbox=%s', identifier, sandbox_status)
+        if completed:
+            logger.info('Run id=%s finished status=succeeded sandbox=%s', identifier, sandbox_status)
+        else:
+            logger.warning('Run id=%s result discarded after state changed', identifier)
     except Exception:
         logger.exception('Run %s failed', identifier)
-        Run.objects.filter(pk=identifier, status='running').update(
+        failed = Run.objects.filter(pk=identifier, status='running').update(
             status='failed', error='运行服务未能完成任务，请管理员检查队列及沙箱。', updated_at=timezone.now())
-        logger.info('Run id=%s finished status=failed', identifier)
+        if failed:
+            logger.info('Run id=%s finished status=failed', identifier)
+        else:
+            logger.warning('Run id=%s failure discarded after state changed', identifier)
 
 
 @shared_task

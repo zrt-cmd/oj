@@ -1,4 +1,6 @@
+import asyncio
 from types import SimpleNamespace
+from time import sleep
 from unittest.mock import patch, MagicMock
 from django.test import SimpleTestCase, override_settings
 from school.judging import grade_submission, run_python, SandboxUnavailable
@@ -23,12 +25,12 @@ class JudgeAdapterTests(SimpleTestCase):
         run.return_value['status'] = 'Time Limit Exceeded'
         self.assertEqual(grade_submission(self.submission())[0], 'TLE')
 
-    @patch('school.judging.httpx.Client')
+    @patch('school.judging.httpx.AsyncClient')
     @override_settings(JUDGE_URL='http://sandbox:5050', JUDGE_TOKEN='private-token')
     def test_executor_only_sends_code_to_sandbox_with_resource_limits(self, client):
         response = MagicMock()
         response.json.return_value = [{'status': 'Accepted', 'files': {'stdout': '42'}}]
-        transport = client.return_value.__enter__.return_value
+        transport = client.return_value.__aenter__.return_value
         transport.post.return_value = response
         run_python('print(42)', '', 2000, 128)
         payload = transport.post.call_args.kwargs['json']['cmd'][0]
@@ -36,6 +38,38 @@ class JudgeAdapterTests(SimpleTestCase):
         self.assertEqual(payload['cpuLimit'], 2_000_000_000)
         self.assertNotIn('private-token', str(payload))
         self.assertEqual(payload['copyIn'], {'main.py': {'content': 'print(42)'}})
+
+    @patch('school.judging.httpx.AsyncClient')
+    @override_settings(JUDGE_URL='http://sandbox:5050')
+    def test_executor_uses_remaining_submission_budget_as_http_timeout(self, client):
+        response = MagicMock()
+        response.json.return_value = [{'status': 'Accepted', 'exitStatus': 0,
+                                       'files': {'stdout': '42\n'}}]
+        client.return_value.__aenter__.return_value.post.return_value = response
+        run_python('print(42)', '', 2000, 128, timeout_seconds=3)
+        self.assertEqual(client.call_args.kwargs['timeout'], 3)
+
+    @patch('school.judging.httpx.AsyncClient')
+    @patch('school.judging.httpx.Client')
+    @override_settings(JUDGE_URL='http://sandbox:5050')
+    def test_executor_enforces_total_request_deadline(self, sync_client, async_client):
+        response = MagicMock()
+        response.json.return_value = [{'status': 'Accepted', 'exitStatus': 0,
+                                       'files': {'stdout': '42\n'}}]
+
+        def slow_sync_post(*args, **kwargs):
+            sleep(0.05)
+            return response
+
+        async def slow_async_post(*args, **kwargs):
+            await asyncio.sleep(0.05)
+            return response
+
+        sync_client.return_value.__enter__.return_value.post.side_effect = slow_sync_post
+        async_client.return_value.__aenter__.return_value.post.side_effect = slow_async_post
+        with self.assertRaises(SandboxUnavailable) as caught:
+            run_python('print(42)', '', 2000, 128, timeout_seconds=0.01)
+        self.assertIsInstance(caught.exception.__cause__, TimeoutError)
 
     @patch('school.judging.run_python', return_value={'status': 'Internal Error'})
     def test_bad_runtime_is_a_service_error_not_wrong_answer(self, run):
@@ -56,3 +90,46 @@ class JudgeAdapterTests(SimpleTestCase):
             self.assertEqual(grade_submission(self.submission())[0], verdict)
         run.return_value = {'status': 'Accepted', 'exitStatus': 1, 'files': {'stdout': '42\n'}}
         self.assertEqual(grade_submission(self.submission())[0], 'RE')
+
+    @patch('school.judging.run_python', return_value={'status': 'Accepted', 'exitStatus': 0, 'files': {}})
+    def test_accepted_without_stdout_cannot_become_ac(self, run):
+        submission = self.submission()
+        submission.snapshot['cases'][0]['expected_stdout'] = ''
+        with self.assertRaises(SandboxUnavailable):
+            grade_submission(submission)
+
+    @patch('school.judging.run_python', return_value={'status': 'Accepted', 'files': {'stdout': '42\n'}})
+    def test_accepted_without_exit_status_is_incomplete(self, run):
+        with self.assertRaises(SandboxUnavailable):
+            grade_submission(self.submission())
+
+    @patch('school.judging.run_python', return_value={'status': 'Accepted', 'exitStatus': 0,
+                                                      'files': {'stdout': '42\n'}, 'time': 'bad'})
+    def test_invalid_resource_metric_is_service_failure(self, run):
+        with self.assertRaises(SandboxUnavailable):
+            grade_submission(self.submission())
+
+    @patch('school.judging.run_python', return_value={'status': 'Accepted', 'exitStatus': 0,
+                                                      'files': {'stdout': '42\n'}})
+    def test_missing_resource_metric_is_not_reported_as_zero(self, run):
+        _, report = grade_submission(self.submission())
+        self.assertIsNone(report['tests'][0]['time_ms'])
+        self.assertIsNone(report['tests'][0]['memory_kb'])
+
+    @patch('school.judging.GRADE_WALL_LIMIT_SECONDS', 0.001, create=True)
+    @patch('school.judging.run_python')
+    def test_submission_wall_limit_stops_before_all_cases(self, run):
+        run.side_effect = lambda *_, **kwargs: (sleep(0.01) or {'status': 'Accepted', 'exitStatus': 0,
+                                                                'files': {'stdout': '42\n'}})
+        submission = self.submission()
+        submission.snapshot['cases'] *= 3
+        with self.assertRaises(SandboxUnavailable):
+            grade_submission(submission)
+        self.assertLess(run.call_count, 3)
+
+    @patch('school.judging.monotonic', side_effect=[0, 95, 95])
+    @patch('school.judging.run_python', return_value={'status': 'Accepted', 'exitStatus': 0,
+                                                      'files': {'stdout': '42\n'}})
+    def test_submission_passes_remaining_wall_budget_to_executor(self, run, clock):
+        self.assertEqual(grade_submission(self.submission())[0], 'AC')
+        self.assertEqual(run.call_args.kwargs['timeout_seconds'], 25)
