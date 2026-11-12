@@ -14,6 +14,8 @@ x-backend-env: &backend-env
   POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/init_env.py first}
   REDIS_URL: redis://redis:6379/0
   AI_PROVIDER: ${AI_PROVIDER:-disabled}
+  MAX_UNFINISHED_SUBMISSIONS: ${MAX_UNFINISHED_SUBMISSIONS:-5}
+  MAX_UNFINISHED_RUNS: ${MAX_UNFINISHED_RUNS:-3}
 
 x-backend: &backend
   build:

@@ -8,3 +8,8 @@ def is_teacher(user):
 class TeacherWrites(BasePermission):
     def has_permission(self, request, view):
         return request.user.is_authenticated and (request.method in SAFE_METHODS or is_teacher(request.user))
+
+
+class IsSuperUser(BasePermission):
+    def has_permission(self, request, view):
+        return request.user.is_authenticated and request.user.is_superuser

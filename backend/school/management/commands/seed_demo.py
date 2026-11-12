@@ -28,12 +28,17 @@ class Command(BaseCommand):
         Enrollment.objects.get_or_create(classroom=classroom, student=accounts['student'])
         problem, created = Problem.objects.get_or_create(slug='intro-a-plus-b', defaults={
             'title': 'A + B：读取并输出', 'owner': accounts['teacher'], 'published': True,
-            'statement': '从标准输入读取两个整数 a、b，输出它们的和。\n\n输入示例：1 2\n输出示例：3',
+            'difficulty': 'easy', 'source': '项目内置示例',
+            'statement': '从标准输入读取两个整数 a、b，输出它们的和。',
+            'input_description': '一行，两个整数 a、b，以空格分隔。',
+            'output_description': '一行，一个整数，表示 a + b。',
+            'constraints': '-10^9 ≤ a, b ≤ 10^9',
             'starter': 'a, b = map(int, input().split())\n# 输出 a 与 b 的和\n',
         })
         if created:
             for position, (stdin, expected) in enumerate([('1 2\n', '3\n'), ('-3 7\n', '4\n'), ('0 0\n', '0\n')]):
-                TestCase.objects.create(problem=problem, stdin=stdin, expected_stdout=expected, position=position)
+                TestCase.objects.create(problem=problem, stdin=stdin, expected_stdout=expected,
+                                        position=position, is_public=position < 2)
         assignment, _ = Assignment.objects.get_or_create(classroom=classroom, title='第一次实验：输入与输出', defaults={'published': True})
         assignment.problems.add(problem)
         self.stdout.write(self.style.SUCCESS('Created/retained demo accounts: admin, teacher, student. Password is read from .env; existing passwords are not changed.'))

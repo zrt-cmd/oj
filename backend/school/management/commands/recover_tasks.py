@@ -1,7 +1,7 @@
 from datetime import timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
-from school.models import HintRequest, Submission
+from school.models import HintRequest, Run, Submission
 
 
 class Command(BaseCommand):
@@ -13,7 +13,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         cutoff = timezone.now() - timedelta(minutes=max(options['minutes'], 5))
         total = 0
-        for model in (Submission, HintRequest):
+        for model in (Submission, Run, HintRequest):
             total += model.objects.filter(status__in=['queued', 'running'], updated_at__lt=cutoff).update(
                 status='failed', error='任务超时或工作进程中断，请重新提交。', updated_at=timezone.now())
         self.stdout.write(f'Marked {total} stale jobs failed.')

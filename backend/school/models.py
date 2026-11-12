@@ -1,6 +1,7 @@
 import secrets
 import uuid
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
 from django.db import models
 
 
@@ -35,15 +36,37 @@ class Enrollment(models.Model):
         constraints = [models.UniqueConstraint(fields=['classroom', 'student'], name='unique_class_student')]
 
 
+class Tag(models.Model):
+    name = models.CharField(max_length=50, unique=True)
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+
 class Problem(models.Model):
     class Kind(models.TextChoices):
         STDIO = 'stdio', 'Python 输入输出'
         PAPERLEET = 'paperleet', 'PaperLeet 本地练习'
+
+    class Difficulty(models.TextChoices):
+        EASY = 'easy', '简单'
+        MEDIUM = 'medium', '中等'
+        HARD = 'hard', '困难'
+
     slug = models.SlugField(max_length=180, unique=True)
     title = models.CharField(max_length=200)
     statement = models.TextField()
+    input_description = models.TextField(blank=True)
+    output_description = models.TextField(blank=True)
+    constraints = models.TextField(blank=True)
     starter = models.TextField(blank=True)
     kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.STDIO)
+    difficulty = models.CharField(max_length=10, choices=Difficulty.choices, default=Difficulty.MEDIUM)
+    tags = models.ManyToManyField(Tag, blank=True, related_name='problems')
+    source = models.CharField(max_length=300, blank=True)
     upstream_id = models.CharField(max_length=180, blank=True)
     version = models.PositiveIntegerField(default=1)
     time_limit_ms = models.PositiveIntegerField(default=2000)
@@ -52,8 +75,29 @@ class Problem(models.Model):
     owner = models.ForeignKey(User, on_delete=models.PROTECT, related_name='authored_problems')
     created_at = models.DateTimeField(auto_now_add=True)
 
+    VERSIONED_FIELDS = (
+        'slug', 'title', 'statement', 'input_description', 'output_description', 'constraints',
+        'starter', 'kind', 'difficulty', 'source', 'time_limit_ms', 'memory_limit_mb', 'published',
+    )
+
     def __str__(self):
         return self.title
+
+    def save(self, *args, **kwargs):
+        # Every content edit, including update_fields saves, bumps the version.
+        if self.pk:
+            previous = type(self).objects.filter(pk=self.pk).values('version', *self.VERSIONED_FIELDS).first()
+            if previous and any(getattr(self, field) != previous[field] for field in self.VERSIONED_FIELDS):
+                self.version = previous['version'] + 1
+                if kwargs.get('update_fields') is not None:
+                    kwargs['update_fields'] = set(kwargs['update_fields']) | {'version'}
+        super().save(*args, **kwargs)
+
+    def clean(self):
+        super().clean()
+        # Publishing is only meaningful once the server has a hidden test.
+        if self.published and self.pk and not self.cases.filter(is_public=False).exists():
+            raise ValidationError({'published': '已发布题目至少需要一组私有测试。'})
 
 
 class TestCase(models.Model):
@@ -61,6 +105,7 @@ class TestCase(models.Model):
     stdin = models.TextField()
     expected_stdout = models.TextField()
     position = models.PositiveIntegerField(default=0)
+    is_public = models.BooleanField(default=False)
 
     class Meta:
         ordering = ['position', 'id']
@@ -87,6 +132,7 @@ class Submission(models.Model):
     owner = models.ForeignKey(User, on_delete=models.PROTECT, related_name='submissions')
     problem = models.ForeignKey(Problem, on_delete=models.PROTECT, related_name='submissions')
     assignment = models.ForeignKey(Assignment, on_delete=models.PROTECT, null=True, blank=True)
+    language = models.CharField(max_length=20, default='python')
     code = models.TextField()
     source_sha256 = models.CharField(max_length=64)
     # Immutable statement/limits/test snapshot for this exact submission.
@@ -94,6 +140,33 @@ class Submission(models.Model):
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.QUEUED)
     verdict = models.CharField(max_length=20, blank=True)
     report = models.JSONField(null=True, blank=True)
+    error = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['owner', 'created_at']), models.Index(fields=['status', 'updated_at'])]
+
+
+class Run(models.Model):
+    """Independent sample/custom run. Never counts toward progress or grades."""
+    class Status(models.TextChoices):
+        QUEUED = 'queued', '排队中'
+        RUNNING = 'running', '运行中'
+        SUCCEEDED = 'succeeded', '运行完成'
+        FAILED = 'failed', '服务失败'
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    owner = models.ForeignKey(User, on_delete=models.PROTECT, related_name='runs')
+    problem = models.ForeignKey(Problem, on_delete=models.PROTECT, related_name='runs')
+    language = models.CharField(max_length=20, default='python')
+    code = models.TextField()
+    stdin = models.TextField(blank=True)
+    sample = models.ForeignKey(TestCase, on_delete=models.SET_NULL, null=True, blank=True, related_name='runs')
+    is_sample = models.BooleanField(default=False)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.QUEUED)
+    result = models.JSONField(default=dict, blank=True)
     error = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

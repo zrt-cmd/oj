@@ -41,3 +41,18 @@ class JudgeAdapterTests(SimpleTestCase):
     def test_bad_runtime_is_a_service_error_not_wrong_answer(self, run):
         with self.assertRaises(SandboxUnavailable):
             grade_submission(self.submission())
+
+    @patch('school.judging.run_python', return_value={'status': 'Mystery Status'})
+    def test_unknown_sandbox_status_is_a_service_error(self, run):
+        with self.assertRaises(SandboxUnavailable):
+            grade_submission(self.submission())
+
+    @patch('school.judging.run_python')
+    def test_all_student_visible_verdicts_are_mapped(self, run):
+        for sandbox_status, verdict in [
+                ('Memory Limit Exceeded', 'MLE'), ('Output Limit Exceeded', 'OLE'),
+                ('Nonzero Exit Status', 'RE'), ('Signalled', 'RE'), ('Dangerous Syscall', 'RE')]:
+            run.return_value = {'status': sandbox_status}
+            self.assertEqual(grade_submission(self.submission())[0], verdict)
+        run.return_value = {'status': 'Accepted', 'exitStatus': 1, 'files': {'stdout': '42\n'}}
+        self.assertEqual(grade_submission(self.submission())[0], 'RE')

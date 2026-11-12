@@ -77,11 +77,13 @@ REST_FRAMEWORK = {
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 50,
     'DEFAULT_THROTTLE_CLASSES': ['rest_framework.throttling.UserRateThrottle', 'rest_framework.throttling.AnonRateThrottle'],
-    'DEFAULT_THROTTLE_RATES': {'user': '300/min', 'anon': '60/min', 'login': '10/min', 'submit': '20/min', 'hint': '10/min'},
+    'DEFAULT_THROTTLE_RATES': {'user': '300/min', 'anon': '60/min', 'login': '10/min', 'submit': '20/min',
+                               'run': '30/min', 'hint': '10/min'},
 }
 REDIS_URL = os.getenv('REDIS_URL', 'redis://127.0.0.1:6379/0')
 CELERY_BROKER_URL = REDIS_URL
-CELERY_TASK_ROUTES = {'school.tasks.judge_submission': {'queue': 'judge'}, 'school.tasks.generate_hint': {'queue': 'ai'}}
+CELERY_TASK_ROUTES = {'school.tasks.judge_submission': {'queue': 'judge'}, 'school.tasks.run_code': {'queue': 'judge'},
+                      'school.tasks.generate_hint': {'queue': 'ai'}}
 CELERY_TASK_DEFAULT_QUEUE = 'default'
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_TASK_IGNORE_RESULT = True
@@ -96,6 +98,21 @@ CELERY_BROKER_TRANSPORT_OPTIONS = {'socket_connect_timeout': 2, 'socket_timeout'
 JUDGE_URL = os.getenv('JUDGE_URL', 'http://127.0.0.1:5050')
 JUDGE_TOKEN = os.getenv('JUDGE_TOKEN', '')
 JUDGE_PYTHON = '/usr/local/bin/python3'
+
+
+def _positive_int_env(name, default):
+    raw = os.getenv(name, str(default))
+    try:
+        value = int(raw)
+    except ValueError:
+        raise ImproperlyConfigured(f'{name} must be a positive integer.')
+    if value < 1:
+        raise ImproperlyConfigured(f'{name} must be a positive integer.')
+    return value
+
+
+MAX_UNFINISHED_SUBMISSIONS = _positive_int_env('MAX_UNFINISHED_SUBMISSIONS', 5)
+MAX_UNFINISHED_RUNS = _positive_int_env('MAX_UNFINISHED_RUNS', 3)
 AI_PROVIDER = os.getenv('AI_PROVIDER', 'disabled')
 AI_BASE_URL = os.getenv('AI_BASE_URL', '')
 AI_API_KEY = os.getenv('AI_API_KEY', '')

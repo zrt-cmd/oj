@@ -1,7 +1,7 @@
 import logging
 from celery import shared_task
 from django.utils import timezone
-from .models import HintRequest, Submission
+from .models import HintRequest, Run, Submission
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +21,39 @@ def judge_submission(identifier):
         logger.exception('Submission %s failed', identifier)
         Submission.objects.filter(pk=identifier, status='running').update(
             status='failed', error='评测服务未能完成任务，请管理员检查队列及沙箱。', updated_at=timezone.now())
+
+
+@shared_task
+def run_code(identifier):
+    """Practice run: never writes a suggestion/verdict, history or grade record."""
+    claimed = Run.objects.filter(pk=identifier, status='queued').update(status='running', updated_at=timezone.now())
+    if not claimed:
+        return
+    run = Run.objects.select_related('problem', 'sample').get(pk=identifier)
+    try:
+        from .judging import (INFRA_STATUSES, KNOWN_STATUSES, SandboxUnavailable, normalized_output,
+                              run_python)
+        result = run_python(run.code, run.stdin, run.problem.time_limit_ms, run.problem.memory_limit_mb)
+        sandbox_status = result.get('status')
+        if sandbox_status in INFRA_STATUSES or sandbox_status not in KNOWN_STATUSES:
+            raise SandboxUnavailable('沙箱返回未知或内部错误状态，本次运行失败。')
+        payload = {
+            'sandbox_status': sandbox_status,
+            'stdout': result.get('files', {}).get('stdout', ''),
+            'stderr': result.get('files', {}).get('stderr', ''),
+            'exit_status': result.get('exitStatus', 0),
+            'time_ms': round((result.get('time') or 0) / 1_000_000),
+            'memory_kb': (result.get('memory') or 0) // 1024,
+        }
+        if run.is_sample and run.sample_id:
+            payload['matched'] = normalized_output(payload['stdout']) == normalized_output(
+                run.sample.expected_stdout)
+        Run.objects.filter(pk=identifier, status='running').update(
+            status='succeeded', result=payload, error='', updated_at=timezone.now())
+    except Exception:
+        logger.exception('Run %s failed', identifier)
+        Run.objects.filter(pk=identifier, status='running').update(
+            status='failed', error='运行服务未能完成任务，请管理员检查队列及沙箱。', updated_at=timezone.now())
 
 
 @shared_task

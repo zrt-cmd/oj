@@ -7,6 +7,19 @@ class SandboxUnavailable(RuntimeError):
     pass
 
 
+STATUS_VERDICTS = {
+    'Time Limit Exceeded': 'TLE',
+    'Memory Limit Exceeded': 'MLE',
+    'Output Limit Exceeded': 'OLE',
+    'Nonzero Exit Status': 'RE',
+    'Non Zero Exit Status': 'RE',
+    'Signalled': 'RE',
+    'Dangerous Syscall': 'RE',
+}
+INFRA_STATUSES = {'Internal Error', 'File Error'}
+KNOWN_STATUSES = {'Accepted', *STATUS_VERDICTS, *INFRA_STATUSES}
+
+
 def run_python(code, stdin, time_ms, memory_mb):
     if not settings.JUDGE_URL:
         raise SandboxUnavailable('未配置判题沙箱。')
@@ -38,28 +51,45 @@ def normalized_output(value):
     return '\n'.join(line.rstrip() for line in value.replace('\r\n', '\n').rstrip().split('\n'))
 
 
+def _sandbox_metrics(result):
+    return {'time_ms': round((result.get('time') or 0) / 1_000_000),
+            'memory_kb': (result.get('memory') or 0) // 1024}
+
+
 def grade_submission(submission):
     snapshot = submission.snapshot
     records = []
     verdict = 'AC'
-    status_codes = {'Time Limit Exceeded': 'TLE', 'Memory Limit Exceeded': 'MLE',
-                    'Output Limit Exceeded': 'OLE', 'Nonzero Exit Status': 'RE',
-                    'Non Zero Exit Status': 'RE', 'Signalled': 'RE', 'Dangerous Syscall': 'RE'}
     for number, case in enumerate(snapshot['cases'], 1):
         result = run_python(submission.code, case['stdin'], snapshot['time_limit_ms'], snapshot['memory_limit_mb'])
         status = result.get('status')
-        if status in ('Internal Error', 'File Error'):
+        if status in INFRA_STATUSES:
             raise SandboxUnavailable('沙箱运行环境错误，请管理员检查运行时配置。')
-        passed = status == 'Accepted' and result.get('exitStatus', 0) == 0 and normalized_output(
-            result.get('files', {}).get('stdout', '')
-        ) == normalized_output(case['expected_stdout'])
-        case_verdict = 'AC' if passed else status_codes.get(status, 'WA' if status == 'Accepted' else 'RE')
+        if status not in KNOWN_STATUSES:
+            raise SandboxUnavailable('沙箱返回未知状态，无法判定结果。')
+        exit_status = result.get('exitStatus', 0)
+        stdout = result.get('files', {}).get('stdout', '')
+        if status == 'Accepted':
+            if exit_status not in (0, None):
+                case_verdict = 'RE'
+            elif normalized_output(stdout) == normalized_output(case['expected_stdout']):
+                case_verdict = 'AC'
+            else:
+                case_verdict = 'WA'
+        else:
+            case_verdict = STATUS_VERDICTS[status]
+        passed = case_verdict == 'AC'
         if verdict == 'AC' and not passed:
             verdict = case_verdict
         # Neither hidden inputs/expected outputs nor raw exception paths leave the worker.
         records.append({'id': f'case_{number}', 'layer': 'T1', 'passed': passed,
                         'why': f'服务端测试 {number}', 'message': '' if passed else case_verdict,
-                        'duration_s': result.get('time', 0) / 1_000_000_000})
-    return verdict, {'problem': snapshot['slug'], 'official': True, 'source_sha256': submission.source_sha256,
-                     'problem_version': snapshot['version'], 'summary': {'T1': [sum(row['passed'] for row in records), len(records)]},
+                        **_sandbox_metrics(result)})
+    return verdict, {'problem': snapshot['slug'], 'official': True,
+                     'language': snapshot.get('language', 'python'),
+                     'source_sha256': submission.source_sha256,
+                     'problem_version': snapshot['version'],
+                     'limits': {'time_limit_ms': snapshot['time_limit_ms'],
+                                'memory_limit_mb': snapshot['memory_limit_mb']},
+                     'summary': {'T1': [sum(row['passed'] for row in records), len(records)]},
                      'tests': records}

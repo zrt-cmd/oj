@@ -23,3 +23,5 @@ web/playwright-report/
 *.sqlite3-*
 *.db
 *.db-*
+# Restricted pilot pack: private tests/reference/wrong must stay outside the repository.
+pilot_pack*.json

@@ -6,14 +6,18 @@
 
 ## 当前功能
 
-- 学生/教师/管理员登录，session + CSRF，账号与班级访问隔离。
+- 学生/教师/管理员登录，session + CSRF，账号与班级访问隔离；学生改密、管理员建号/停用/重置密码。
 - 班级创建/加入、作业发布与查询，教师查看自己班级作业的提交。
-- Python 输入输出题提交、代码与测试快照、异步状态、历史查询和隔离判题适配器。
-- AI 三档提示 API 与独立队列；默认关闭，配置真实服务后使用，不返回虚构演示答案。
+- 在线题库：难度、标签、输入输出说明、约束、模板、来源、搜索筛选分页、个人已尝试/已通过状态、公开样例与私有测试严格分离、发布前私有测试校验、题面/测试变更自动升版本。
+- 独立运行接口：公开样例或自定义输入，复用隔离沙箱，不写正式历史、进度或成绩。
+- Python 输入输出题正式提交、代码与测试快照、未完成任务额度、历史筛选、异步状态和隔离判题适配器；未知沙箱状态归服务失败。
+- 个人进度聚合、作业成绩（通过题数/题目数×100，两位小数）、待核查标记和防公式注入 CSV。
+- `seed_mvp --pack` 从仓库外受限题包读取私有测试与参考程序，提供 10 道完整练习题（每题 2 组公开样例、5 组私有测试）、2 名教师、30 名学生、2 个班级和多题作业；`verify_mvp_problems --pack` 在真实沙箱验证参考解/错解。
+- AI 三档提示 API 与独立队列；默认关闭，直接请求返回 503 且不入队，不返回虚构演示答案。
 - 当前导出 58 篇论文、78 个原版算法练习及可视化，保留本地学习工具。
 - 数据库迁移、示例数据、Compose、项目检查和团队文档。
 
-正式在线判题首版只支持 Python 输入输出题，内置 A+B 示例。PaperLeet 函数式 PyTorch 练习保留为本机学习模式，学校模式不将其学习测试当作正式成绩；团队后续需补可信在线适配器。尚未实现语音、录屏分析、RAG、微调和教学效果研究。
+正式在线判题首版只支持 Python 输入输出题。`seed_demo` 内置 A+B 示例，`seed_mvp --pack` 提供 10 道试点题。PaperLeet 函数式 PyTorch 练习保留为本机学习模式，学校模式不将其学习测试当作正式成绩；团队后续需补可信在线适配器。尚未实现语音、录屏分析、RAG、微调和教学效果研究。
 
 ## 本机运行前端和后台
 
@@ -27,11 +31,12 @@ npm.cmd --prefix web ci
 .\.venv\Scripts\python.exe scripts/export_catalog.py
 .\.venv\Scripts\python.exe backend/manage.py migrate
 .\.venv\Scripts\python.exe backend/manage.py seed_demo
+.\.venv\Scripts\python.exe backend/manage.py seed_mvp --pack <受限题包路径>
 .\.venv\Scripts\python.exe backend/manage.py import_paperleet --owner teacher
 .\.venv\Scripts\python.exe scripts/dev_school.py
 ```
 
-打开 <http://127.0.0.1:5173/school/>；管理员后台 <http://127.0.0.1:8000/admin/>。
+`seed_mvp` 需要在本机 `.env` 设置至少 12 位的 `MVP_PASSWORD`，创建 10 道题、2 名教师（`teacher1`/`teacher2`）、30 名学生（`student01`–`student30`）和 2 个班级；已有账号密码不会被重置。私有测试与参考/错解通过 `--pack` 从受限题包读取，不能提交到仓库。打开 <http://127.0.0.1:5173/school/>；管理员后台 <http://127.0.0.1:8000/admin/>。
 
 演示账号为 `admin`、`teacher`、`student`，密码由初始化脚本随机生成，**在自己电脑的 `.env` 查看 `DEMO_PASSWORD`**。初始化不会覆盖现有 `.env`，seed 不重置已有密码。
 
@@ -74,9 +79,10 @@ problems/ + papers.yaml     论文练习题包和课程编排
 deploy/ + compose.yaml      服务镜像、Nginx 与容器编排
 scripts/                   初始化、导出、开发启动与检查
 docs/                      架构、API、部署、团队协作、上游来源
+docs/BACKEND_HANDOFF.md    B 后端交接：交付内容、A/C 接入动作、验证边界
 ```
 
-先读 [架构](docs/ARCHITECTURE.md)、[接口](docs/API.md)、[团队开发](docs/TEAM_DEVELOPMENT.md)、[部署](docs/DEPLOYMENT.md)。
+先读 [架构](docs/ARCHITECTURE.md)、[接口](docs/API.md)、[团队开发](docs/TEAM_DEVELOPMENT.md)、[部署](docs/DEPLOYMENT.md)。B 后端交接和待接入事项见 [BACKEND_HANDOFF.md](docs/BACKEND_HANDOFF.md)。
 
 ## 检查与回归
 
@@ -84,7 +90,13 @@ docs/                      架构、API、部署、团队协作、上游来源
 .\.venv\Scripts\python.exe scripts/check_project.py
 ```
 
-检查包含后台测试、迁移漂移、原版前端检查和学校模式构建。接口测试模拟队列和沙箱，真实 PostgreSQL/Redis/go-judge 链路需要另做 Linux Compose E2E。
+检查包含后台测试、迁移漂移、原版前端检查和学校模式构建。接口测试模拟队列和沙箱，真实 PostgreSQL/Redis/go-judge 链路需要另做 Linux Compose E2E。判题机可用时运行：
+
+```powershell
+.\.venv\Scripts\python.exe backend/manage.py verify_mvp_problems --pack <受限题包路径>
+```
+
+逐题验证参考程序 AC、代表性错解不通过；模拟测试不能替代该验收。题包格式与交接方式见 [BACKEND_HANDOFF.md](docs/BACKEND_HANDOFF.md)。
 
 启动开发服务器、安装 Chrome 后，可执行 `npm.cmd --prefix web run test:e2e` 验证教师和学生流程。该测试会在开发数据库创建回归班级/作业，勿对正式教学库运行。当前已验证范围与未覆盖项目见 [验证记录](docs/VALIDATION.md)。
 
