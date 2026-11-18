@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Classroom, User } from './api';
 import { api } from './api';
+import { navigate } from './router';
 
 type Props = { user: User; classrooms: Classroom[]; onReload: () => Promise<void> };
 
@@ -57,7 +58,7 @@ export default function Classrooms({ user, classrooms, onReload }: Props) {
 
     <div className="school-classrooms">
       {classrooms.map(item => <article className="school-classroom" key={item.id}>
-        <h2>{item.name}</h2>
+        <h2><button className="school-link-button" onClick={() => navigate({ view: 'classroom', id: item.id })}>{item.name}</button></h2>
         <p className="school-help">{item.student_count} 名学生</p>
         {teacher && item.join_code && <p className="school-meta"><span>班级码</span><code>{item.join_code}</code></p>}
         {teacher && <form className="school-inline-form" onSubmit={event => {

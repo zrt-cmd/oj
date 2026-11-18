@@ -20,6 +20,12 @@
 - `POST /api/v1/users/{id}/reset-password/`：`new_password`，管理员重置密码。
 - 教师角色只由管理员在账号接口或 Django Admin 授权；没有公开注册或自助升级入口。
 
+## 班级成员
+
+- `GET /api/v1/classrooms/{id}/members/`：本班教师或管理员查看成员列表，返回 `id`、`username`、`first_name`、`is_active`、`joined_at`；学生无权查看名单。
+- `POST /api/v1/classrooms/{id}/enroll/`：本班教师或管理员按 `username` 加入学生。
+- `POST /api/v1/classrooms/{id}/remove-member/`：本班教师或管理员按 `username` 移出学生，仅删除班级关系，不删除账号和历史提交。
+
 ## 题库
 
 - `GET /api/v1/problems/`：可见题目列表。

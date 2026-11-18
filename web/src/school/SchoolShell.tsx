@@ -10,6 +10,7 @@ import ProblemBank from './ProblemBank';
 import ProgressPanel from './ProgressPanel';
 import Publish from './Publish';
 import TeacherResults from './TeacherResults';
+import DetailPages from './DetailPages';
 import { navigate, parseHash } from './router';
 import type { Route } from './router';
 import { emptyBank } from './router';
@@ -99,6 +100,7 @@ export default function SchoolShell() {
             href={item.view === 'bank' ? '#/problems' : `#/${item.view}`}
             aria-current={isActive(route, item.view) ? 'page' : undefined}
           >{item.label}</a>)}
+        <a href="/" aria-label="打开原版 PaperLeet 论文题库">论文题库</a>
         <a href="#/account" aria-current={route.view === 'account' ? 'page' : undefined}>账号</a>
         {user.is_staff && <a href="/admin/">管理后台</a>}
       </nav>
@@ -171,6 +173,7 @@ function Dashboard({ route, user }: { route: Route; user: User }) {
       <Workspace problemId={route.id} assignmentId={route.assignment} user={user} />
     </Suspense>}
     {route.view === 'assignments' && <Assignments assignments={assignments} problems={problems} user={user} loading={loading} />}
+    {(route.view === 'assignment' || route.view === 'classroom' || route.view === 'submission') && <DetailPages route={route} assignments={assignments} classrooms={classrooms} problems={problems} user={user} loading={loading} onReload={reload} />}
     {route.view === 'history' && <History user={user} filters={route.filters} problems={problems} assignments={assignments} />}
     {route.view === 'progress' && (teacher ? <NoAccess text="进度页面向学生展示个人通过情况。" /> : <ProgressPanel />)}
     {route.view === 'results' && (teacher

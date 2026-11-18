@@ -128,7 +128,7 @@ class ClassroomViewSet(viewsets.ModelViewSet):
         qs = Classroom.objects.select_related('teacher').prefetch_related('students').order_by('id')
         if self.request.user.is_superuser:
             return qs
-        if self.action in ('update', 'partial_update', 'enroll'):
+        if self.action in ('update', 'partial_update', 'enroll', 'members', 'remove_member'):
             return qs.filter(teacher=self.request.user)
         return qs.filter(Q(teacher=self.request.user) | Q(students=self.request.user)).distinct()
 
@@ -140,6 +140,26 @@ class ClassroomViewSet(viewsets.ModelViewSet):
         classroom = self.get_object()
         student = get_object_or_404(User, username=request.data.get('username'), role='student', is_active=True)
         Enrollment.objects.get_or_create(classroom=classroom, student=student)
+        return Response({'ok': True})
+
+    @action(detail=True, methods=['get'])
+    def members(self, request, pk=None):
+        if not is_teacher(request.user):
+            raise PermissionDenied('只有本班教师可以查看成员名单。')
+        classroom = self.get_object()
+        enrollments = Enrollment.objects.filter(classroom=classroom).select_related('student').order_by('student__username', 'student_id')
+        return Response([{'id': row.student_id, 'username': row.student.username,
+                          'first_name': row.student.first_name, 'is_active': row.student.is_active,
+                          'joined_at': row.joined_at} for row in enrollments])
+
+    @action(detail=True, methods=['post'], url_path='remove-member')
+    def remove_member(self, request, pk=None):
+        classroom = self.get_object()
+        username = request.data.get('username')
+        if not isinstance(username, str) or not username:
+            raise ValidationError({'username': '请输入学生用户名。'})
+        enrollment = get_object_or_404(Enrollment, classroom=classroom, student__username=username)
+        enrollment.delete()
         return Response({'ok': True})
 
     @action(detail=False, methods=['post'], permission_classes=[])

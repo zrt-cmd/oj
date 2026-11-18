@@ -2,12 +2,14 @@ import type { Assignment, Problem, User } from './api';
 import { dueState } from './format';
 import { navigate } from './router';
 import Skeleton from './Skeleton';
+import useAssignmentCompletions from './useAssignmentCompletions';
 
 type Props = { assignments: Assignment[]; problems: Problem[]; user: User; loading: boolean };
 
 // 作业列表：学生看到本班已发布作业，教师看到自己班级的作业。
 export default function Assignments({ assignments, problems, user, loading }: Props) {
   const teacher = user.role === 'teacher';
+  const { completed, error } = useAssignmentCompletions(assignments, user);
   return <section className="school-section">
     <div className="school-heading">
       <div>
@@ -17,6 +19,8 @@ export default function Assignments({ assignments, problems, user, loading }: Pr
       {teacher && <button className="school-primary" onClick={() => navigate({ view: 'publish' })}>布置新作业</button>}
     </div>
 
+    {error && <p className="school-error" role="alert">完成状态读取失败：{error}</p>}
+
     {loading
       ? <Skeleton rows={3} />
       : assignments.length
@@ -25,7 +29,7 @@ export default function Assignments({ assignments, problems, user, loading }: Pr
               const due = dueState(item.due_at);
               return <article className="school-assignment" key={item.id}>
                 <header>
-                  <h2>{item.title}</h2>
+                  <h2><button className="school-link-button" onClick={() => navigate({ view: 'assignment', id: item.id })}>{item.title}</button></h2>
                   <p className="school-help">{item.classroom_name} · {item.problem_count} 道题</p>
                   {item.description && <p className="school-assignment-desc">{item.description}</p>}
                   <p className={due.overdue ? 'school-status school-status-warn' : 'school-help'}>{due.text}</p>
@@ -38,7 +42,7 @@ export default function Assignments({ assignments, problems, user, loading }: Pr
                       onClick={() => navigate({ view: 'problem', id, assignment: item.id })}
                     >
                       #{id} {problem?.title ?? '题目'}
-                      {problem?.user_status === 'solved' && <span className="school-dot" aria-label="已通过">✓</span>}
+                      {!teacher && completed.has(`${item.id}:${id}`) && <span className="school-completed">已完成</span>}
                     </button>;
                   })}
                 </div>

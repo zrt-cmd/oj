@@ -99,7 +99,7 @@ export default function History({ user, filters, problems, assignments }: Props)
               return <button
                 className="school-history-row"
                 key={item.id}
-                onClick={() => setSelected(item)}
+                onClick={() => navigate({ view: 'submission', id: item.id })}
                 aria-current={selected?.id === item.id ? 'true' : undefined}
               >
                 <span>{item.problem_title}</span>

@@ -9,6 +9,7 @@ export type User = { id: number; username: string; first_name: string; role: Rol
 export type Classroom = {
   id: number; name: string; teacher: number; join_code?: string; student_count: number;
 };
+export type ClassroomMember = { id: number; username: string; first_name: string; is_active: boolean; joined_at: string };
 
 // succeeded 只表示评测完成；是否正确看 verdict。两者不能混为一谈。
 export type SubmissionStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';

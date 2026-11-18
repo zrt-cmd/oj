@@ -23,6 +23,9 @@ export type Route =
   | { view: 'bank'; filters: BankFilters }
   | { view: 'problem'; id: number; assignment: number | null }
   | { view: 'assignments' }
+  | { view: 'assignment'; id: number }
+  | { view: 'classroom'; id: number }
+  | { view: 'submission'; id: string }
   | { view: 'history'; filters: HistoryFilters }
   | { view: 'progress' }
   | { view: 'results'; assignment: number | null }
@@ -48,6 +51,12 @@ export function parseHash(hash: string): Route {
   const [path, search = ''] = text.split('?');
   const params = new URLSearchParams(search);
   const segments = path.split('/').filter(Boolean);
+
+  if (['assignment', 'classroom', 'submission'].includes(segments[0]) && segments[1]) {
+    if (segments[0] === 'submission') return { view: 'submission', id: segments[1] };
+    const id = number(segments[1]);
+    if (id) return segments[0] === 'assignment' ? { view: 'assignment', id } : { view: 'classroom', id };
+  }
 
   if (segments[0] === 'problems' && segments[1]) {
     return { view: 'problem', id: number(segments[1]) ?? 0, assignment: number(params.get('assignment')) };
@@ -113,6 +122,9 @@ export function toHash(route: Route): string {
     }
     case 'problem':
       return build(`/problems/${route.id}`, { assignment: route.assignment });
+    case 'assignment': return `#/assignment/${route.id}`;
+    case 'classroom': return `#/classroom/${route.id}`;
+    case 'submission': return `#/submission/${route.id}`;
     case 'history':
       return build('/history', { ...route.filters });
     case 'results':
