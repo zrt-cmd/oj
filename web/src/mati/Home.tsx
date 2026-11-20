@@ -55,7 +55,6 @@ export default function Home({ onAuth }: { onAuth: (t: AuthTab) => void }) {
             <a className="mt-btn mt-btn-primary" href="#preview">浏览题库</a>
             <button className="mt-btn mt-btn-ghost" onClick={() => onAuth("login")}>登录开始练习</button>
           </div>
-          <div className="note">无需注册即可预览题库与论文学习区；运行与提交需登录。</div>
         </div>
         <figure hidden={slide !== 0} className="mt-seal-slide">
           <iframe src="/media/seal/index.html" title="广州理工学院校徽动效" />
