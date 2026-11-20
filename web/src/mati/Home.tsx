@@ -42,10 +42,8 @@ export default function Home({ onAuth }: { onAuth: (t: AuthTab) => void }) {
           </div>
           <div className="note">无需注册即可预览题库与论文学习区；运行与提交需登录。</div>
         </div>
-        {/* 动图已回退为静态双帧：canvas 交互与视频解码是卡顿源，静态零运行时开销 */}
         <figure hidden={slide !== 0} className="mt-seal-slide">
-          <img src="/media/seal/seal.webp" width={1536} height={720}
-            alt="广州理工学院校徽：圆环内含建筑纹章与 2001 字样" />
+          <iframe src="/media/seal/index.html" title="广州理工学院校徽动效" />
         </figure>
         {slide === 1 && <HeroArtwork />}
         <span className="sr-only" aria-live="polite">当前画面：{slide === 0 ? "校徽" : "机房课堂"}</span>

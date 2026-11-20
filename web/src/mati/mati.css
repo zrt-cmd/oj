@@ -37,7 +37,7 @@ body {
 /* 横幅原片为 2560 × 600，左侧预留标题和按钮空间。 */
 .mt-hero { position: relative; display: flex; align-items: center; min-height: clamp(480px, 31.25vw, 600px); overflow: hidden; background: #f4f6ff; }
 .mt-hero figure { position: absolute; inset: 0; margin: 0; overflow: hidden; }
-.mt-seal-slide img { object-position: 72% center; }
+.mt-seal-slide iframe { display: block; width: 100%; height: 100%; border: 0; }
 .mt-slide-select { position: absolute; z-index: 2; bottom: 4px; left: 50%; transform: translateX(-50%); display: flex; }
 .mt-slide-select button { display: grid; place-items: center; width: 42px; height: 36px; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .mt-slide-select button::after { content: ""; width: 9px; height: 6px; border-radius: 6px; background: #8595b1; }
