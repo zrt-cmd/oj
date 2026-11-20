@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <title>广州理工学院校徽</title>
   <style>
     * { box-sizing: border-box; }
@@ -13,14 +14,18 @@
     canvas { visibility: hidden; }
     button { position: absolute; inset: 16% 13% 21% 54%; background: transparent; border: 0; padding: 0; pointer-events: none; }
     button:focus-visible { outline: 2px solid #3c638f; outline-offset: 3px; border-radius: 50%; }
+    .hint { position: absolute; left: 69%; top: 81%; transform: translateX(-50%); visibility: hidden; pointer-events: none;
+      font: 12px/1.6 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; color: #355985;
+      background: rgba(255, 255, 255, .72); border-radius: 999px; padding: 2px 12px; }
     @media (max-width: 650px) { .scene { transform: scale(1.16); transform-origin: 75% 50%; } }
   </style>
 </head>
 <body>
   <main class="scene" aria-label="校徽">
-    <video muted playsinline disablepictureinpicture preload="none" poster="seal.png"></video>
+    <video muted playsinline disablepictureinpicture preload="none" poster="seal.webp" aria-hidden="true"></video>
     <canvas aria-hidden="true"></canvas>
     <button type="button" aria-label="切换校徽与折环" aria-pressed="false" disabled></button>
+    <span class="hint" aria-hidden="true">点击校徽</span>
   </main>
   <script src="ribbon.js"></script>
 </body>

@@ -46,6 +46,7 @@ export default function Home({ onAuth }: { onAuth: (t: AuthTab) => void }) {
           <iframe src="/media/seal/index.html" title="广州理工学院校徽动效" />
         </figure>
         {slide === 1 && <HeroArtwork />}
+        <span className="sr-only" aria-live="polite">当前画面：{slide === 0 ? "校徽" : "机房课堂"}</span>
         <div className="mt-slide-select" role="group" aria-label="选择轮播画面">
           {["校徽", "机房课堂"].map((label, index) => (
             <button key={label} type="button" aria-label={label}

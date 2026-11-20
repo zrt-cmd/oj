@@ -1,7 +1,10 @@
 (async function () {
     const scene = document.querySelector('.scene'), video = document.querySelector('video'), c = document.querySelector('canvas'), button = document.querySelector('button');
     const tex = new Image();
-    tex.src = 'seal.png';
+    tex.src = 'seal.webp';
+    const hint = document.querySelector('.hint');
+    const small = matchMedia('(max-width: 650px)');
+    let toggled = false;
     const W = 1536, H = 720, T = 2 * Math.PI, a = c.getContext('2d', { alpha: false });
     let polygons = [], amount = 0, speed = 0, target = 0, phase = 1.25, request = 0, previous = 0, active = false;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -170,7 +173,7 @@
             request = 0;
     }
     function toggle() { if (!active)
-        return; target = 1 - target; button.setAttribute('aria-pressed', String(Boolean(target))); if (motion.matches) {
+        return; toggled = true; hint.style.visibility = 'hidden'; target = 1 - target; button.setAttribute('aria-pressed', String(Boolean(target))); if (motion.matches) {
         amount = target;
         speed = 0;
         render(amount, phase);
@@ -186,17 +189,19 @@
         toggle(); });
     button.addEventListener('click', toggle);
     function finish() { if (active)
-        return; active = true; button.disabled = false; render(0, phase); c.style.visibility = 'visible'; video.style.visibility = 'hidden'; }
+        return; active = true; button.disabled = false; render(0, phase); c.style.visibility = 'visible'; video.style.visibility = 'hidden';
+        scene.style.cursor = 'pointer'; if (!toggled) hint.style.visibility = 'visible'; }
     function wake() {
         if (!inView || document.hidden)
             return;
         if (!active) {
-            if (motion.matches) {
+            // 手机与 reduced-motion 跳过开场视频：小尺寸下中间帧像碎片，直接静态校徽
+            if (motion.matches || small.matches) {
                 finish();
                 return;
             }
             if (!video.getAttribute('src'))
-                video.src = 'opening.mp4';
+                video.src = 'opening.webm';
             void video.play().catch(error => { if (error.name !== 'AbortError')
                 finish(); });
         }
@@ -225,6 +230,7 @@
     new IntersectionObserver(([entry]) => { inView = entry.isIntersecting && entry.intersectionRatio > 0; syncPlayback(); }).observe(scene);
     document.addEventListener('visibilitychange', syncPlayback);
     motion.addEventListener('change', syncPlayback);
+    small.addEventListener('change', syncPlayback);
     video.addEventListener('error', finish);
     video.addEventListener('ended', finish);
 })();
