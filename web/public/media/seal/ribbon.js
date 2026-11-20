@@ -3,7 +3,6 @@
     const tex = new Image();
     tex.src = 'seal.png';
     const hint = document.querySelector('.hint');
-    const small = matchMedia('(max-width: 650px)');
     let toggled = false;
     const W = 1536, H = 720, T = 2 * Math.PI, a = c.getContext('2d', { alpha: false });
     let polygons = [], amount = 0, speed = 0, target = 0, phase = 1.25, request = 0, previous = 0, active = false;
@@ -188,22 +187,26 @@
     } const r = scene.getBoundingClientRect(); if (intersects((e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height))
         toggle(); });
     button.addEventListener('click', toggle);
-    function finish() { if (active)
-        return; active = true; button.disabled = false; render(0, phase); c.style.visibility = 'visible'; video.style.visibility = 'hidden';
-        scene.style.cursor = 'pointer'; if (!toggled) hint.style.visibility = 'visible'; }
+    function finish(open = false) {
+        if (active) return;
+        active = true;
+        amount = target = open ? 1 : 0;
+        button.disabled = false;
+        button.setAttribute('aria-pressed', String(open));
+        render(amount, phase);
+        c.style.visibility = 'visible';
+        video.style.visibility = 'hidden';
+        scene.style.cursor = 'pointer';
+        if (!open && !toggled) hint.style.visibility = 'visible';
+    }
     function wake() {
         if (!inView || document.hidden)
             return;
         if (!active) {
-            // 手机与 reduced-motion 跳过开场视频：小尺寸下中间帧像碎片，直接静态校徽
-            if (motion.matches || small.matches) {
-                finish();
-                return;
-            }
             if (!video.getAttribute('src'))
-                video.src = 'opening.mp4';
+                video.src = 'opening.mp4?v=blades';
             void video.play().catch(error => { if (error.name !== 'AbortError')
-                finish(); });
+                finish(true); });
         }
         else if (!motion.matches && (target || amount) && !request) {
             previous = performance.now();
@@ -217,7 +220,7 @@
             request = 0;
         }
         if (motion.matches) {
-            finish();
+            finish(true);
             amount = target;
             speed = 0;
             render(amount, phase);
@@ -230,7 +233,6 @@
     new IntersectionObserver(([entry]) => { inView = entry.isIntersecting && entry.intersectionRatio > 0; syncPlayback(); }).observe(scene);
     document.addEventListener('visibilitychange', syncPlayback);
     motion.addEventListener('change', syncPlayback);
-    small.addEventListener('change', syncPlayback);
-    video.addEventListener('error', finish);
-    video.addEventListener('ended', finish);
+    video.addEventListener('error', () => finish(true));
+    video.addEventListener('ended', () => finish());
 })();
