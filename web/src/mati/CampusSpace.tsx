@@ -16,8 +16,8 @@ export default function CampusSpace({ onAuth }: { onAuth: (t: AuthTab) => void }
             教师与学生按角色看到各自视图，进入需登录。
           </p>
           <div className="cta">
-            <a className="mt-btn mt-btn-ghost" href="#/">返回首页</a>
-            <button className="mt-btn mt-btn-primary" onClick={() => onAuth("login")}>登录</button>
+            <a className="mt-btn mt-btn-pill" href="#/">返回首页</a>
+            <button className="mt-btn mt-btn-solid" onClick={() => onAuth("login")}>登录</button>
           </div>
         </div>
       </div>

@@ -26,8 +26,8 @@ export default function CloudSpace({ authenticated, onLogin, onAttach }: {
           <div className="mt-stub-head"><h1>云码空间</h1><span className="mt-tag">需登录</span></div>
           <p>在这里编写 Python 代码，练习分析程序报错。请使用学校账号登录后进入。</p>
           <div className="cta">
-            <a className="mt-btn mt-btn-ghost" href="#/">返回首页</a>
-            <button className="mt-btn mt-btn-primary" onClick={onLogin}>登录</button>
+            <a className="mt-btn mt-btn-pill" href="#/">返回首页</a>
+            <button className="mt-btn mt-btn-solid" onClick={onLogin}>登录</button>
           </div>
         </div>
       </div>

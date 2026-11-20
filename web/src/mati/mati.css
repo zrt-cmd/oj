@@ -39,6 +39,14 @@ body {
 .mt-btn-pill:hover { background: var(--mt-ink); color: #fff; }
 .mati .mt-btn-pill { color: var(--mt-ink); } /* 压过 .mati a 链接色 */
 .mati .mt-btn-pill:hover { color: #fff; }
+/* 实心胶囊：与描边胶囊成对使用（华为式主/次按钮） */
+.mt-btn-solid { border-radius: 999px; background: var(--mt-blue-700); border: 1px solid var(--mt-blue-700); color: #fff; padding: 10px 30px; }
+.mt-btn-solid:hover { background: var(--mt-blue-500); border-color: var(--mt-blue-500); }
+.mati .mt-btn-solid { color: #fff; }
+/* 占位页按钮对：同内边距同高度，宽度随文字 */
+.mt-stub .cta .mt-btn { padding: 10px 28px; }
+/* cta 全局 flex：anchor 与 button 同盒模型，高度才一致 */
+.mati .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 
 /* 横幅原片为 2560 × 600，左侧预留标题和按钮空间。 */
 .mt-hero { position: relative; display: flex; align-items: center; min-height: clamp(480px, 31.25vw, 600px); overflow: hidden; background: #f4f6ff; }
