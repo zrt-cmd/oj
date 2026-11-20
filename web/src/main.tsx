@@ -5,10 +5,15 @@ import { schoolMode } from "./school/api";
 import "./style.css";
 // 原版 PaperLeet 学习界面按需加载：学校门户不需要它，也就不该为它下载几百 KB。
 const App = lazy(() => import("./App"));
+// 码梯重做版（公开预览层优先），与旧 school 并存，验收后替换。
+const MatiShell = lazy(() => import("./mati/MatiShell"));
+const matiMode = import.meta.env.VITE_API_MODE === "mati";
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    {schoolMode
-      ? <SchoolShell />
-      : <Suspense fallback={<p style={{ padding: 24 }}>正在加载学习界面…</p>}><App /></Suspense>}
+    {matiMode
+      ? <Suspense fallback={<p style={{ padding: 24 }}>正在加载码梯…</p>}><MatiShell /></Suspense>
+      : schoolMode
+        ? <SchoolShell />
+        : <Suspense fallback={<p style={{ padding: 24 }}>正在加载学习界面…</p>}><App /></Suspense>}
   </React.StrictMode>,
 );

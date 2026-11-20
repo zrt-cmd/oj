@@ -125,6 +125,8 @@ docs/BACKEND_HANDOFF.md    B 后端交接：交付内容、A/C 接入动作、�
 
 先读 [架构](docs/ARCHITECTURE.md)、[接口](docs/API.md)、[团队开发](docs/TEAM_DEVELOPMENT.md)、[部署](docs/DEPLOYMENT.md)。B 后端交接和待接入事项见 [BACKEND_HANDOFF.md](docs/BACKEND_HANDOFF.md)。
 
+本期按 [MVP版本项目分配（软开）](docs/MVP版本项目分配（软开）.md) 开发：先完成题库、做题工作台、真实判题与班级作业，AI 接入延后。任务书中的能力和验收指标为下一阶段目标，当前已验证范围仍见 `docs/VALIDATION.md`。
+
 ## 检查与回归
 
 以下是开发者的额外检查，需要先按上面的“仅运行前端和后台”步骤安装本机依赖；启动 Compose 服务不需要执行本命令。

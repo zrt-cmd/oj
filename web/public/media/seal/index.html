@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>广州理工学院校徽</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; }
+    body { margin: 0; display: flex; align-items: center; justify-content: flex-end; background: linear-gradient(115deg,#f1f5ff,#e4edfb 58%,#a2bade); }
+    .scene { position: relative; flex: none; width: min(100vw,213.33333vh); aspect-ratio: 32/15; mask-image: linear-gradient(to right,transparent,#000 16%); }
+    canvas, video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+    canvas { visibility: hidden; }
+    button { position: absolute; inset: 16% 13% 21% 54%; background: transparent; border: 0; padding: 0; pointer-events: none; }
+    button:focus-visible { outline: 2px solid #3c638f; outline-offset: 3px; border-radius: 50%; }
+    @media (max-width: 650px) { .scene { transform: scale(1.16); transform-origin: 75% 50%; } }
+  </style>
+</head>
+<body>
+  <main class="scene" aria-label="校徽">
+    <video muted playsinline disablepictureinpicture preload="none" poster="seal.png"></video>
+    <canvas aria-hidden="true"></canvas>
+    <button type="button" aria-label="切换校徽与折环" aria-pressed="false" disabled></button>
+  </main>
+  <script src="ribbon.js"></script>
+</body>
+</html>

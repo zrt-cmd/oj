@@ -8,7 +8,7 @@ export default defineConfig(({mode}) => {
   plugins: [react()],
   base: "/",
   server: { proxy: {
-    "/api": env.VITE_API_MODE === 'school' ? (env.VITE_API_PROXY || 'http://127.0.0.1:8000') : 'http://127.0.0.1:8765',
+    "/api": (env.VITE_API_MODE === 'school' || env.VITE_API_MODE === 'mati') ? (env.VITE_API_PROXY || 'http://127.0.0.1:8000') : 'http://127.0.0.1:8765',
     "/admin": 'http://127.0.0.1:8000',
     "/static": 'http://127.0.0.1:8000',
   } },

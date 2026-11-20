@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>码梯 · 广州理工编程教学平台（mock）</title>
+<style>
+:root{
+  --mt-blue-900:#0E3477; --mt-blue-700:#16467C; --mt-blue-500:#0F4B8E;
+  --mt-blue-300:#5B82A8; --mt-blue-100:#E4E9EF;
+  --mt-bg:#F5F7FA; --mt-surface:#FFFFFF; --mt-ink:#1F2937; --mt-muted:#5B6B7A;
+  --mt-ok:#1A7F4B; --mt-bad:#B3261E; --mt-warn:#B26A00;
+  --mt-editor:#0B1526; --mt-radius:8px;
+  --mt-mono:ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--mt-ink);background:var(--mt-bg)}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+a{color:var(--mt-blue-500);text-decoration:none}
+.num{font-family:var(--mt-mono);font-variant-numeric:tabular-nums}
+.view{display:none}.view.on{display:block}
+
+/* ---------- 顶栏 ---------- */
+.nav{display:flex;align-items:center;gap:28px;height:56px;padding:0 32px;background:var(--mt-blue-900);color:#fff;position:sticky;top:0;z-index:10}
+.brand{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;letter-spacing:.5px}
+.brand svg{display:block}
+.brand small{font-size:11px;font-weight:400;opacity:.75;letter-spacing:0}
+.nav .links{display:flex;gap:4px;flex:1}
+.nav .links a{color:#DCE6F2;padding:6px 12px;border-radius:6px;font-size:14px}
+.nav .links a:hover{background:rgba(255,255,255,.12);color:#fff}
+.nav .links a.on{background:rgba(255,255,255,.16);color:#fff;font-weight:600}
+.nav .links a .tag{font-size:11px;border:1px solid rgba(255,255,255,.4);border-radius:4px;padding:0 4px;margin-left:6px;opacity:.8}
+.nav .me{display:flex;align-items:center;gap:12px;font-size:13px}
+.nav .me button{background:none;border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:6px;padding:3px 12px}
+
+/* ---------- 通用 ---------- */
+.wrap{max-width:1200px;margin:0 auto;padding:32px}
+.card{background:var(--mt-surface);border:1px solid var(--mt-blue-100);border-radius:var(--mt-radius)}
+.h1{font-size:22px;font-weight:700}
+.sub{color:var(--mt-muted);font-size:13px}
+.btn{border:none;border-radius:6px;padding:8px 18px;font-weight:600}
+.btn-primary{background:var(--mt-blue-700);color:#fff}
+.btn-primary:hover{background:var(--mt-blue-500)}
+.btn-ghost{background:var(--mt-surface);border:1px solid var(--mt-blue-100);color:var(--mt-blue-700)}
+.btn-ghost:hover{border-color:var(--mt-blue-300)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--mt-blue-500);outline-offset:2px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.dot.ok{background:var(--mt-ok)}.dot.bad{background:var(--mt-bad)}.dot.warn{background:var(--mt-warn)}.dot.idle{background:#9AA7B4}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;color:var(--mt-muted);font-weight:600;text-align:left;padding:10px 16px;border-bottom:1px solid var(--mt-blue-100);background:#FAFBFC}
+td{padding:12px 16px;border-bottom:1px solid #EEF2F6;font-size:14px}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#F7FAFC}
+.pager{display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:12px 16px;color:var(--mt-muted);font-size:13px}
+.pager button{border:1px solid var(--mt-blue-100);background:#fff;border-radius:6px;padding:4px 12px;color:var(--mt-blue-700)}
+.pager button[disabled]{color:#B9C4CF;cursor:default}
+
+/* ---------- 登录 ---------- */
+#view-login.on{display:flex;min-height:100vh}
+.hero{flex:0 0 55%;position:relative;overflow:hidden;color:#fff;
+  background:linear-gradient(160deg,var(--mt-blue-900) 0%,var(--mt-blue-700) 55%,var(--mt-blue-500) 100%);
+  display:flex;flex-direction:column;justify-content:center;padding:64px}
+.hero .mark{margin-bottom:28px}
+.hero h1{font-size:44px;font-weight:800;letter-spacing:2px}
+.hero .en{font-family:var(--mt-mono);font-size:13px;letter-spacing:4px;opacity:.7;margin:6px 0 24px}
+.hero p.slogan{font-size:17px;line-height:1.9;opacity:.92;max-width:26em}
+.hero .school{position:absolute;left:64px;bottom:40px;font-size:12px;opacity:.65}
+.hero .float{position:absolute;font-family:var(--mt-mono);color:rgba(255,255,255,.16);font-size:15px;animation:rise 14s linear infinite}
+.hero .float:nth-child(1){left:12%;animation-delay:0s}
+.hero .float:nth-child(2){left:34%;animation-delay:-4s;font-size:13px}
+.hero .float:nth-child(3){left:58%;animation-delay:-8s}
+.hero .float:nth-child(4){left:78%;animation-delay:-2s;font-size:12px}
+.hero .float:nth-child(5){left:46%;animation-delay:-11s;font-size:17px}
+@keyframes rise{from{transform:translateY(105vh)}to{transform:translateY(-10vh)}}
+.hero .glow{position:absolute;width:420px;height:420px;border-radius:50%;right:-140px;top:-140px;
+  background:radial-gradient(circle,rgba(255,255,255,.14),transparent 65%);animation:breathe 7s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+@media (prefers-reduced-motion:reduce){.hero .float,.hero .glow{animation:none}.hero .float{display:none}}
+.login-side{flex:1;display:flex;align-items:center;justify-content:center;background:var(--mt-surface);padding:48px}
+.login-box{width:360px}
+.login-box h2{font-size:20px;margin-bottom:4px}
+.login-box .sub{margin-bottom:28px}
+.field{margin-bottom:18px}
+.field label{display:block;font-size:13px;color:var(--mt-muted);margin-bottom:6px}
+.field input{width:100%;border:1px solid var(--mt-blue-100);border-radius:6px;padding:9px 12px;background:#fff}
+.field input:focus{border-color:var(--mt-blue-500)}
+.login-box .btn{width:100%;padding:10px}
+.login-note{margin-top:18px;font-size:12px;color:var(--mt-muted)}
+@media (max-width:900px){#view-login.on{flex-direction:column}.hero{flex:none;min-height:280px;padding:40px}}
+
+/* ---------- 题库 ---------- */
+.filters{display:flex;gap:12px;margin:20px 0}
+.filters input{flex:1;border:1px solid var(--mt-blue-100);border-radius:6px;padding:8px 12px}
+.filters select{border:1px solid var(--mt-blue-100);border-radius:6px;padding:8px 10px;background:#fff}
+.rowhead{display:flex;align-items:baseline;justify-content:space-between}
+.diff{font-size:12px;color:var(--mt-muted)}
+.tagchip{font-size:12px;color:var(--mt-blue-700);background:#EEF3F8;border-radius:4px;padding:1px 8px;margin-right:6px}
+
+/* ---------- 工作台 ---------- */
+.ws{display:grid;grid-template-columns:minmax(360px,5fr) minmax(420px,6fr);gap:20px;align-items:start}
+.stmt{padding:24px}
+.stmt h2{font-size:19px;margin-bottom:8px}
+.stmt .meta{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.stmt h3{font-size:13px;color:var(--mt-muted);margin:18px 0 6px}
+.stmt p{margin-bottom:8px}
+.io{font-family:var(--mt-mono);font-size:13px;background:#F7FAFC;border:1px solid var(--mt-blue-100);border-radius:6px;padding:10px 12px;white-space:pre}
+.editor-card{overflow:hidden}
+.editor-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#101F35;color:#B9C8DC;font-size:12px}
+.editor-bar .lang{font-family:var(--mt-mono)}
+.editor-bar .sp{flex:1}
+.editor-bar button{border-radius:6px;padding:5px 14px;font-size:13px;font-weight:600;border:none}
+.editor-bar .run{background:#22344E;color:#DCE6F2}
+.editor-bar .submit{background:var(--mt-blue-500);color:#fff}
+textarea.code{display:block;width:100%;height:300px;background:var(--mt-editor);color:#D7E3F4;border:none;resize:vertical;
+  font-family:var(--mt-mono);font-size:13.5px;line-height:1.7;padding:16px;tab-size:4}
+.result{border-top:1px solid #1B2C44;background:#0E1B2E;color:#C6D4E6;padding:14px 16px;font-size:13px}
+.result .verdict{font-weight:700;font-size:15px}
+.result .verdict.ok{color:#7FD6A8}.result .verdict.warn{color:#E8C07D}.result .verdict.bad{color:#F0A9A2}
+.cases{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.case{font-family:var(--mt-mono);font-size:12px;border-radius:4px;padding:2px 8px;background:#16283F;color:#8FBF9F;border:1px solid #23405C}
+.hist{margin-top:20px}
+.hist h3{font-size:14px;margin-bottom:8px}
+
+/* ---------- 进度 ---------- */
+.tabs{display:flex;gap:8px;margin-bottom:20px}
+.tabs button{border:1px solid var(--mt-blue-100);background:#fff;border-radius:6px;padding:7px 18px;color:var(--mt-muted);font-weight:600}
+.tabs button.on{background:var(--mt-blue-700);border-color:var(--mt-blue-700);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:20px 0}
+.stat{padding:18px 20px}
+.stat .v{font-family:var(--mt-mono);font-size:30px;font-weight:700;color:var(--mt-blue-700)}
+.stat .l{font-size:12px;color:var(--mt-muted);margin-top:2px}
+.bar{height:6px;border-radius:3px;background:var(--mt-blue-100);overflow:hidden;margin:4px 0 24px}
+.bar i{display:block;height:100%;background:var(--mt-blue-700)}
+.sec-h{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;margin:22px 0 10px}
+.sec-h button{border:none;background:none;color:var(--mt-muted);font-size:12px}
+.assign-state{font-size:12px;border-radius:4px;padding:2px 10px;font-weight:600}
+.assign-state.none{color:var(--mt-muted);background:#EEF2F6}
+.assign-state.doing{color:var(--mt-blue-700);background:#EEF3F8}
+.assign-state.done{color:var(--mt-ok);background:#E8F4EC}
+.assign-state.late{color:var(--mt-bad);background:#F9ECEA}
+.empty{padding:36px;text-align:center;color:var(--mt-muted)}
+.empty .btn{margin-top:12px}
+@media (max-width:900px){.ws{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.wrap{padding:20px}}
+</style>
+</head>
+<body>
+
+<!-- 登录 -->
+<section class="view" id="view-login">
+  <div class="hero">
+    <span class="float">for i in range(n):</span>
+    <span class="float">if left &lt; right:</span>
+    <span class="float">return answer</span>
+    <span class="float">while queue:</span>
+    <span class="float">print(sum(a))</span>
+    <div class="glow"></div>
+    <svg class="mark" width="52" height="52" viewBox="0 0 52 52" fill="none" aria-hidden="true">
+      <rect x="4" y="4" width="44" height="44" rx="10" stroke="#fff" stroke-width="2.5"/>
+      <path d="M16 36V16M36 36V16M16 22h20M16 30h20" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>
+    <h1>码梯</h1>
+    <div class="en">CODE LADDER</div>
+    <p class="slogan">拾级而上，码到自成。<br>从第一行输入输出，到独立解决真实问题——每一次提交，都是一级台阶。</p>
+    <div class="school">广州理工学院 · 程序设计教学平台</div>
+  </div>
+  <div class="login-side">
+    <div class="login-box">
+      <h2>登录码梯</h2>
+      <div class="sub">账号由任课教师或管理员发放</div>
+      <div class="field"><label for="u">用户名</label><input id="u" autocomplete="username"></div>
+      <div class="field"><label for="p">密码</label><input id="p" type="password" autocomplete="current-password"></div>
+      <button class="btn btn-primary" onclick="location.hash='#/bank'">登录</button>
+      <div class="login-note">没有公开注册入口；忘记密码请联系教师重置。</div>
+    </div>
+  </div>
+</section>
+
+<!-- 登录后外壳 -->
+<div class="view" id="shell">
+  <nav class="nav">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 52 52" fill="none" aria-hidden="true">
+        <rect x="4" y="4" width="44" height="44" rx="10" stroke="#fff" stroke-width="3"/>
+        <path d="M16 36V16M36 36V16M16 22h20M16 30h20" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      码梯 <small>广州理工</small>
+    </div>
+    <div class="links">
+      <a href="#/bank" data-nav="bank">题库</a>
+      <a href="#/progress" data-nav="progress">进度</a>
+      <a href="#/bank">作业</a>
+      <a href="#/bank">提交记录</a>
+      <a href="#/bank">班级</a>
+      <a href="#/bank">AI 助教<span class="tag">未启用</span></a>
+    </div>
+    <div class="me"><span>student01 · 学生</span><button onclick="location.hash='#/login'">退出</button></div>
+  </nav>
+
+  <!-- 题库 -->
+  <div class="view" id="view-bank"><div class="wrap">
+    <div class="rowhead"><div><div class="h1">题库</div><div class="sub">已发布 · 可正式评测</div></div><div class="sub num">共 10 题</div></div>
+    <div class="filters">
+      <input placeholder="搜索题名、题号或关键词" aria-label="搜索题目">
+      <select aria-label="难度"><option>全部难度</option><option>基础</option><option>中等</option><option>提高</option></select>
+      <select aria-label="我的状态"><option>全部状态</option><option>已通过</option><option>已尝试</option><option>未尝试</option></select>
+    </div>
+    <div class="card"><table>
+      <thead><tr><th style="width:70px">题号</th><th>题目</th><th style="width:80px">难度</th><th style="width:200px">标签</th><th style="width:110px">我的状态</th></tr></thead>
+      <tbody id="bank-rows"></tbody>
+    </table>
+    <div class="pager"><button disabled>上一页</button><span class="num">第 1 / 1 页</span><button disabled>下一页</button></div></div>
+  </div></div>
+
+  <!-- 工作台 -->
+  <div class="view" id="view-workspace"><div class="wrap">
+    <div class="sub" style="margin-bottom:14px"><a href="#/bank">题库</a> / P05</div>
+    <div class="ws">
+      <div class="card stmt">
+        <h2>回文判断</h2>
+        <div class="meta"><span class="tagchip">字符串</span><span class="tagchip">中等</span><span class="sub num">时限 2000ms · 内存 256MB</span></div>
+        <p>读入一行仅含小写字母的字符串，判断它是否为回文。是则输出 <code>yes</code>，否则输出 <code>no</code>。</p>
+        <h3>输入</h3><div class="io">level</div>
+        <h3>输出</h3><div class="io">yes</div>
+        <h3>数据范围</h3><p class="sub">字符串长度 1–1000。</p>
+      </div>
+      <div>
+        <div class="card editor-card">
+          <div class="editor-bar"><span class="lang">python3</span><span class="sp"></span>
+            <button class="run" onclick="mockRun()">运行样例</button>
+            <button class="submit" onclick="mockSubmit()">提交评测</button></div>
+          <textarea class="code" spellcheck="false" aria-label="代码编辑器">s = input().strip()
+print("yes" if s == s[::-1] else "no")
+</textarea>
+          <div class="result" id="result">
+            <span class="sub" style="color:#7C8DA3">运行样例只看真实输出，不计成绩；提交评测才计入进度与作业。</span>
+          </div>
+        </div>
+        <div class="hist card" style="padding:16px 20px">
+          <h3>本题最近提交</h3>
+          <table><tbody>
+            <tr><td class="num">#a3f2…</td><td><span class="dot ok"></span>通过（AC）</td><td class="num">32ms · 9.1MB</td><td class="sub">11-18 16:20</td></tr>
+            <tr><td class="num">#77b1…</td><td><span class="dot bad"></span>答案错误（WA）</td><td class="num">28ms · 8.8MB</td><td class="sub">11-18 16:02</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+  </div></div>
+
+  <!-- 进度 -->
+  <div class="view" id="view-progress"><div class="wrap">
+    <div class="h1">进度</div>
+    <div class="tabs" style="margin-top:16px">
+      <button class="on" id="tab-p" onclick="ptab('p')">个人进度</button>
+      <button id="tab-a" onclick="ptab('a')">作业完成度</button>
+    </div>
+    <div id="pane-p">
+      <div class="card" style="padding:20px 24px">
+        <div class="sub">只统计已发布可正式评测题的正式提交；样例/自定义运行、服务失败或取消不计入通过。</div>
+        <div class="stats">
+          <div class="card stat"><div class="v">3</div><div class="l">已通过</div></div>
+          <div class="card stat"><div class="v">5</div><div class="l">已尝试</div></div>
+          <div class="card stat"><div class="v">5</div><div class="l">待练习</div></div>
+          <div class="card stat"><div class="v">30%</div><div class="l">完成率</div></div>
+        </div>
+        <div class="bar"><i style="width:30%"></i></div>
+      </div>
+      <div class="sec-h">已通过（3）<button onclick="togglePassed(this)">收起 ▴</button></div>
+      <div class="card" id="passed-list"><table><tbody>
+        <tr><td class="num">P01</td><td><a href="#/workspace">A+B：读取并输出</a></td><td class="diff">基础</td><td><span class="dot ok"></span>已通过</td></tr>
+        <tr><td class="num">P02</td><td><a href="#/workspace">三个数中的最大值</a></td><td class="diff">基础</td><td><span class="dot ok"></span>已通过</td></tr>
+        <tr><td class="num">P03</td><td><a href="#/workspace">1 到 n 求和</a></td><td class="diff">基础</td><td><span class="dot ok"></span>已通过</td></tr>
+      </tbody></table></div>
+      <div class="sec-h">接下来练习（5）</div>
+      <div class="card"><table><tbody>
+        <tr><td class="num">P06</td><td><a href="#/workspace">质数计数</a></td><td class="diff">中等</td><td><span class="dot warn"></span>已尝试</td></tr>
+        <tr><td class="num">P07</td><td><a href="#/workspace">斐波那契</a></td><td class="diff">中等</td><td><span class="dot warn"></span>已尝试</td></tr>
+        <tr><td class="num">P08</td><td><a href="#/workspace">字符串反转</a></td><td class="diff">基础</td><td><span class="dot idle"></span>未尝试</td></tr>
+        <tr><td class="num">P09</td><td><a href="#/workspace">最大公约数</a></td><td class="diff">中等</td><td><span class="dot idle"></span>未尝试</td></tr>
+        <tr><td class="num">P10</td><td><a href="#/workspace">元音计数</a></td><td class="diff">中等</td><td><span class="dot idle"></span>未尝试</td></tr>
+      </tbody></table></div>
+    </div>
+    <div id="pane-a" style="display:none">
+      <div class="card"><table>
+        <thead><tr><th>作业</th><th style="width:160px">截止</th><th style="width:120px">完成</th><th style="width:110px">状态</th></tr></thead>
+        <tbody>
+          <tr><td>基础输入输出与循环</td><td class="num">11-26 23:59</td><td class="num">5 / 5</td><td><span class="assign-state done">已完成</span></td></tr>
+          <tr><td>字符串、数论与动态规划</td><td class="num">12-10 23:59</td><td class="num">2 / 5</td><td><span class="assign-state doing">进行中</span></td></tr>
+          <tr><td>第一次实验：输入与输出</td><td class="num">已截止</td><td class="num">0 / 1</td><td><span class="assign-state late">已截止</span></td></tr>
+          <tr><td>循环结构巩固练习</td><td class="num">12-20 23:59</td><td class="num">0 / 4</td><td><span class="assign-state none">未提交</span></td></tr>
+        </tbody>
+      </table></div>
+      <div class="sub" style="margin-top:12px">完成度只计本作业内正式提交且通过（AC）的题目；排队中或服务失败会标"待核查"。</div>
+    </div>
+  </div></div>
+</div>
+
+<script>
+const PROBLEMS=[
+ ["P01","A+B：读取并输出","基础",["输入输出"],"ok"],
+ ["P02","三个数中的最大值","基础",["条件"],"ok"],
+ ["P03","1 到 n 求和","基础",["循环"],"ok"],
+ ["P04","阶乘","基础",["循环"],"warn"],
+ ["P05","回文判断","中等",["字符串"],"warn"],
+ ["P06","质数计数","中等",["数论"],"warn"],
+ ["P07","斐波那契","中等",["递推"],"warn"],
+ ["P08","字符串反转","基础",["字符串"],"idle"],
+ ["P09","最大公约数","中等",["数论"],"idle"],
+ ["P10","元音计数","中等",["字符串"],"idle"]];
+const ST={ok:["ok","已通过"],warn:["warn","已尝试"],idle:["idle","未尝试"]};
+document.getElementById("bank-rows").innerHTML=PROBLEMS.map(p=>
+ `<tr><td class="num">${p[0]}</td><td><a href="#/workspace">${p[1]}</a></td><td class="diff">${p[2]}</td><td>${p[3].map(t=>`<span class="tagchip">${t}</span>`).join("")}</td><td><span class="dot ${ST[p[4]][0]}"></span>${ST[p[4]][1]}</td></tr>`).join("");
+function route(){
+  const h=location.hash||"#/login";
+  const login=h==="#/login";
+  document.getElementById("view-login").classList.toggle("on",login);
+  document.getElementById("shell").classList.toggle("on",!login);
+  const view=h.startsWith("#/workspace")?"workspace":h.startsWith("#/progress")?"progress":"bank";
+  for(const v of ["bank","workspace","progress"])
+    document.getElementById("view-"+v).classList.toggle("on",!login&&v===view);
+  document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("on",a.dataset.nav===view));
+}
+addEventListener("hashchange",route);route();
+function ptab(k){
+  document.getElementById("tab-p").classList.toggle("on",k==="p");
+  document.getElementById("tab-a").classList.toggle("on",k==="a");
+  document.getElementById("pane-p").style.display=k==="p"?"":"none";
+  document.getElementById("pane-a").style.display=k==="a"?"":"none";
+}
+function togglePassed(b){
+  const el=document.getElementById("passed-list");
+  const hide=el.style.display!=="none";
+  el.style.display=hide?"none":"";
+  b.textContent=hide?"展开 ▾":"收起 ▴";
+}
+const R=document.getElementById("result");
+function mockRun(){
+  R.innerHTML='<span class="verdict warn">样例运行</span> · stdout: <span class="num">yes</span> · <span class="num">24ms · 8.6MB</span><br><span class="sub" style="color:#7C8DA3">与样例输出一致（matched）。不产生正式成绩。</span>';
+}
+function mockSubmit(){
+  R.innerHTML='<span class="verdict warn">排队中…</span>';
+  setTimeout(()=>R.innerHTML='<span class="verdict warn">评测中…</span>',900);
+  setTimeout(()=>R.innerHTML='<span class="verdict ok">通过（AC）</span> · <span class="num">7/7</span> 组测试通过<div class="cases">'+
+    [1,2,3,4,5,6,7].map(i=>`<span class="case">T${i} ✓</span>`).join("")+
+    '</div><div class="sub" style="color:#7C8DA3;margin-top:8px">32ms · 9.1MB · 计入个人进度与作业成绩</div>',2200);
+}
+</script>
+</body>
+</html>

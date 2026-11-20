@@ -1,0 +1,148 @@
+@import "./tokens.css";
+
+/* 码梯公开层样式。蓝做结构与动作，不做底色；一处 bold（英雄图），其余安静。 */
+body {
+  margin: 0;
+  background: var(--mt-bg);
+  color: var(--mt-ink);
+  font: 14px/1.7 var(--mt-sans);
+}
+.mati a { color: var(--mt-blue-500); text-decoration: none; }
+.mati button { font: inherit; cursor: pointer; }
+.mati :focus-visible { outline: 2px solid var(--mt-blue-500); outline-offset: 2px; }
+.mati .num { font-family: var(--mt-mono); font-variant-numeric: tabular-nums; }
+
+/* 顶栏：白底，登录/注册在右上（华为云式入口位置） */
+.mt-nav {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 28px;
+  height: 60px; padding: 0 32px;
+  background: var(--mt-surface); border-bottom: 1px solid var(--mt-blue-100);
+}
+.mt-brand { display: flex; align-items: center; gap: 10px; color: var(--mt-blue-900); font-size: 18px; font-weight: 800; letter-spacing: 1px; }
+.mati .mt-brand { color: var(--mt-blue-900); } /* 压过 .mati a 链接色 */
+.mt-brand small { font-size: 11px; font-weight: 400; color: var(--mt-muted); letter-spacing: 0; }
+.mt-nav .links { display: flex; gap: 4px; flex: 1; }
+.mt-nav .links a { color: var(--mt-ink); padding: 6px 12px; border-radius: 6px; }
+.mt-nav .links a:hover { background: var(--mt-bg); color: var(--mt-blue-700); }
+.mt-nav .auth { display: flex; gap: 10px; margin-left: auto; }
+.mt-btn { border-radius: 6px; padding: 7px 18px; font-weight: 600; border: 1px solid transparent; }
+.mt-btn-primary { background: var(--mt-blue-700); color: #fff; }
+.mati .mt-btn-primary { color: #fff; } /* 压过 .mati a 的链接色，避免蓝底蓝字 */
+.mt-btn-primary:hover { background: var(--mt-blue-500); }
+.mt-btn-ghost { background: var(--mt-surface); border-color: var(--mt-blue-100); color: var(--mt-blue-700); }
+.mt-btn-ghost:hover { border-color: var(--mt-blue-300); }
+.mt-btn[disabled] { opacity: .55; cursor: not-allowed; }
+
+/* 横幅原片为 2560 × 600，左侧预留标题和按钮空间。 */
+.mt-hero { position: relative; display: flex; align-items: center; min-height: clamp(480px, 31.25vw, 600px); overflow: hidden; background: #f4f6ff; }
+.mt-hero figure { position: absolute; inset: 0; margin: 0; overflow: hidden; }
+.mt-seal-slide iframe { display: block; width: 100%; height: 100%; border: 0; }
+.mt-slide-select { position: absolute; z-index: 2; bottom: 4px; left: 50%; transform: translateX(-50%); display: flex; }
+.mt-slide-select button { display: grid; place-items: center; width: 42px; height: 36px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.mt-slide-select button::after { content: ""; width: 9px; height: 6px; border-radius: 6px; background: #8595b1; }
+.mt-slide-select button[aria-pressed=true]::after { width: 26px; background: #213c68; }
+.mt-slide-select button:focus-visible { outline: 2px solid #355985; outline-offset: -4px; border-radius: 8px; }
+.mt-hero figure > :is(img, video) {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: center;
+}
+.mt-hero .copy { position: relative; z-index: 1; max-width: 620px; padding: 64px 32px 64px 64px; }
+.mt-hero h1 { font-size: 42px; line-height: 1.3; font-weight: 800; color: var(--mt-blue-900); margin: 0 0 14px; letter-spacing: 1px; }
+/* 入场编排：文案四级=四级台阶逐级亮起；滚入视口重播（.in 由 IntersectionObserver 滞回阈值加摘）。
+   基础样式不写 opacity:0 —— 无 .in 或 reduced-motion 关掉 animation 后内容直接可见。 */
+.mt-hero h1 .line { display: block; overflow: hidden; }
+.mt-hero h1 .line-in { display: block; }
+.mt-hero.in h1 .line-in { animation: mt-rise 1s cubic-bezier(.22, 1, .36, 1) both; }
+.mt-hero.in h1 .line:nth-child(2) .line-in { animation-delay: .2s; }
+.mt-hero.in .sub { animation: mt-fade .9s cubic-bezier(.22, 1, .36, 1) .5s both; }
+.mt-hero.in .cta { animation: mt-fade .9s cubic-bezier(.22, 1, .36, 1) .8s both; }
+.mt-hero.in .note { animation: mt-fade .8s cubic-bezier(.22, 1, .36, 1) 1.1s both; }
+@keyframes mt-rise { from { transform: translateY(110%); } to { transform: translateY(0); } }
+@keyframes mt-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.mt-hero .cta .mt-btn { transition: transform .15s ease, background-color .15s ease, border-color .15s ease; }
+.mt-hero .cta .mt-btn:hover { transform: translateY(-1px); }
+.mt-hero .sub { font-size: 15px; color: var(--mt-muted); max-width: 26em; margin: 0 0 26px; }
+.mt-hero .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+.mt-hero .cta .mt-btn { padding: 10px 24px; font-size: 15px; }
+.mt-hero .note { margin-top: 16px; font-size: 12px; color: var(--mt-muted); }
+
+/* 价值带：单卡三栏细线分隔，不做三张漂浮同款卡 */
+.mt-band { max-width: 1280px; margin: 0 auto; padding: 0 32px 40px; scroll-margin-top: 76px; }
+.mt-hero + .mt-band { margin-top: 40px; }
+.mt-values { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--mt-surface); border: 1px solid var(--mt-blue-100); border-radius: var(--mt-radius); }
+.mt-values > div { padding: 22px 26px; }
+.mt-values > div + div { border-left: 1px solid var(--mt-blue-100); }
+.mt-values h3 { margin: 0 0 6px; font-size: 15px; color: var(--mt-blue-900); }
+.mt-values p { margin: 0; font-size: 13px; color: var(--mt-muted); }
+.mt-tag { display: inline-block; font-size: 11px; font-weight: 600; color: var(--mt-warn-ink); border: 1px solid var(--mt-warn); border-radius: 4px; padding: 0 6px; margin-left: 8px; vertical-align: 2px; }
+.mt-linklike { border: none; background: none; padding: 0; font: inherit; color: var(--mt-blue-500); cursor: pointer; }
+.mt-linklike:hover { text-decoration: underline; }
+
+/* 题库预览 */
+.mt-sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 0 0 12px; }
+.mt-sec-h h2 { margin: 0; font-size: 20px; color: var(--mt-blue-900); }
+.mt-sec-h .sub { font-size: 12px; color: var(--mt-muted); }
+.mt-card { background: var(--mt-surface); border: 1px solid var(--mt-blue-100); border-radius: var(--mt-radius); overflow: hidden; }
+.mt-card table { width: 100%; border-collapse: collapse; }
+.mt-card th { text-align: left; font-size: 12px; font-weight: 600; color: var(--mt-muted); background: #fafbfc; padding: 10px 18px; border-bottom: 1px solid var(--mt-blue-100); }
+.mt-card td { padding: 12px 18px; border-bottom: 1px solid #eef2f6; }
+.mt-card tr:last-child td { border-bottom: none; }
+.mt-card tbody tr:hover { background: #f7fafc; }
+.mt-diff { font-size: 12px; color: var(--mt-muted); white-space: nowrap; }
+.mt-chip { font-size: 12px; color: var(--mt-blue-700); background: #eef3f8; border-radius: 4px; padding: 1px 8px; margin-right: 6px; }
+.mt-foot-note { padding: 10px 18px; font-size: 12px; color: var(--mt-muted); background: #fafbfc; border-top: 1px solid var(--mt-blue-100); }
+
+/* 论文学习带 */
+.mt-papers { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 26px; }
+.mt-papers h2 { margin: 0 0 4px; font-size: 16px; color: var(--mt-blue-900); }
+.mt-papers p { margin: 0; font-size: 13px; color: var(--mt-muted); }
+
+/* 页脚 */
+.mt-footer { border-top: 1px solid var(--mt-blue-100); margin-top: 48px; padding: 22px 32px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--mt-muted); background: var(--mt-surface); }
+
+/* 登录/注册模态 */
+.mt-mask { position: fixed; inset: 0; z-index: 50; background: rgba(14, 52, 119, .32); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.mt-modal { width: 380px; max-width: 100%; background: var(--mt-surface); border-radius: 12px; padding: 26px 28px; box-shadow: 0 12px 40px rgba(14, 52, 119, .18); }
+.mt-modal h2 { margin: 0 0 16px; font-size: 18px; color: var(--mt-blue-900); }
+.mt-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+.mt-tabs button { flex: 1; border: 1px solid var(--mt-blue-100); background: var(--mt-surface); border-radius: 6px; padding: 7px 0; font-weight: 600; color: var(--mt-muted); }
+.mt-tabs button.on { background: var(--mt-blue-700); border-color: var(--mt-blue-700); color: #fff; }
+.mt-field { margin-bottom: 14px; }
+.mt-field label { display: block; font-size: 12px; color: var(--mt-muted); margin-bottom: 5px; }
+.mt-field input { width: 100%; box-sizing: border-box; border: 1px solid var(--mt-blue-100); border-radius: 6px; padding: 9px 12px; font: inherit; }
+.mt-field input:focus { border-color: var(--mt-blue-500); }
+.mt-field input:focus:not(:focus-visible) { outline: none; } /* 键盘焦点保留 2px ring */
+.mt-modal .mt-btn { width: 100%; padding: 10px; }
+.mt-notice { margin-top: 14px; font-size: 12px; color: var(--mt-warn-ink); background: #fdf6ec; border: 1px solid #f0e2c8; border-radius: 6px; padding: 8px 12px; }
+.mt-close { position: absolute; top: 12px; right: 12px; border: none; background: none; color: var(--mt-muted); font-size: 18px; line-height: 1; padding: 4px; }
+
+@media (min-width: 2560px) {
+  .mt-hero { aspect-ratio: 64 / 15; }
+}
+@media (min-width: 1101px) and (max-width: 1279px) {
+  .mt-hero figure > :is(img, video) { object-position: 60% center; }
+}
+/* 窄屏将插画放到文案下方，保留三个人物的动作空间。 */
+@media (max-width: 1100px) {
+  .mt-hero { min-height: 0; flex-direction: column; align-items: stretch; }
+  .mt-hero .copy { padding: 40px 32px 20px; max-width: none; }
+  .mt-hero figure { position: relative; inset: auto; width: 100%; height: clamp(180px, 48vw, 320px); }
+  .mt-hero figure > :is(img, video) { object-position: 68% center; }
+  .mt-hero figure::after { content: ""; position: absolute; inset: 0 0 auto; height: 12%; pointer-events: none; background: linear-gradient(#f4f6ff, transparent); }
+}
+@media (max-width: 900px) {
+  .mt-nav { padding: 0 16px; gap: 12px; }
+  .mt-nav .links { display: none; }
+  .mt-hero .copy { padding: 32px 20px 16px; }
+  .mt-hero h1 { font-size: 30px; }
+  .mt-band { padding: 0 16px 28px; }
+  .mt-values { grid-template-columns: 1fr; }
+  .mt-values > div + div { border-left: none; border-top: 1px solid var(--mt-blue-100); }
+  .mt-papers { flex-direction: column; align-items: flex-start; }
+  /* 窄屏表格只留 题号/题目/难度，标签与样例数收进详情页 */
+  .mt-card th:nth-child(4), .mt-card td:nth-child(4),
+  .mt-card th:nth-child(5), .mt-card td:nth-child(5) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mati * { transition: none !important; animation: none !important; }
+}
