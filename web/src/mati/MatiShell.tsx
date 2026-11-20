@@ -1,11 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Home from "./Home";
+import CampusSpace from "./CampusSpace";
 import AuthModal, { type AuthTab } from "./AuthModal";
 import "./mati.css";
 
-/** 码梯外壳：公开层优先，登录/注册入口在顶栏右上。应用层后续步骤接入。 */
+/** 码梯外壳：公开层优先，登录/注册入口在顶栏右上。空间路由逐步接入。 */
 export default function MatiShell() {
   const [auth, setAuth] = useState<AuthTab | null>(null);
+  const [route, setRoute] = useState(() => window.location.hash);
+  const isCampus = route.startsWith("#/campus");
+
+  useEffect(() => {
+    const onHash = () => setRoute(window.location.hash);
+    addEventListener("hashchange", onHash);
+    return () => removeEventListener("hashchange", onHash);
+  }, []);
+
+  // 空间页回首页时顶端对齐；首页内锚点在挂载后补滚动
+  useEffect(() => {
+    if (isCampus) { window.scrollTo({ top: 0 }); return; }
+    const id = route.startsWith("#/") ? "" : route.slice(1);
+    if (id) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
+  }, [route, isCampus]);
   // inert 会立刻 blur 背景焦点，故在点击时记录 opener，关闭后归还
   const opener = useRef<HTMLElement | null>(null);
   const openAuth = useCallback((t: AuthTab) => {
@@ -49,7 +65,7 @@ export default function MatiShell() {
             <button className="mt-btn mt-btn-primary" onClick={() => openAuth("register")}>注册</button>
           </div>
         </nav>
-        <Home onAuth={openAuth} />
+        {isCampus ? <CampusSpace onAuth={openAuth} /> : <Home onAuth={openAuth} />}
       </div>
       {auth && <AuthModal tab={auth} onTab={setAuth} onClose={closeAuth} />}
     </div>

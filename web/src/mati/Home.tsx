@@ -52,12 +52,13 @@ export default function Home({ onAuth }: { onAuth: (t: AuthTab) => void }) {
             </>
           )}
           <div className="cta">
-            <a className="mt-btn mt-btn-primary" href="#preview">浏览题库</a>
-            <button className="mt-btn mt-btn-ghost" onClick={() => onAuth("login")}>登录开始练习</button>
+            {slide === 0
+              ? <a className="mt-btn mt-btn-primary" href="#/campus">进入高校空间</a>
+              : <a className="mt-btn mt-btn-primary" href="#preview">浏览题库</a>}
           </div>
         </div>
         <figure hidden={slide !== 0} className="mt-seal-slide">
-          <iframe src="/media/seal/index.html" title="广州理工学院校徽动效" />
+          <iframe src="/media/zhihuan/index.html" title="知环蓝银薄片交互动效" />
         </figure>
         {slide === 1 && <HeroArtwork />}
         <span className="sr-only" aria-live="polite">当前画面：{slide === 0 ? "知环教育智能体" : "机房课堂"}</span>

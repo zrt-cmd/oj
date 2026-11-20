@@ -81,6 +81,13 @@ body {
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .mt-linklike:hover { text-decoration: underline; }
 
+/* 空间占位页 */
+.mt-stub { padding-top: 48px; }
+.mt-stub .mt-card { padding: 32px 36px; }
+.mt-stub-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.mt-stub-head h1 { margin: 0; font-size: 28px; color: var(--mt-blue-900); }
+.mt-stub p { margin: 0 0 22px; color: var(--mt-muted); max-width: 40em; }
+
 /* 题库预览 */
 .mt-sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 0 0 12px; }
 .mt-sec-h h2 { margin: 0; font-size: 20px; color: var(--mt-blue-900); }
