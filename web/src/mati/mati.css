@@ -54,7 +54,11 @@ body {
 .mt-hero h1 .line-in { display: block; }
 .mt-hero.in h1 .line-in { animation: mt-rise 1s cubic-bezier(.22, 1, .36, 1) both; }
 .mt-hero.in h1 .line:nth-child(2) .line-in { animation-delay: .2s; }
-.mt-hero.in .sub { animation: mt-fade .9s cubic-bezier(.22, 1, .36, 1) .5s both; }
+.mt-hero.in .sub, .mt-hero.in .mt-pipes { animation: mt-fade .9s cubic-bezier(.22, 1, .36, 1) .5s both; }
+/* 知环智能体帧：华为云式单行大标题 + 竖线分隔卖点行 */
+.mt-hero h1.agent { font-size: 48px; }
+.mt-pipes { display: flex; flex-wrap: wrap; font-size: 15px; color: var(--mt-muted); margin: 0 0 26px; }
+.mt-pipes span + span::before { content: "|"; margin: 0 12px; color: var(--mt-blue-300); }
 .mt-hero.in .cta { animation: mt-fade .9s cubic-bezier(.22, 1, .36, 1) .8s both; }
 .mt-hero.in .note { animation: mt-fade .8s cubic-bezier(.22, 1, .36, 1) 1.1s both; }
 @keyframes mt-rise { from { transform: translateY(110%); } to { transform: translateY(0); } }
@@ -135,7 +139,7 @@ body {
   .mt-nav { padding: 0 16px; gap: 12px; }
   .mt-nav .links { display: none; }
   .mt-hero .copy { padding: 32px 20px 16px; }
-  .mt-hero h1 { font-size: 30px; }
+  .mt-hero h1, .mt-hero h1.agent { font-size: 30px; }
   .mt-band { padding: 0 16px 28px; }
   .mt-values { grid-template-columns: 1fr; }
   .mt-values > div + div { border-left: none; border-top: 1px solid var(--mt-blue-100); }

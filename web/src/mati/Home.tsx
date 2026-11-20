@@ -28,14 +28,29 @@ export default function Home({ onAuth }: { onAuth: (t: AuthTab) => void }) {
     <>
       <section className="mt-hero" aria-label="首页轮播" aria-roledescription="轮播">
         <div className="copy" ref={copy}>
-          <h1>
-            <span className="line"><span className="line-in">拾级而上，</span></span>
-            <span className="line"><span className="line-in">码到自成。</span></span>
-          </h1>
-          <p className="sub">
-            广州理工的程序设计教学平台：真实隔离判题、AI 助教引导、班级作业与成绩，
-            在一个平台里完成。先看看题库，再决定要不要开始。
-          </p>
+          {slide === 0 ? (
+            <>
+              <h1 className="agent">
+                <span className="line"><span className="line-in">知环教育智能体</span></span>
+              </h1>
+              <p className="mt-pipes">
+                <span>用 AI 解决教育问题</span>
+                <span>与高校协作</span>
+                <span>让高校更高效</span>
+              </p>
+            </>
+          ) : (
+            <>
+              <h1>
+                <span className="line"><span className="line-in">拾级而上，</span></span>
+                <span className="line"><span className="line-in">码到自成。</span></span>
+              </h1>
+              <p className="sub">
+                广州理工的程序设计教学平台：真实隔离判题、AI 助教引导、班级作业与成绩，
+                在一个平台里完成。先看看题库，再决定要不要开始。
+              </p>
+            </>
+          )}
           <div className="cta">
             <a className="mt-btn mt-btn-primary" href="#preview">浏览题库</a>
             <button className="mt-btn mt-btn-ghost" onClick={() => onAuth("login")}>登录开始练习</button>
@@ -46,9 +61,9 @@ export default function Home({ onAuth }: { onAuth: (t: AuthTab) => void }) {
           <iframe src="/media/seal/index.html" title="广州理工学院校徽动效" />
         </figure>
         {slide === 1 && <HeroArtwork />}
-        <span className="sr-only" aria-live="polite">当前画面：{slide === 0 ? "校徽" : "机房课堂"}</span>
+        <span className="sr-only" aria-live="polite">当前画面：{slide === 0 ? "知环教育智能体" : "机房课堂"}</span>
         <div className="mt-slide-select" role="group" aria-label="选择轮播画面">
-          {["校徽", "机房课堂"].map((label, index) => (
+          {["知环智能体", "机房课堂"].map((label, index) => (
             <button key={label} type="button" aria-label={label}
               aria-pressed={slide === index} onClick={() => setSlide(index)} />
           ))}
