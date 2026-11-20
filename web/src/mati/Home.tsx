@@ -42,19 +42,20 @@ export default function Home({ onAuth }: { onAuth: (t: AuthTab) => void }) {
           ) : (
             <>
               <h1>
-                <span className="line"><span className="line-in">拾级而上，</span></span>
-                <span className="line"><span className="line-in">码到自成。</span></span>
+                <span className="line"><span className="line-in">知行一面，</span></span>
+                <span className="line"><span className="line-in">学无止境。</span></span>
               </h1>
-              <p className="sub">
-                广州理工的程序设计教学平台：真实隔离判题、AI 助教引导、班级作业与成绩，
-                在一个平台里完成。先看看题库，再决定要不要开始。
+              <p className="mt-pipes">
+                <span>真实判题见结论</span>
+                <span>助教点拨见难点</span>
+                <span>不断环里见成长</span>
               </p>
             </>
           )}
           <div className="cta">
             {slide === 0
               ? <a className="mt-btn mt-btn-primary" href="#/campus">进入高校空间</a>
-              : <a className="mt-btn mt-btn-primary" href="#preview">浏览题库</a>}
+              : <a className="mt-btn mt-btn-primary" href="#/code">进入云码空间</a>}
           </div>
         </div>
         <figure hidden={slide !== 0} className="mt-seal-slide">
