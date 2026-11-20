@@ -41,9 +41,8 @@ export default function Home({ onAuth }: { onAuth: (t: AuthTab) => void }) {
             </>
           ) : (
             <>
-              <h1>
-                <span className="line"><span className="line-in">知行一面，</span></span>
-                <span className="line"><span className="line-in">学无止境。</span></span>
+              <h1 className="oneline">
+                <span className="line"><span className="line-in">知行一面，学无止境。</span></span>
               </h1>
               <p className="mt-pipes">
                 <span>真实判题见结论</span>

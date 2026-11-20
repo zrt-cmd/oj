@@ -57,7 +57,7 @@ body {
 .mt-hero.in h1 .line:nth-child(2) .line-in { animation-delay: .2s; }
 .mt-hero.in .sub, .mt-hero.in .mt-pipes { animation: mt-fade .9s cubic-bezier(.22, 1, .36, 1) .5s both; }
 /* 知环智能体帧：华为云式单行大标题 + 竖线分隔卖点行 */
-.mt-hero h1.agent { font-size: 48px; }
+.mt-hero h1.agent, .mt-hero h1.oneline { font-size: 48px; }
 .mt-pipes { display: flex; flex-wrap: wrap; font-size: 15px; color: var(--mt-muted); margin: 0 0 26px; }
 .mt-pipes span + span::before { content: "|"; margin: 0 12px; color: var(--mt-blue-300); }
 .mt-hero.in .cta { animation: mt-fade .9s cubic-bezier(.22, 1, .36, 1) .8s both; }
@@ -88,10 +88,14 @@ body {
 .mt-campus .mt-card { position: relative; isolation: isolate; overflow: hidden; min-height: clamp(330px, 32vw, 450px); display: flex; align-items: center; background: #edf3fc; }
 .mt-campus-seal { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .mt-campus-copy { position: relative; width: 43%; }
+.mt-cloud-entry figure { position: absolute; inset: 0; margin: 0; overflow: hidden; }
+.mt-cloud-entry figure > :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 68% center; }
+.mt-cloud-exercise h2 { margin-top: 0; }
 @media (max-width: 760px) {
   .mt-campus .mt-card { padding: 0; min-height: 0; flex-direction: column; align-items: stretch; }
   .mt-campus-copy { order: -1; width: auto; padding: 24px 20px 8px; }
   .mt-campus-seal { position: static; height: auto; aspect-ratio: 32/15; }
+  .mt-cloud-entry figure { position: relative; height: clamp(150px, 43vw, 260px); }
 }
 .mt-stub-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .mt-stub-head h1 { margin: 0; font-size: 28px; color: var(--mt-blue-900); }
@@ -153,7 +157,7 @@ body {
   .mt-nav { padding: 0 16px; gap: 12px; }
   .mt-nav .links { display: none; }
   .mt-hero .copy { padding: 32px 20px 16px; }
-  .mt-hero h1, .mt-hero h1.agent { font-size: 30px; }
+  .mt-hero h1, .mt-hero h1.agent, .mt-hero h1.oneline { font-size: 30px; }
   .mt-band { padding: 0 16px 28px; }
   .mt-values { grid-template-columns: 1fr; }
   .mt-values > div + div { border-left: none; border-top: 1px solid var(--mt-blue-100); }
