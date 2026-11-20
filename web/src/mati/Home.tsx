@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { DIFF_LABEL, PUBLIC_PROBLEMS } from "./mock";
+import { DemoBadge } from "./States";
 import type { AuthTab } from "./AuthModal";
 import HeroArtwork from "./HeroArtwork";
 
@@ -89,7 +90,7 @@ export default function Home({ onAuth }: { onAuth: (t: AuthTab) => void }) {
 
       <section className="mt-band" id="preview">
         <div className="mt-sec-h">
-          <h2>题库预览</h2>
+          <h2>题库预览<DemoBadge text="示例数据" /></h2>
           <span className="sub">无需登录 · 仅公开题面与样例</span>
         </div>
         <div className="mt-card">

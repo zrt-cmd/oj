@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; object-src 'none'; base-uri 'self'">
+  <title>知环 · 蓝银薄片</title>
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #edf3fc; }
+    main { position: absolute; width: max(100vw, 213.333vh); aspect-ratio: 32 / 15; right: 0; top: 50%; transform: translateY(-50%); }
+    canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; user-select: none; }
+    button { position: absolute; inset: 14% 4% 15% 39%; background: none; border: 0; pointer-events: none; }
+    button:focus-visible { outline: 2px solid #486d99; border-radius: 35%; }
+    @media (max-width: 720px) { main { width: max(155vw, 213.333vh); right: -4%; } }
+  </style>
+</head>
+<body>
+  <main>
+    <canvas width="1920" height="900" aria-hidden="true"></canvas>
+    <button disabled aria-label="当前形态：横八字，切换到翻书"></button>
+  </main>
+  <script src="ribbon.js"></script>
+</body>
+</html>

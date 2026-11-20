@@ -27,3 +27,6 @@ web/playwright-report/
 pilot_pack*.json
 web/.esbuild-tmp/
 web/e2e/.auth/
+
+# 协作 AI 工具本地配置，不入库
+.agents/

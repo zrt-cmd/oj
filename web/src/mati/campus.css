@@ -1,0 +1,95 @@
+/* 高校空间：教学组织双视图。蓝做结构不做底色；状态=语义色圆点+文字；表格密集 tabular-nums。
+   覆盖公开层规则时统一加 .mati / .mt-card 前缀提高优先级（mati.css 可能后加载）。 */
+
+.cs-space { padding-top: 40px; }
+.cs-head { margin-bottom: 26px; }
+.cs-head-title { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.cs-head-title h1 { margin: 0; font-size: 28px; color: var(--mt-blue-900); }
+.cs-head-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; font-size: 13px; color: var(--mt-muted); }
+.cs-sec { margin-bottom: 30px; }
+.mati .cs-btn-sm { padding: 6px 18px; font-size: 13px; }
+
+/* 班级卡 */
+.cs-class-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; padding: 18px; }
+.cs-class-card { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 16px 18px; text-align: left; background: var(--mt-surface); border: 1px solid var(--mt-blue-100); border-radius: var(--mt-radius); font: inherit; color: var(--mt-ink); transition: border-color .15s ease, box-shadow .15s ease; }
+button.cs-class-card:hover { border-color: var(--mt-blue-300); }
+button.cs-class-card[aria-pressed="true"] { border-color: var(--mt-blue-500); box-shadow: inset 0 0 0 1px var(--mt-blue-500); }
+.cs-class-name { font-size: 15px; font-weight: 700; color: var(--mt-blue-900); }
+.cs-class-meta { font-size: 12px; color: var(--mt-muted); }
+.cs-class-code { font-size: 12px; color: var(--mt-muted); }
+.cs-class-code code, .cs-full code, .cs-check code { font-family: var(--mt-mono); font-size: 12px; background: var(--mt-bg); border-radius: 4px; padding: 1px 6px; }
+
+/* 表单 */
+.cs-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding: 16px 18px; border-top: 1px solid var(--mt-blue-100); }
+.cs-form-top { border-top: none; border-bottom: 1px solid var(--mt-blue-100); }
+.cs-field { display: flex; flex-direction: column; gap: 5px; }
+.cs-field label { font-size: 12px; color: var(--mt-muted); }
+.cs-field-inline { flex-direction: row; align-items: center; gap: 10px; }
+.cs-input { box-sizing: border-box; min-width: 200px; padding: 8px 12px; border: 1px solid var(--mt-blue-100); border-radius: 6px; background: var(--mt-surface); color: var(--mt-ink); font: inherit; }
+.cs-input:focus { border-color: var(--mt-blue-500); }
+.cs-input:focus:not(:focus-visible) { outline: none; } /* 键盘焦点保留全局 2px ring */
+.cs-form-msgs { padding: 0 18px; }
+.cs-msg { margin: 10px 0; font-size: 12px; }
+.cs-msg--error { color: var(--mt-bad); }
+.cs-msg--ok { color: var(--mt-ok); }
+.cs-form-card { margin-top: 14px; padding: 18px; }
+.cs-form-title { margin: 0 0 14px; font-size: 15px; color: var(--mt-blue-900); }
+.cs-form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.cs-form-grid .cs-input { width: 100%; min-width: 0; }
+.cs-field-wide { grid-column: 1 / -1; }
+.cs-checks { margin: 14px 0; padding: 12px 16px; border: 1px solid var(--mt-blue-100); border-radius: var(--mt-radius); }
+.cs-checks legend { padding: 0 6px; font-size: 12px; color: var(--mt-muted); }
+.cs-check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 14px; }
+.cs-check { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.cs-check input { width: 15px; height: 15px; accent-color: var(--mt-blue-700); }
+.cs-form-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* 表格：密集、等宽数字；窄屏不藏列（压过公开层的 nth-child 藏列规则），横向滚动兜底 */
+.cs-scroll { overflow-x: auto; }
+.cs-full { font-variant-numeric: tabular-nums; }
+.mt-card table.cs-full th, .mt-card table.cs-full td { display: table-cell; }
+.cs-matrix th, .cs-matrix td { white-space: nowrap; }
+.mt-card .cs-matrix th, .mt-card .cs-matrix td { padding: 8px 12px; }
+.mt-card .cs-matrix tbody th { background: transparent; font-size: 13px; font-weight: 600; color: var(--mt-ink); }
+.cs-student { display: flex; flex-direction: column; line-height: 1.4; }
+.cs-student small { font-size: 11px; font-weight: 400; color: var(--mt-muted); }
+
+/* 成绩区工具条 */
+.cs-results-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 18px; border-bottom: 1px solid var(--mt-blue-100); }
+
+/* 状态：语义色圆点 + 文字 */
+.cs-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; }
+.cs-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.cs-dot--ok { background: var(--mt-ok); }
+.cs-dot--bad { background: var(--mt-bad); }
+.cs-dot--warn { background: var(--mt-warn); }
+.cs-dot--info { background: var(--mt-blue-500); }
+.cs-dot--muted { background: #9aa7b4; }
+.cs-muted { font-size: 12px; color: var(--mt-muted); }
+
+/* 学生作业完成度卡 */
+.cs-done-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; padding: 18px; }
+.cs-done-card { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border: 1px solid var(--mt-blue-100); border-radius: var(--mt-radius); }
+.cs-done-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.cs-done-head h3 { margin: 0; font-size: 14px; color: var(--mt-blue-900); }
+.cs-done-meta { margin: 0; font-size: 12px; color: var(--mt-muted); }
+.cs-progress { height: 6px; border-radius: 3px; background: var(--mt-bg); overflow: hidden; }
+.cs-progress-bar { display: block; height: 100%; border-radius: 3px; background: var(--mt-blue-500); transition: width .3s ease; }
+.cs-progress-bar--ok { background: var(--mt-ok); }
+.cs-progress-bar--warn { background: var(--mt-warn); }
+.cs-progress-bar--muted { background: #9aa7b4; }
+.cs-done-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cs-practice-link { font-size: 13px; font-weight: 600; white-space: nowrap; }
+
+/* 窄屏堆叠 */
+@media (max-width: 900px) {
+  .cs-space { padding-top: 28px; }
+  .cs-head-title h1 { font-size: 24px; }
+  .cs-class-grid, .cs-done-grid, .cs-form-grid, .cs-check-grid { grid-template-columns: 1fr; }
+  .cs-form { flex-direction: column; align-items: stretch; }
+  .cs-form .cs-input { width: 100%; min-width: 0; }
+  .cs-form .mt-btn { align-self: flex-start; }
+  .cs-results-bar { flex-direction: column; align-items: stretch; }
+  .cs-field-inline { flex-direction: column; align-items: stretch; }
+  .cs-field-inline .cs-input { width: 100%; min-width: 0; }
+}

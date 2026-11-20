@@ -97,7 +97,9 @@ export default function AuthModal({ tab, onTab, onClose, onLogin }: {
         {notice && <div className="mt-notice" role="status">{notice}</div>}
         {tab === "login" && !notice && (
           <div className="mt-notice" style={{ color: "var(--mt-muted)", background: "var(--mt-bg)", borderColor: "var(--mt-blue-100)" }}>
-            账号由任课教师或管理员发放；忘记密码请联系教师重置。
+            {onLogin
+              ? "纯前端演示账号：student01 / teacher1 / admin，密码 demo1234。正式环境账号由教师或管理员发放。"
+              : "账号由任课教师或管理员发放；忘记密码请联系教师重置。"}
           </div>
         )}
       </div>

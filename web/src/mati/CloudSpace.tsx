@@ -1,30 +1,66 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import CodeEditor from "../school/CodeEditor";
+import { usePolling } from "../school/usePoll";
+import { loadDraft, saveDraft, loadLastSubmission, saveLastSubmission } from "../school/draft";
+import { outcome, isRunning, isTerminal, type Tone } from "../school/status";
 import HeroArtwork from "./HeroArtwork";
+import { Skeleton, EmptyState, ErrorState, DemoBadge } from "./States";
+import {
+  listProblems, getProblem, createSubmission, getSubmission, cancelSubmission,
+  listSubmissions, createRun, getRun, getProgress, listAssignments,
+  type DemoUser, type Problem, type Submission, type Run, type Assignment, type Page,
+} from "./mockApi";
+import "./cloud.css";
 
-export type Attachment = { kind: "代码" | "报错"; text: string };
+export type Attachment = { kind: string; text: string };
 
-export default function CloudSpace({ authenticated, onLogin, onAttach }: {
-  authenticated: boolean;
+/** 异步资源的三态：loading / error / ready，错误一律显式中文。 */
+type Async<T> = { phase: "loading" } | { phase: "error"; message: string } | { phase: "ready"; data: T };
+
+const msg = (e: unknown) => (e instanceof Error && e.message ? e.message : "请求失败，请重试。");
+const newId = () => (typeof crypto !== "undefined" && crypto.randomUUID
+  ? crypto.randomUUID()
+  : `demo-${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`);
+
+const DIFF_TEXT: Record<Problem["difficulty"], string> = { easy: "简单", medium: "中等", hard: "困难" };
+const USER_STATUS: Record<NonNullable<Problem["user_status"]>, { tone: Tone; text: string }> = {
+  solved: { tone: "ok", text: "已通过" },
+  attempted: { tone: "warn", text: "尝试过" },
+  untried: { tone: "muted", text: "未尝试" },
+};
+// 运行没有 verdict 概念，这里只描述生命周期；提交结论一律走 school/status 的 outcome。
+const RUN_STATUS: Record<Run["status"], { text: string; tone: Tone }> = {
+  queued: { text: "排队中", tone: "info" },
+  running: { text: "运行中", tone: "info" },
+  succeeded: { text: "运行完成", tone: "muted" },
+  failed: { text: "服务失败", tone: "warn" },
+};
+
+const fmtMs = (v: number | null | undefined) => (v == null ? "不可用" : `${v}ms`);
+const fmtKb = (v: number | null | undefined) => (v == null ? "不可用" : `${(v / 1024).toFixed(1)}MB`);
+function fmtTime(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+}
+function summaryOf(report: Submission["report"]): { passed: number; total: number } | null {
+  if (!report) return null;
+  const entries = Object.values(report.summary ?? {});
+  if (!entries.length) return null;
+  return entries.reduce((acc, [p, t]) => ({ passed: acc.passed + p, total: acc.total + t }), { passed: 0, total: 0 });
+}
+
+export default function CloudSpace({ user, onLogin, onAttach }: {
+  user: DemoUser | null;
   onLogin: () => void;
   onAttach: (item: Attachment) => void;
 }) {
-  const editor = useRef<HTMLTextAreaElement>(null);
-  const [notice, setNotice] = useState("");
-  const error = "IndexError: list index out of range";
-  function attachSelection() {
-    const node = editor.current;
-    const text = node?.value.slice(node.selectionStart, node.selectionEnd);
-    if (!text?.trim()) { setNotice("先在编辑框里选中要讨论的代码。"); return; }
-    onAttach({ kind: "代码", text });
-    setNotice("");
-  }
-  if (!authenticated) return (
+  if (!user) return (
     <section className="mt-band mt-stub mt-campus">
       <div className="mt-card mt-cloud-entry">
         <HeroArtwork />
         <div className="mt-campus-copy">
-          <div className="mt-stub-head"><h1>云码空间</h1><span className="mt-tag">需登录</span></div>
-          <p>在这里编写 Python 代码，练习分析程序报错。请使用学校账号登录后进入。</p>
+          <div className="mt-stub-head"><h1>云码空间</h1><span className="mt-tag">需登录</span><DemoBadge /></div>
+          <p>学生个人练习主循环：选题、写 Python、运行样例、提交评测、回看历史。当前为纯前端演示，登录后即可体验完整流程；判题结果是演示脚本，非真实评测。</p>
           <div className="cta">
             <a className="mt-btn mt-btn-pill" href="#/">返回首页</a>
             <button className="mt-btn mt-btn-solid" onClick={onLogin}>登录</button>
@@ -33,17 +69,466 @@ export default function CloudSpace({ authenticated, onLogin, onAttach }: {
       </div>
     </section>
   );
-  return <section className="mt-band mt-stub"><div className="mt-card">
-    <div className="mt-stub-head"><h1>云码空间</h1><span className="mt-tag">示例练习</span></div>
-    <div className="mt-cloud-exercise">
-      <h2>第一位同学的成绩</h2><p>阅读这段 Python 代码，看看列表索引出了什么问题。</p>
-      <textarea className="zh-code" ref={editor} aria-label="示例代码" spellCheck={false}
-        defaultValue={'scores = [82, 91, 76]\nprint(scores[3])'} />
-      <p>原始示例报错　<code>{error}</code></p>
-      <div className="cta"><button className="mt-btn mt-btn-ghost" onClick={attachSelection}>附上选中代码</button>
-        <button className="mt-btn mt-btn-ghost" onClick={() => onAttach({ kind: "报错", text: error })}>附上示例报错</button>
-        <a className="mt-btn mt-btn-ghost" href="#/">返回首页</a></div>
-      <div role="status">{notice}</div>
-    </div>
-  </div></section>;
+  // key 按账号隔离：换账号重挂载，草稿/结果/筛选不带过去
+  return <Workspace key={user.id} user={user} onAttach={onAttach} />;
+}
+
+function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attachment) => void }) {
+  // ---- 题库列表 ----
+  const [qInput, setQInput] = useState("");
+  const [q, setQ] = useState("");
+  const [difficulty, setDifficulty] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [pageNum, setPageNum] = useState(1);
+  const [listKey, setListKey] = useState(0);
+  const [list, setList] = useState<Async<Page<Problem>>>({ phase: "loading" });
+  useEffect(() => {
+    let alive = true;
+    setList({ phase: "loading" });
+    listProblems(q, difficulty, statusFilter, pageNum)
+      .then(data => { if (alive) setList({ phase: "ready", data }); })
+      .catch(e => { if (alive) setList({ phase: "error", message: msg(e) }); });
+    return () => { alive = false; };
+  }, [q, difficulty, statusFilter, pageNum, listKey]);
+  const filtersActive = q !== "" || difficulty !== "" || statusFilter !== "";
+  function clearFilters() { setQInput(""); setQ(""); setDifficulty(""); setStatusFilter(""); setPageNum(1); }
+
+  // ---- 选题与题面 ----
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [problem, setProblem] = useState<Async<Problem>>({ phase: "loading" });
+  const [problemKey, setProblemKey] = useState(0);
+  useEffect(() => {
+    if (selectedId == null) return;
+    let alive = true;
+    setProblem({ phase: "loading" });
+    getProblem(selectedId)
+      .then(data => { if (alive) setProblem({ phase: "ready", data }); })
+      .catch(e => { if (alive) setProblem({ phase: "error", message: msg(e) }); });
+    return () => { alive = false; };
+  }, [selectedId, problemKey]);
+  function selectProblem(id: number) {
+    if (id === selectedId) return;
+    setSelectedId(id);
+    setProblem({ phase: "loading" });
+  }
+
+  // ---- 编辑器与草稿（按账号 + 题目隔离） ----
+  const [code, setCode] = useState("");
+  const [draftSaved, setDraftSaved] = useState(false);
+  const [stdin, setStdin] = useState("");
+  const loadedFor = useRef<number | null>(null);
+  useEffect(() => {
+    if (problem.phase !== "ready") return;
+    const p = problem.data;
+    if (loadedFor.current === p.id) return;
+    loadedFor.current = p.id;
+    setCode(loadDraft(user.id, p.id) ?? p.starter);
+    setDraftSaved(false);
+    setStdin(""); setSub(null); setRun(null);
+    setSubError(""); setRunError(""); setNotice(""); setAssignmentId(null);
+    const lastId = loadLastSubmission(user.id, p.id);
+    if (lastId) {
+      getSubmission(lastId)
+        .then(s => { if (loadedFor.current === p.id && s.problem === p.id) setSub(s); })
+        .catch(() => { /* 演示数据刷新后失效，忽略 */ });
+    }
+  }, [problem, user.id]);
+  useEffect(() => {
+    if (problem.phase !== "ready" || loadedFor.current !== problem.data.id) return;
+    const pid = problem.data.id;
+    const timer = window.setTimeout(() => { saveDraft(user.id, pid, code); setDraftSaved(true); }, 400);
+    return () => window.clearTimeout(timer);
+  }, [code, problem, user.id]);
+
+  // ---- 作业下拉（listAssignments 已按身份过滤，只保留含本题的作业） ----
+  const [assignments, setAssignments] = useState<Async<Assignment[]>>({ phase: "loading" });
+  const [assignKey, setAssignKey] = useState(0);
+  const [assignmentId, setAssignmentId] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    setAssignments({ phase: "loading" });
+    listAssignments()
+      .then(p => { if (alive) setAssignments({ phase: "ready", data: p.results }); })
+      .catch(e => { if (alive) setAssignments({ phase: "error", message: msg(e) }); });
+    return () => { alive = false; };
+  }, [assignKey]);
+  const readyProblem = problem.phase === "ready" ? problem.data : null;
+  const assignOptions = assignments.phase === "ready" && readyProblem
+    ? assignments.data.filter(a => a.problems.includes(readyProblem.id))
+    : [];
+  const assignTitle = (id: number) =>
+    (assignments.phase === "ready" ? assignments.data.find(a => a.id === id)?.title : undefined) ?? `作业 ${id}`;
+
+  // ---- 提交 ----
+  const [sub, setSub] = useState<Submission | null>(null);
+  const [subError, setSubError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const submitIdem = useRef<{ key: string; id: string } | null>(null);
+  const [historyKey, setHistoryKey] = useState(0);
+  const [progressKey, setProgressKey] = useState(0);
+  async function submit() {
+    if (!readyProblem || submitting) return;
+    if (!code.trim()) { setSubError("代码为空，先写点内容再提交。"); return; }
+    // UUID 幂等：同一份代码重试沿用同一编号，避免重复提交
+    const key = `${readyProblem.id}|${assignmentId ?? ""}|${code}`;
+    if (!submitIdem.current || submitIdem.current.key !== key) submitIdem.current = { key, id: newId() };
+    setSubmitting(true); setSubError("");
+    try {
+      const s = await createSubmission({ problem: readyProblem.id, assignment: assignmentId, code, id: submitIdem.current.id });
+      setSub(s);
+      saveLastSubmission(user.id, readyProblem.id, s.id);
+      setHistoryKey(k => k + 1); setProgressKey(k => k + 1);
+    } catch (e) { setSubError(msg(e)); }
+    finally { setSubmitting(false); }
+  }
+  async function cancel() {
+    if (!sub) return;
+    try {
+      const next = await cancelSubmission(sub.id);
+      setSub(next);
+      setHistoryKey(k => k + 1);
+    } catch (e) { setSubError(msg(e)); }
+  }
+  const subActive = !!sub && isRunning(sub.status);
+  usePolling(subActive, async () => {
+    if (!sub) return;
+    try {
+      const next = await getSubmission(sub.id);
+      setSub(next);
+      if (isTerminal(next.status)) { setHistoryKey(k => k + 1); setProgressKey(k => k + 1); setListKey(k => k + 1); }
+    } catch (e) { setSubError(msg(e)); }
+  });
+
+  // ---- 运行 ----
+  const [run, setRun] = useState<Run | null>(null);
+  const [runError, setRunError] = useState("");
+  const [running, setRunning] = useState(false);
+  async function startRun(sample?: number) {
+    if (!readyProblem || running) return;
+    if (!code.trim()) { setRunError("代码为空，先写点内容再运行。"); return; }
+    setRunning(true); setRunError("");
+    try {
+      const r = await createRun(sample
+        ? { problem: readyProblem.id, code, sample }
+        : { problem: readyProblem.id, code, stdin });
+      setRun(r);
+    } catch (e) { setRunError(msg(e)); }
+    finally { setRunning(false); }
+  }
+  const runActive = !!run && isRunning(run.status);
+  usePolling(runActive, async () => {
+    if (!run) return;
+    try { setRun(await getRun(run.id)); }
+    catch (e) { setRunError(msg(e)); }
+  });
+  const runBusy = running || runActive;
+  const submitBusy = submitting || subActive;
+
+  // ---- 本题提交历史 ----
+  const [history, setHistory] = useState<Async<Page<Submission>>>({ phase: "loading" });
+  useEffect(() => {
+    if (selectedId == null) return;
+    let alive = true;
+    setHistory({ phase: "loading" });
+    listSubmissions({ problem: selectedId })
+      .then(data => { if (alive) setHistory({ phase: "ready", data }); })
+      .catch(e => { if (alive) setHistory({ phase: "error", message: msg(e) }); });
+    return () => { alive = false; };
+  }, [selectedId, historyKey, user.id]);
+
+  // ---- 顶部进度 ----
+  const [progress, setProgress] = useState<Async<{ total: number; solved: number; attempted: number; unsolved: number }>>({ phase: "loading" });
+  useEffect(() => {
+    let alive = true;
+    setProgress({ phase: "loading" });
+    getProgress()
+      .then(data => { if (alive) setProgress({ phase: "ready", data }); })
+      .catch(e => { if (alive) setProgress({ phase: "error", message: msg(e) }); });
+    return () => { alive = false; };
+  }, [progressKey, user.id]);
+
+  // ---- 附上选中代码 / 附上运行报错 → 知环助手 ----
+  const editorBox = useRef<HTMLDivElement>(null);
+  const [notice, setNotice] = useState("");
+  function attachSelection() {
+    const sel = window.getSelection();
+    const text = sel?.toString() ?? "";
+    const inside = !!sel && sel.rangeCount > 0 && !!editorBox.current?.contains(sel.getRangeAt(0).commonAncestorContainer);
+    if (!text.trim() || !inside) { setNotice("先在编辑器里选中要讨论的代码，再点「附上选中代码」。"); return; }
+    onAttach({ kind: "代码", text });
+    setNotice("");
+  }
+  function attachError() {
+    if (!run) { setNotice("先运行一次代码，才能附上运行报错。"); return; }
+    if (isRunning(run.status)) { setNotice("这次运行还没结束，等结果出来再附上。"); return; }
+    const text = run.error
+      ? run.error
+      : run.result?.stderr.trim()
+        ? run.result.stderr
+        : run.result
+          ? `沙箱状态 ${run.result.sandbox_status}，退出码 ${run.result.exit_status ?? "不可用"}。程序输出：\n${run.result.stdout || "（无输出）"}`
+          : "运行结束但没有返回结果。";
+    onAttach({ kind: "报错", text });
+    setNotice("");
+  }
+
+  const subOutcome = sub ? outcome(sub) : null;
+  const subSummary = sub ? summaryOf(sub.report) : null;
+  const runOutcome = run ? RUN_STATUS[run.status] : null;
+  const runSamplePos = run?.sample && readyProblem ? readyProblem.samples.find(s => s.id === run.sample)?.position : undefined;
+
+  return (
+    <section className="mt-band cl-band" aria-label="云码空间">
+      <div className="cl-title">
+        <h1>云码空间</h1>
+        <DemoBadge text="演示脚本 · 非真实评测" />
+      </div>
+      <p className="cl-sub">{user.first_name}，选题 → 写代码 → 运行 → 提交。草稿自动保存在本机，换账号互不影响。</p>
+
+      {progress.phase === "loading" ? <Skeleton rows={1} />
+        : progress.phase === "error" ? (
+          <p className="cl-inline-error" role="alert">进度加载失败：{progress.message}{" "}
+            <button className="mt-linklike" onClick={() => setProgressKey(k => k + 1)}>重试</button></p>
+        ) : (
+          <div className="cl-progress">
+            <div className="cl-stats">
+              <span>题库<b className="num">{progress.data.total}</b></span>
+              <span>已通过<b className="num cl-ok">{progress.data.solved}</b></span>
+              <span>尝试过<b className="num">{progress.data.attempted}</b></span>
+              <span>未尝试<b className="num">{progress.data.unsolved}</b></span>
+            </div>
+            <div className="cl-bar" role="progressbar" aria-label="已通过题目占比"
+              aria-valuemin={0} aria-valuemax={progress.data.total} aria-valuenow={progress.data.solved}>
+              <div className="cl-bar-in" style={{ width: `${progress.data.total ? (progress.data.solved / progress.data.total) * 100 : 0}%` }} />
+            </div>
+          </div>
+        )}
+
+      <div className="cl-layout">
+        <aside className="mt-card cl-list" aria-label="题库列表">
+          <form className="cl-filters" onSubmit={e => { e.preventDefault(); setPageNum(1); setQ(qInput.trim()); }}>
+            <label className="sr-only" htmlFor="cl-q">搜索题目</label>
+            <input id="cl-q" value={qInput} onChange={e => setQInput(e.target.value)} placeholder="搜索题目…" />
+            <button className="mt-btn mt-btn-ghost" type="submit">搜索</button>
+            <label className="sr-only" htmlFor="cl-diff">按难度筛选</label>
+            <select id="cl-diff" value={difficulty} onChange={e => { setDifficulty(e.target.value); setPageNum(1); }}>
+              <option value="">全部难度</option>
+              <option value="easy">简单</option>
+              <option value="medium">中等</option>
+              <option value="hard">困难</option>
+            </select>
+            <label className="sr-only" htmlFor="cl-status">按我的状态筛选</label>
+            <select id="cl-status" value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPageNum(1); }}>
+              <option value="">全部状态</option>
+              <option value="solved">已通过</option>
+              <option value="attempted">尝试过</option>
+              <option value="untried">未尝试</option>
+            </select>
+          </form>
+          {list.phase === "loading" ? <Skeleton rows={6} />
+            : list.phase === "error" ? <ErrorState message={list.message} onRetry={() => setListKey(k => k + 1)} />
+              : list.data.results.length === 0 ? (
+                <EmptyState title="没有匹配的题目" hint="换个关键词，或清空筛选条件再看看。"
+                  action={filtersActive ? <button className="mt-btn mt-btn-pill" onClick={clearFilters}>清空筛选</button> : undefined} />
+              ) : (
+                <>
+                  <ul className="cl-items">
+                    {list.data.results.map(p => {
+                      const st = USER_STATUS[p.user_status ?? "untried"];
+                      return (
+                        <li key={p.id}>
+                          <button className="cl-item" aria-current={selectedId === p.id ? "true" : undefined}
+                            onClick={() => selectProblem(p.id)}>
+                            <span className="cl-item-code num">{p.display_code}</span>
+                            <span className="cl-item-title">{p.title}</span>
+                            <span className="mt-diff">{DIFF_TEXT[p.difficulty]}</span>
+                            <span className="cl-dot" data-tone={st.tone} aria-hidden="true" />
+                            <span className="sr-only">{st.text}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <div className="cl-pager">
+                    <button className="mt-btn mt-btn-ghost" disabled={list.data.previous == null}
+                      onClick={() => { const n = list.data.previous; if (n != null) setPageNum(n); }}>上一页</button>
+                    <span className="num">第 {pageNum} 页 · 共 {list.data.count} 题</span>
+                    <button className="mt-btn mt-btn-ghost" disabled={list.data.next == null}
+                      onClick={() => { const n = list.data.next; if (n != null) setPageNum(n); }}>下一页</button>
+                  </div>
+                </>
+              )}
+        </aside>
+
+        <div className="cl-work">
+          {selectedId == null ? (
+            <div className="mt-card">
+              <EmptyState title="先选一道题" hint="从左侧题库挑一道题，题面、编辑器和运行结果会出现在这里。" />
+            </div>
+          ) : problem.phase === "loading" ? (
+            <div className="mt-card"><Skeleton rows={8} /></div>
+          ) : problem.phase === "error" ? (
+            <div className="mt-card"><ErrorState message={problem.message} onRetry={() => setProblemKey(k => k + 1)} /></div>
+          ) : (
+            <>
+              <article className="mt-card cl-problem" aria-label="题面">
+                <div className="cl-problem-head">
+                  <h2><span className="num">{problem.data.display_code}</span> {problem.data.title}</h2>
+                  <span className="mt-diff">{DIFF_TEXT[problem.data.difficulty]}</span>
+                  {problem.data.tags.map(t => <span className="mt-chip" key={t}>{t}</span>)}
+                </div>
+                <p className="cl-statement">{problem.data.statement}</p>
+                <dl className="cl-desc">
+                  <div><dt>输入</dt><dd>{problem.data.input_description}</dd></div>
+                  <div><dt>输出</dt><dd>{problem.data.output_description}</dd></div>
+                  <div><dt>约束</dt><dd>{problem.data.constraints}</dd></div>
+                </dl>
+                <h3>公开样例</h3>
+                {problem.data.samples.map(s => (
+                  <div className="cl-sample" key={s.id}>
+                    <div className="cl-sample-h">
+                      <span>样例 {s.position}</span>
+                      <button className="mt-btn mt-btn-ghost" disabled={runBusy} onClick={() => startRun(s.id)}>用这段输入运行</button>
+                    </div>
+                    <div className="cl-sample-io">
+                      <div><span className="cl-io-label">输入</span><pre>{s.stdin}</pre></div>
+                      <div><span className="cl-io-label">期望输出</span><pre>{s.expected_stdout}</pre></div>
+                    </div>
+                  </div>
+                ))}
+              </article>
+
+              <section className="mt-card cl-editor" aria-label="代码编辑与运行">
+                <div className="cl-sec-head">
+                  <h3>Python 代码</h3>
+                  <span className="cl-draft" role="status">{draftSaved ? "草稿已自动保存" : "草稿自动保存中"}</span>
+                </div>
+                <div ref={editorBox}>
+                  <CodeEditor value={code} onChange={setCode} label={`Python 代码：${problem.data.title}`} height="min(44dvh, 360px)" />
+                </div>
+                <div className="cl-runrow">
+                  <label htmlFor="cl-stdin">自定义输入（stdin）</label>
+                  <textarea id="cl-stdin" className="cl-stdin" rows={3} value={stdin} spellCheck={false}
+                    onChange={e => setStdin(e.target.value)}
+                    placeholder="点「运行」时传给程序的内容；点样例上的按钮则改用样例输入。" />
+                  <div className="cl-actions">
+                    <button className="mt-btn mt-btn-pill" disabled={runBusy} onClick={() => startRun()}>运行</button>
+                    <label className="cl-assign-label" htmlFor="cl-assignment">提交到作业</label>
+                    <select id="cl-assignment" className="cl-assign-select" value={assignmentId ?? ""}
+                      onChange={e => setAssignmentId(e.target.value ? Number(e.target.value) : null)}>
+                      <option value="">不关联作业（自由练习）</option>
+                      {assignOptions.map(a => <option key={a.id} value={a.id}>{a.title}（{a.classroom_name}）</option>)}
+                    </select>
+                    <button className="mt-btn mt-btn-solid" disabled={submitBusy} onClick={submit}>提交评测</button>
+                  </div>
+                </div>
+                {assignments.phase === "error" && (
+                  <p className="cl-inline-error" role="alert">作业列表加载失败：{assignments.message}{" "}
+                    <button className="mt-linklike" onClick={() => setAssignKey(k => k + 1)}>重试</button>（可先自由练习）</p>
+                )}
+                <div className="cta cl-attach">
+                  <button className="mt-btn mt-btn-ghost" onClick={attachSelection}>附上选中代码</button>
+                  <button className="mt-btn mt-btn-ghost" onClick={attachError}>附上运行报错</button>
+                </div>
+                {notice && <p className="cl-notice" role="status">{notice}</p>}
+              </section>
+
+              {run && runOutcome && (
+                <section className="mt-card cl-result" aria-label="运行结果" aria-live="polite">
+                  <div className="cl-sec-head">
+                    <h3>运行结果{runSamplePos ? ` · 样例 ${runSamplePos}` : run.is_sample ? "" : " · 自定义输入"}</h3>
+                    <DemoBadge text="演示脚本 · 非真实评测" />
+                  </div>
+                  <p className="cl-verdict">
+                    <span className="cl-dot" data-tone={runOutcome.tone} aria-hidden="true" />
+                    <b>{runOutcome.text}</b>
+                    {run.result?.matched === true && <span className="cl-ok-text">与样例输出一致</span>}
+                    {run.result?.matched === false && <span className="cl-bad-text">与样例输出不一致</span>}
+                  </p>
+                  {runError && <p className="cl-inline-error" role="alert">{runError}</p>}
+                  {run.error && <p className="cl-inline-error" role="alert">服务失败：{run.error}</p>}
+                  {run.result && (
+                    <>
+                      <div className="cl-sample-io">
+                        <div><span className="cl-io-label">输出 stdout</span><pre>{run.result.stdout || "（无输出）"}</pre></div>
+                        <div><span className="cl-io-label">错误 stderr</span><pre className={run.result.stderr ? "cl-stderr" : undefined}>{run.result.stderr || "（无）"}</pre></div>
+                      </div>
+                      <p className="cl-meta num">退出码 {run.result.exit_status ?? "不可用"} · 耗时 {fmtMs(run.result.time_ms)} · 内存 {fmtKb(run.result.memory_kb)}</p>
+                    </>
+                  )}
+                </section>
+              )}
+
+              {sub && subOutcome && (
+                <section className="mt-card cl-result" aria-label="提交结果" aria-live="polite">
+                  <div className="cl-sec-head">
+                    <h3>提交结果</h3>
+                    <DemoBadge text="演示脚本 · 非真实评测" />
+                  </div>
+                  <p className="cl-verdict">
+                    <span className="cl-dot" data-tone={subOutcome.tone} aria-hidden="true" />
+                    <b>{subOutcome.text}</b>
+                    {subOutcome.code && <span className="cl-verdict-code num">{subOutcome.code}</span>}
+                    {subSummary && <span className="cl-meta-inline num">通过 {subSummary.passed}/{subSummary.total} 组</span>}
+                    {sub.status === "queued" && <button className="mt-btn mt-btn-ghost cl-cancel" onClick={cancel}>取消排队</button>}
+                  </p>
+                  <p className="cl-meta">提交于 {fmtTime(sub.created_at)} · {sub.assignment ? `关联作业：${assignTitle(sub.assignment)}` : "自由练习"}</p>
+                  {subError && <p className="cl-inline-error" role="alert">{subError}</p>}
+                  {sub.error && <p className="cl-inline-error" role="alert">服务失败：{sub.error}</p>}
+                  {sub.report && (
+                    <ul className="cl-cases" aria-label="逐组结果">
+                      {sub.report.tests.map(t => (
+                        <li key={t.id} className="cl-case" data-tone={t.passed ? "ok" : "bad"}>
+                          {t.id} {t.passed ? "通过" : "未通过"}
+                          <span className="cl-case-meta num">{fmtMs(t.time_ms)} · {fmtKb(t.memory_kb)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              )}
+
+              <section className="mt-card cl-history" aria-label="本题提交历史">
+                <div className="cl-sec-head cl-history-head">
+                  <h3>本题提交历史</h3>
+                  <button className="mt-linklike" onClick={() => setHistoryKey(k => k + 1)}>刷新</button>
+                </div>
+                {history.phase === "loading" ? <Skeleton rows={3} />
+                  : history.phase === "error" ? <ErrorState message={history.message} onRetry={() => setHistoryKey(k => k + 1)} />
+                    : history.data.results.length === 0 ? (
+                      <EmptyState title="还没有提交记录" hint="写好代码后点「提交评测」，记录会出现在这里。" />
+                    ) : (
+                      <div className="cl-table-scroll">
+                        <table>
+                          <thead>
+                            <tr><th>时间</th><th>结论</th><th>通过组数</th><th>作业</th><th><span className="sr-only">操作</span></th></tr>
+                          </thead>
+                          <tbody>
+                            {history.data.results.map(s => {
+                              const o = outcome(s);
+                              const sum = summaryOf(s.report);
+                              return (
+                                <tr key={s.id}>
+                                  <td className="num">{fmtTime(s.created_at)}</td>
+                                  <td><span className="cl-dot" data-tone={o.tone} aria-hidden="true" />{o.text}{o.code && `（${o.code}）`}</td>
+                                  <td className="num">{sum ? `${sum.passed}/${sum.total}` : "不可用"}</td>
+                                  <td>{s.assignment ? assignTitle(s.assignment) : "自由练习"}</td>
+                                  <td>
+                                    <button className="mt-linklike" onClick={() => { setSub(s); setSubError(""); }}>查看</button>
+                                    <button className="mt-linklike" onClick={() => setCode(s.code)}>载入代码</button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+              </section>
+            </>
+          )}
+        </div>
+      </div>
+    </section>
+  );
 }

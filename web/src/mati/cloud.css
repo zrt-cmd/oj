@@ -1,0 +1,146 @@
+/* 云码空间：学生练习主循环。蓝做结构不做底色；状态用语义色圆点 + 文字；表格密集 tabular-nums。 */
+
+.cl-band { padding-top: 32px; }
+.cl-title { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.cl-title h1 { margin: 0; font-size: 26px; color: var(--mt-blue-900); }
+.cl-sub { margin: 6px 0 18px; color: var(--mt-muted); font-size: 13px; }
+
+/* 顶部进度：四数字 + 细进度条 */
+.cl-progress {
+  display: grid; gap: 10px; margin-bottom: 18px; padding: 14px 18px;
+  background: var(--mt-surface); border: 1px solid var(--mt-blue-100); border-radius: var(--mt-radius);
+}
+.cl-stats { display: flex; flex-wrap: wrap; gap: 8px 32px; font-size: 13px; color: var(--mt-muted); }
+.cl-stats b { margin-left: 8px; font-size: 18px; font-weight: 700; color: var(--mt-ink); }
+.cl-stats .cl-ok { color: var(--mt-ok); }
+.cl-bar { height: 6px; border-radius: 3px; background: var(--mt-blue-100); overflow: hidden; }
+.cl-bar-in { height: 100%; border-radius: 3px; background: var(--mt-blue-700); transition: width .3s ease; }
+
+/* 左题库 / 右工作台 */
+.cl-layout { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 18px; align-items: start; }
+.cl-list { position: sticky; top: 76px; }
+.cl-filters {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px;
+  padding: 14px; border-bottom: 1px solid var(--mt-blue-100);
+}
+.cl-filters input, .cl-filters select, .cl-assign-select {
+  min-width: 0; padding: 7px 10px; font: inherit; color: var(--mt-ink);
+  background: var(--mt-surface); border: 1px solid var(--mt-blue-100); border-radius: 6px;
+}
+.cl-filters input:focus, .cl-filters select:focus, .cl-assign-select:focus, .cl-stdin:focus { border-color: var(--mt-blue-500); }
+.cl-filters .mt-btn { padding: 7px 16px; }
+.cl-items { list-style: none; margin: 0; padding: 0; overflow-y: auto; max-height: min(56dvh, 520px); }
+.cl-item {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px;
+  width: 100%; padding: 10px 14px 10px 11px; text-align: left;
+  background: none; border: none; border-bottom: 1px solid #eef2f6; border-left: 3px solid transparent;
+}
+.cl-items li:last-child .cl-item { border-bottom: none; }
+.cl-item:hover { background: #f7fafc; }
+.cl-item[aria-current="true"] { background: #eef3f8; border-left-color: var(--mt-blue-700); }
+.cl-item-code { font-size: 12px; font-weight: 600; color: var(--mt-blue-700); }
+.cl-item-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.cl-pager {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 14px; border-top: 1px solid var(--mt-blue-100); font-size: 12px; color: var(--mt-muted);
+}
+.cl-pager .mt-btn { padding: 5px 14px; font-size: 12px; }
+
+/* 语义色圆点：颜色必须搭配文字（sr-only 或可见标签），不单靠颜色传达状态 */
+.cl-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #9aa7b4; }
+.cl-dot[data-tone="ok"] { background: var(--mt-ok); }
+.cl-dot[data-tone="bad"] { background: var(--mt-bad); }
+.cl-dot[data-tone="warn"] { background: var(--mt-warn); }
+.cl-dot[data-tone="info"] { background: var(--mt-blue-500); }
+.cl-dot[data-tone="muted"] { background: #9aa7b4; }
+
+/* 工作台 */
+.cl-work { display: grid; gap: 16px; min-width: 0; }
+.cl-problem, .cl-editor, .cl-result { padding: 18px 20px; }
+.cl-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.cl-sec-head h3, .cl-problem h3 { margin: 0; font-size: 14px; color: var(--mt-blue-900); }
+.cl-problem-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.cl-problem-head h2 { margin: 0; font-size: 18px; color: var(--mt-blue-900); }
+.cl-statement { margin: 0 0 12px; }
+.cl-desc { display: grid; gap: 6px; margin: 0 0 14px; }
+.cl-desc div { display: grid; grid-template-columns: 3.5em minmax(0, 1fr); gap: 8px; font-size: 13px; }
+.cl-desc dt { color: var(--mt-muted); font-weight: 600; }
+.cl-desc dd { margin: 0; }
+.cl-sample { margin-top: 10px; border: 1px solid var(--mt-blue-100); border-radius: 6px; overflow: hidden; }
+.cl-sample-h {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 12px; background: #fafbfc; font-size: 12px; font-weight: 600; color: var(--mt-muted);
+}
+.cl-sample-h .mt-btn { padding: 4px 14px; font-size: 12px; }
+.cl-sample-io { display: grid; grid-template-columns: 1fr 1fr; }
+.cl-sample-io > div { min-width: 0; padding: 8px 12px; }
+.cl-sample-io > div + div { border-left: 1px solid var(--mt-blue-100); }
+.cl-io-label { display: block; margin-bottom: 4px; font-size: 11px; color: var(--mt-muted); }
+.cl-sample-io pre {
+  margin: 0; padding: 6px 8px; border-radius: 4px; background: #f7fafc;
+  font-family: var(--mt-mono); font-size: 12px; white-space: pre-wrap; word-break: break-all;
+}
+
+/* 编辑器 + 运行/提交动作 */
+.cl-draft { font-size: 12px; color: var(--mt-muted); }
+.cl-editor .school-editor { border: 1px solid var(--mt-blue-100); border-radius: 6px; overflow: hidden; }
+.cl-runrow { display: grid; gap: 8px; margin-top: 12px; }
+.cl-runrow label { font-size: 12px; font-weight: 600; color: var(--mt-muted); }
+.cl-stdin {
+  box-sizing: border-box; width: 100%; padding: 8px 10px; resize: vertical;
+  font-family: var(--mt-mono); font-size: 12px; color: var(--mt-ink);
+  background: var(--mt-surface); border: 1px solid var(--mt-blue-100); border-radius: 6px;
+}
+.cl-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.cl-actions .mt-btn { padding: 8px 24px; }
+.cl-assign-label { margin-left: 6px; }
+.cl-assign-select { max-width: 280px; }
+.cl-attach { margin-top: 12px; }
+.cl-attach .mt-btn { padding: 6px 16px; font-size: 12px; }
+.cl-notice {
+  margin: 10px 0 0; padding: 8px 12px; border-radius: 6px; font-size: 12px;
+  color: var(--mt-warn-ink); background: #fdf6ec; border: 1px solid #f0e2c8;
+}
+.cl-inline-error { margin: 8px 0 0; font-size: 12px; color: var(--mt-bad); }
+
+/* 结果面板 */
+.cl-verdict { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; font-size: 14px; }
+.cl-verdict b { font-size: 15px; }
+.cl-verdict-code { font-size: 12px; color: var(--mt-muted); }
+.cl-ok-text { font-size: 12px; font-weight: 600; color: var(--mt-ok); }
+.cl-bad-text { font-size: 12px; font-weight: 600; color: var(--mt-bad); }
+.cl-meta { margin: 6px 0 0; font-size: 12px; color: var(--mt-muted); }
+.cl-meta-inline { font-size: 12px; color: var(--mt-muted); }
+.cl-cancel { padding: 4px 14px; font-size: 12px; }
+.cl-result .cl-sample-io { margin-top: 8px; border: 1px solid var(--mt-blue-100); border-radius: 6px; }
+.cl-stderr { color: var(--mt-bad); }
+.cl-cases { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 10px 0 0; padding: 0; }
+.cl-case {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px;
+  font-size: 12px; border-radius: 999px; border: 1px solid;
+}
+.cl-case[data-tone="ok"] { color: var(--mt-ok); background: #f0faf4; border-color: #bfe3cf; }
+.cl-case[data-tone="bad"] { color: var(--mt-bad); background: #fdf3f2; border-color: #f0c4c0; }
+.cl-case-meta { font-size: 11px; color: var(--mt-muted); }
+
+/* 提交历史：密集表格 */
+.cl-history { padding: 0; }
+.cl-history-head { padding: 14px 18px 10px; margin: 0; }
+.cl-history table { font-size: 13px; }
+.cl-history th, .cl-history td { padding: 9px 18px; white-space: nowrap; }
+.cl-history td:nth-child(2) { white-space: normal; }
+.cl-history .cl-dot { margin-right: 6px; vertical-align: 1px; }
+.cl-history .mt-linklike { margin-right: 10px; font-size: 12px; }
+.cl-table-scroll { overflow-x: auto; }
+
+/* <900px 堆叠；历史表恢复被全局窄屏规则收起的列，改横向滚动 */
+@media (max-width: 900px) {
+  .cl-layout { grid-template-columns: 1fr; }
+  .cl-list { position: static; }
+  .cl-items { max-height: 300px; }
+  .cl-sample-io { grid-template-columns: 1fr; }
+  .cl-sample-io > div + div { border-left: none; border-top: 1px solid var(--mt-blue-100); }
+  .cl-assign-select { max-width: 100%; }
+  .mati .cl-history th:nth-child(4), .mati .cl-history td:nth-child(4),
+  .mati .cl-history th:nth-child(5), .mati .cl-history td:nth-child(5) { display: table-cell; }
+}

@@ -11,7 +11,7 @@ const matiMode = import.meta.env.VITE_API_MODE === "mati";
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     {matiMode
-      ? <Suspense fallback={<p style={{ padding: 24 }}>正在加载码梯…</p>}><MatiShell /></Suspense>
+      ? <Suspense fallback={<p style={{ padding: 24 }}>正在加载知环…</p>}><MatiShell /></Suspense>
       : schoolMode
         ? <SchoolShell />
         : <Suspense fallback={<p style={{ padding: 24 }}>正在加载学习界面…</p>}><App /></Suspense>}
