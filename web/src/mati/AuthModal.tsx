@@ -5,12 +5,14 @@ export type AuthTab = "login" | "register";
 const FOCUSABLE = 'button, input, [href], select, textarea, [tabindex]:not([tabindex="-1"])';
 
 /** 登录/注册模态。mock 阶段不伪造成功：提交只给显式不可用状态。 */
-export default function AuthModal({ tab, onTab, onClose }: {
+export default function AuthModal({ tab, onTab, onClose, onLogin }: {
   tab: AuthTab;
   onTab: (t: AuthTab) => void;
   onClose: () => void;
+  onLogin?: (username: string, password: string) => Promise<void>;
 }) {
   const [notice, setNotice] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const first = useRef<HTMLInputElement>(null);
 
@@ -43,8 +45,22 @@ export default function AuthModal({ tab, onTab, onClose }: {
     };
   }, [onClose]);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (tab === "login" && onLogin) {
+      if (submitting) return;
+      const data = new FormData(e.currentTarget);
+      setSubmitting(true);
+      setNotice("");
+      try {
+        await onLogin(String(data.get("username")).trim(), String(data.get("password")));
+      } catch (err) {
+        setNotice(err instanceof Error ? err.message : "登录失败，请稍后再试。");
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
     setNotice(tab === "login"
       ? "演示环境未连接后端，登录暂不可用；正式环境开放后在此登录。"
       : "注册开放范围待学校确认；当前为演示界面，不创建账号。");
@@ -64,11 +80,11 @@ export default function AuthModal({ tab, onTab, onClose }: {
         <form id="mt-auth-panel" role="tabpanel" aria-labelledby={tab === "login" ? "mt-tab-login" : "mt-tab-register"} onSubmit={submit}>
           <div className="mt-field">
             <label htmlFor="mt-u">用户名</label>
-            <input id="mt-u" ref={first} autoComplete="username" />
+            <input id="mt-u" name="username" ref={first} autoComplete="username" required={tab === "login" && !!onLogin} />
           </div>
           <div className="mt-field">
             <label htmlFor="mt-p">密码</label>
-            <input id="mt-p" type="password" autoComplete={tab === "login" ? "current-password" : "new-password"} />
+            <input id="mt-p" name="password" type="password" required={tab === "login" && !!onLogin} autoComplete={tab === "login" ? "current-password" : "new-password"} />
           </div>
           {tab === "register" && (
             <div className="mt-field">
@@ -76,7 +92,7 @@ export default function AuthModal({ tab, onTab, onClose }: {
               <input id="mt-sid" inputMode="numeric" />
             </div>
           )}
-          <button className="mt-btn mt-btn-primary" type="submit">{tab === "login" ? "登录" : "注册"}</button>
+          <button className="mt-btn mt-btn-primary" type="submit" disabled={submitting}>{submitting ? "登录中…" : tab === "login" ? "登录" : "注册"}</button>
         </form>
         {notice && <div className="mt-notice" role="status">{notice}</div>}
         {tab === "login" && !notice && (

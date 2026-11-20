@@ -53,8 +53,8 @@ export default function Home({ onAuth }: { onAuth: (t: AuthTab) => void }) {
           )}
           <div className="cta">
             {slide === 0
-              ? <a className="mt-btn mt-btn-primary" href="#/campus">进入高校空间</a>
-              : <a className="mt-btn mt-btn-primary" href="#/code">进入云码空间</a>}
+              ? <a className="mt-btn mt-btn-pill" href="#/campus">进入高校空间</a>
+              : <a className="mt-btn mt-btn-pill" href="#/code">进入云码空间</a>}
           </div>
         </div>
         <figure hidden={slide !== 0} className="mt-seal-slide">

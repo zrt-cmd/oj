@@ -34,6 +34,11 @@ body {
 .mt-btn-ghost { background: var(--mt-surface); border-color: var(--mt-blue-100); color: var(--mt-blue-700); }
 .mt-btn-ghost:hover { border-color: var(--mt-blue-300); }
 .mt-btn[disabled] { opacity: .55; cursor: not-allowed; }
+/* 英雄区入口：华为式描边胶囊，替代实心圆角矩形（去 AI 模板感） */
+.mt-btn-pill { border-radius: 999px; background: transparent; border: 1px solid var(--mt-ink); color: var(--mt-ink); padding: 10px 30px; }
+.mt-btn-pill:hover { background: var(--mt-ink); color: #fff; }
+.mati .mt-btn-pill { color: var(--mt-ink); } /* 压过 .mati a 链接色 */
+.mati .mt-btn-pill:hover { color: #fff; }
 
 /* 横幅原片为 2560 × 600，左侧预留标题和按钮空间。 */
 .mt-hero { position: relative; display: flex; align-items: center; min-height: clamp(480px, 31.25vw, 600px); overflow: hidden; background: #f4f6ff; }
@@ -68,6 +73,7 @@ body {
 .mt-hero .sub { font-size: 15px; color: var(--mt-muted); max-width: 26em; margin: 0 0 26px; }
 .mt-hero .cta { display: flex; gap: 12px; flex-wrap: wrap; }
 .mt-hero .cta .mt-btn { padding: 10px 24px; font-size: 15px; }
+.mt-hero .cta .mt-btn-pill { padding: 11px 32px; }
 
 /* 价值带：单卡三栏细线分隔，不做三张漂浮同款卡 */
 .mt-band { max-width: 1280px; margin: 0 auto; padding: 0 32px 40px; scroll-margin-top: 76px; }

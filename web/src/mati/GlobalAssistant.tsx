@@ -10,15 +10,15 @@ type Point = { x: number; y: number };
 type Entry = { page: Page; question: string; attachment: Attachment | null; answer: string; link?: [string, string] };
 const prompts: Record<Page, string[]> = {
   首页: ["想从哪里开始？", "我想在线写代码", "我想了解高校空间"],
-  高校空间: ["想了解高校空间的什么？", "这里有哪些功能？", "去哪里看代码示例？"],
-  云码空间: ["这道练习卡在哪里？", "给我一点调试思路", "怎么附上选中的代码？"],
+  高校空间: ["想了解高校空间的什么？", "这里有哪些功能？", "去哪里练习编程？"],
+  云码空间: ["想了解云码空间的什么？", "怎么进入云码空间？", "去哪里浏览题库？"],
 };
 function guide(question: string, page: Page, item: Attachment | null): Pick<Entry, "answer" | "link"> {
   if (item?.kind === "报错") return { answer: "IndexError 表示索引超出了列表范围。示例里有三个成绩，先从 0 开始写出它们对应的三个索引，再和方括号里的数字比较。" };
   if (item?.kind === "代码") return { answer: "选中的代码已附在这条消息里。当前提供本地导览，AI 代码分析尚未接入。" };
-  if (/选中|附上/.test(question)) return { answer: "在编辑框选中几行代码，然后点「附上选中代码」。发送前可以移除附件。", link: page === "云码空间" ? undefined : ["打开云码空间", "#/code"] };
+  if (/选中|附上/.test(question)) return { answer: "登录云码空间后，在练习编辑框选中几行代码，然后点「附上选中代码」。", link: page === "云码空间" ? undefined : ["打开云码空间", "#/code"] };
   if (/调试|索引|报错/.test(question)) return { answer: "先检查列表有多少个元素，再检查要读取的是第几个。云码空间的示例可以用来对照。", link: page === "云码空间" ? undefined : ["查看代码示例", "#/code"] };
-  if (/代码|编程|云码|练习/.test(question)) return { answer: "云码空间提供一段可编辑的 Python 列表示例，可以选中代码带回这次对话。", link: ["打开云码空间", "#/code"] };
+  if (/代码|编程|云码|练习/.test(question)) return { answer: "在云码空间入口点「登录」，用学校账号进入后即可打开 Python 示例练习。", link: page === "云码空间" ? undefined : ["打开云码空间", "#/code"] };
   if (/高校|班级|课程|作业|成绩|功能/.test(question)) return { answer: "高校空间正在建设中，规划包括班级成员、作业和成绩。空间页面可以查看当前开放状态。", link: ["查看高校空间", "#/campus"] };
   if (/题库|题目/.test(question)) return { answer: "首页题库预览可以浏览公开题面和样例。", link: ["浏览题库", "#preview"] };
   return { answer: "当前是本地导览，AI 服务尚未接入。你可以问我怎么进入高校空间、查看题库，或在云码空间附上代码。" };
