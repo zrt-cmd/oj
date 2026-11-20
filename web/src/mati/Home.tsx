@@ -127,7 +127,7 @@ export default function Home({ onAuth }: { onAuth: (t: AuthTab) => void }) {
       </section>
 
       <footer className="mt-footer">
-        <span>© 2026 广州理工学院 · 码梯编程教学平台</span>
+        <span>© 2026 广州理工学院 · 知环编程教学平台</span>
         <span>基于 MIT 许可的 PaperLeet 离线快照构建 · 来源见 docs/UPSTREAM.md</span>
       </footer>
     </>

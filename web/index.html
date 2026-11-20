@@ -12,12 +12,12 @@
     <script>
       // Apply a validated preference before the page paints or the app loads.
       (() => {
-        // 码梯是浅色-only 门户：首帧前强制 light，避免深色 OS 用户看到暗闪。
+        // 知环是浅色-only 门户：首帧前强制 light，避免深色 OS 用户看到暗闪。
         if ("%VITE_API_MODE%" === "mati") {
           document.documentElement.dataset.theme = "light";
           document.documentElement.style.colorScheme = "light";
           document.querySelector('meta[name="theme-color"]').content = "#ffffff";
-          document.title = "码梯 · 广州理工编程教学平台";
+          document.title = "知环 · 广州理工编程教学平台";
           return;
         }
         let theme;

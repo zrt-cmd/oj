@@ -54,7 +54,7 @@ export default function AuthModal({ tab, onTab, onClose }: {
     <div className="mt-mask" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="mt-modal" ref={box} role="dialog" aria-modal="true" aria-label={tab === "login" ? "登录" : "注册"} style={{ position: "relative" }}>
         <button className="mt-close" aria-label="关闭" onClick={onClose}>×</button>
-        <h2 id="mt-auth-title">{tab === "login" ? "登录码梯" : "注册码梯"}</h2>
+        <h2 id="mt-auth-title">{tab === "login" ? "登录知环" : "注册知环"}</h2>
         <div className="mt-tabs" role="tablist" aria-label="登录或注册">
           <button role="tab" id="mt-tab-login" aria-selected={tab === "login"} aria-controls="mt-auth-panel"
             className={tab === "login" ? "on" : ""} onClick={() => { onTab("login"); setNotice(""); }}>登录</button>
