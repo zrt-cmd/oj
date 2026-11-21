@@ -4,7 +4,7 @@ import { usePolling } from "../school/usePoll";
 import { loadDraft, saveDraft, loadLastSubmission, saveLastSubmission } from "../school/draft";
 import { outcome, isRunning, isTerminal, type Tone } from "../school/status";
 import HeroArtwork from "./HeroArtwork";
-import { Skeleton, EmptyState, ErrorState, DemoBadge } from "./States";
+import { Skeleton, EmptyState, ErrorState } from "./States";
 import {
   listProblems, getProblem, createSubmission, getSubmission, cancelSubmission,
   listSubmissions, createRun, getRun, getProgress, listAssignments,
@@ -59,7 +59,7 @@ export default function CloudSpace({ user, onLogin, onAttach }: {
       <div className="mt-card mt-cloud-entry">
         <HeroArtwork />
         <div className="mt-campus-copy">
-          <div className="mt-stub-head"><h1>云码空间</h1><span className="mt-tag">需登录</span><DemoBadge /></div>
+          <div className="mt-stub-head"><h1>云码空间</h1><span className="mt-tag">需登录</span></div>
           <p>学生个人练习主循环：选题、写 Python、运行样例、提交评测、回看历史。当前为纯前端演示，登录后即可体验完整流程；判题结果是演示脚本，非真实评测。</p>
           <div className="cta">
             <a className="mt-btn mt-btn-pill" href="#/">返回首页</a>
@@ -281,7 +281,6 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
     <section className="mt-band cl-band" aria-label="云码空间">
       <div className="cl-title">
         <h1>云码空间</h1>
-        <DemoBadge text="演示脚本 · 非真实评测" />
       </div>
       <p className="cl-sub">{user.first_name}，选题 → 写代码 → 运行 → 提交。草稿自动保存在本机，换账号互不影响。</p>
 
@@ -437,8 +436,7 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
                 <section className="mt-card cl-result" aria-label="运行结果" aria-live="polite">
                   <div className="cl-sec-head">
                     <h3>运行结果{runSamplePos ? ` · 样例 ${runSamplePos}` : run.is_sample ? "" : " · 自定义输入"}</h3>
-                    <DemoBadge text="演示脚本 · 非真实评测" />
-                  </div>
+                              </div>
                   <p className="cl-verdict">
                     <span className="cl-dot" data-tone={runOutcome.tone} aria-hidden="true" />
                     <b>{runOutcome.text}</b>
@@ -463,8 +461,7 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
                 <section className="mt-card cl-result" aria-label="提交结果" aria-live="polite">
                   <div className="cl-sec-head">
                     <h3>提交结果</h3>
-                    <DemoBadge text="演示脚本 · 非真实评测" />
-                  </div>
+                              </div>
                   <p className="cl-verdict">
                     <span className="cl-dot" data-tone={subOutcome.tone} aria-hidden="true" />
                     <b>{subOutcome.text}</b>

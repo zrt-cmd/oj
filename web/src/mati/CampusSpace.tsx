@@ -4,7 +4,7 @@ import {
   listAssignments, createAssignment, getResults, myAssignmentCompletion, resultsCsv,
   type Assignment, type Classroom, type DemoUser, type Member, type ResultRow,
 } from "./mockApi";
-import { DemoBadge, EmptyState, ErrorState, Forbidden, Skeleton } from "./States";
+import { EmptyState, ErrorState, Forbidden, Skeleton } from "./States";
 import { cell, type Tone } from "../school/status";
 import { usePolling } from "../school/usePoll";
 import type { AuthTab } from "./AuthModal";
@@ -93,7 +93,7 @@ export default function CampusSpace({ user, onLogin, onAuth }: {
       <div className="mt-card">
         <iframe className="mt-campus-seal" src="/media/seal/index.html" title="广州理工学院校徽交互动效" />
         <div className="mt-campus-copy">
-          <div className="mt-stub-head"><h1>高校空间</h1><DemoBadge /></div>
+          <div className="mt-stub-head"><h1>高校空间</h1></div>
           <p>
             班级与成员管理、作业布置、成绩矩阵与 CSV 导出按角色开放：
             教师组织教学，学生入班跟进作业。登录后进入演示。
@@ -115,7 +115,6 @@ export default function CampusSpace({ user, onLogin, onAuth }: {
         <div className="cs-hero-copy">
           <div className="cs-head-title">
             <h1>高校空间</h1>
-            <DemoBadge text="纯前端演示 · 演示脚本，非真实评测" />
           </div>
           <p className="cs-hero-slogan">教与学，同环而行。</p>
           <p className="cs-head-sub">
@@ -173,7 +172,7 @@ function TeacherView({ me }: { me: DemoUser }) {
     </section>
 
     <section className="cs-sec" aria-label="成绩矩阵">
-      <div className="mt-sec-h"><h2>成绩</h2><DemoBadge text="演示脚本，非真实评测" /></div>
+      <div className="mt-sec-h"><h2>成绩</h2></div>
       <div className="mt-card">
         <Gate load={assignments} rows={3}>
           {data => data.results.length === 0
