@@ -82,7 +82,6 @@
   .cl-hero > figure { inset: 0 0 0 auto; width: 1280px; }
   .cl-hero > figure > :is(img, video) { mask-image: linear-gradient(to right, transparent 0, #000 12%); -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12%); }
 }
-.cl-filters input:focus, .cl-filters select:focus, .cl-assign-select:focus, .cl-stdin:focus { border-color: var(--mt-blue-500); }
 .cl-filters .mt-btn { padding: 7px 16px; }
 .cl-items { list-style: none; margin: 0; padding: 0; overflow-y: auto; max-height: min(56dvh, 520px); }
 .cl-item {

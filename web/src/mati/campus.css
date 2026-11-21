@@ -80,8 +80,6 @@
 .cs-field label { font-size: 12px; color: var(--mt-muted); }
 .cs-field-inline { flex-direction: row; align-items: center; gap: 10px; }
 .cs-input { box-sizing: border-box; min-width: 200px; padding: 8px 12px; border: 1px solid var(--mt-blue-100); border-radius: 6px; background: var(--mt-surface); color: var(--mt-ink); font: inherit; }
-.cs-input:focus { border-color: var(--mt-blue-500); }
-.cs-input:focus:not(:focus-visible) { outline: none; } /* 键盘焦点保留全局 2px ring */
 .cs-form-msgs { padding: 0 18px; }
 .cs-form-msgs:empty { display: none; }
 .cs-msg { margin: 10px 0; font-size: 12px; }

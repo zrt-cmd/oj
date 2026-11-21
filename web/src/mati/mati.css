@@ -9,7 +9,10 @@ body {
 }
 .mati a { color: var(--mt-blue-500); text-decoration: none; }
 .mati button { font: inherit; cursor: pointer; }
-.mati :focus-visible { outline: 2px solid var(--mt-blue-500); outline-offset: 2px; }
+/* 键盘焦点环只给按钮/链接；输入框聚焦不加任何包裹线（纯白原样） */
+.mati :focus-visible:not(input):not(textarea):not(select) { outline: 2px solid var(--mt-blue-500); outline-offset: 2px; }
+/* 压过原版 style.css 的 :where(input...):focus-visible 零特异性兜底环 */
+.mati input:focus-visible, .mati textarea:focus-visible, .mati select:focus-visible { outline: none; }
 .mati .num { font-family: var(--mt-mono); font-variant-numeric: tabular-nums; }
 
 /* 顶栏：白底，登录/注册在右上（华为云式入口位置） */
@@ -180,8 +183,6 @@ body {
 .mt-field { margin-bottom: 14px; }
 .mt-field label { display: block; font-size: 12px; color: var(--mt-muted); margin-bottom: 5px; }
 .mt-field input { width: 100%; box-sizing: border-box; border: 1px solid var(--mt-blue-100); border-radius: 6px; padding: 9px 12px; font: inherit; }
-.mt-field input:focus { border-color: var(--mt-blue-500); }
-.mt-field input:focus:not(:focus-visible) { outline: none; } /* 键盘焦点保留 2px ring */
 .mt-modal .mt-btn { width: 100%; padding: 10px; }
 .mt-notice { margin-top: 14px; font-size: 12px; color: var(--mt-warn-ink); background: #fdf6ec; border: 1px solid #f0e2c8; border-radius: 6px; padding: 8px 12px; }
 .mt-close { position: absolute; top: 12px; right: 12px; border: none; background: none; color: var(--mt-muted); font-size: 18px; line-height: 1; padding: 4px; }
