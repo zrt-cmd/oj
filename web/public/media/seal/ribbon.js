@@ -8,6 +8,18 @@
     let polygons = [], amount = 0, speed = 0, target = 0, phase = 1.25, request = 0, previous = 0, active = false;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     let inView = false;
+    // 自动形态循环：校徽⇄折环定时互换；用户点击打断并重置周期；离屏/后台/reduced-motion 暂停
+    let autoTimer = 0;
+    function scheduleAuto(delay) {
+        clearTimeout(autoTimer);
+        autoTimer = setTimeout(() => {
+            if (!active || motion.matches || document.hidden || !inView) { scheduleAuto(2500); return; }
+            target = 1 - target;
+            button.setAttribute('aria-pressed', String(Boolean(target)));
+            wake();
+            scheduleAuto(target ? 8000 : 6000);
+        }, delay);
+    }
     const ease = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
     function ramp(x, l, r) { return ease((x - l) / (r - l)); }
     function radial(x, y, rx, ry, stops) { a.save(); a.translate(x, y); a.scale(rx, ry); let gr = a.createRadialGradient(0, 0, 0, 0, 0, 1); for (let [s, col] of stops)
@@ -178,7 +190,8 @@
         render(amount, phase);
     }
     else
-        wake(); }
+        wake();
+        scheduleAuto(target ? 8000 : 6000); }
     scene.addEventListener('click', e => { if (e.target === button)
         return; if (!active) {
         if (video.paused && !video.ended)
@@ -198,6 +211,7 @@
         video.style.visibility = 'hidden';
         scene.style.cursor = 'pointer';
         if (!open && !toggled) hint.style.visibility = 'visible';
+        scheduleAuto(target ? 8000 : 6000);
     }
     function wake() {
         if (!inView || document.hidden)
