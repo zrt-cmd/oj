@@ -315,3 +315,8 @@
   .cs-class-item { flex: 0 0 100%; }
   .cs-class-list .cs-page-track { gap: 0; }
 }
+
+/* 侧栏/主区分割线与统计四等分首条分割线对齐（25% / 75%） */
+@media (min-width: 901px) {
+  .cs-student-grid, .cs-teacher-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
+}
