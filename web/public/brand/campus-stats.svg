@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- The roof and open doorway echo the building in the college seal. -->
+  <symbol id="classrooms" viewBox="0 0 48 48">
+    <path fill="#e2edfc" d="M3 23h11v16H3zm31 0h11v16H34z"/>
+    <path fill="#a9c4ea" d="M3 21h12v4H3zm30 0h12v4H33z"/>
+    <path fill="#c2d8f5" d="m11 18 13-8 13 8v21H11z"/>
+    <path fill="#184784" d="M8 19 24 7l16 12-2.5 3L24 12l-13.5 10z"/>
+    <circle cx="24" cy="19" r="2.2" fill="#4179c5"/>
+    <path fill="#5684bd" d="M5.5 28h4v4h-4zm33 0h4v4h-4zM15 25h4v5h-4zm14 0h4v5h-4z"/>
+    <path fill="#204c88" d="M21 39V28a3 3 0 0 1 6 0v11zM2 38h44v3H2z"/>
+  </symbol>
+  <symbol id="roster" viewBox="0 0 48 48">
+    <path fill="#abc7eb" d="m13 12 24-4a3 3 0 0 1 3.4 2.5l3.3 21a3 3 0 0 1-2.5 3.4L17 39z"/>
+    <rect x="4" y="14" width="35" height="25" rx="3.5" fill="#e5effc" stroke="#25548c" stroke-width="2.2"/>
+    <path fill="#24518c" d="M16 15v-4a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v4h-3v-3h-4v3z"/>
+    <circle cx="15" cy="23" r="3.4" fill="#3566a5"/>
+    <path fill="#3566a5" d="M8.8 33c.4-3.6 2.5-5.5 6.2-5.5s5.8 1.9 6.2 5.5z"/>
+    <path fill="none" stroke="#608ac1" stroke-width="2.2" stroke-linecap="round" d="M25 23h8m-8 6h5"/>
+  </symbol>
+  <symbol id="published" viewBox="0 0 48 48">
+    <path fill="#b7cfef" d="m5 11 21-3 4 30-21 3a2 2 0 0 1-2.3-1.7z"/>
+    <path fill="#e8f1ff" stroke="#25548c" stroke-width="2.2" stroke-linejoin="round" d="M12 7h16l6 6v24H12z"/>
+    <path fill="#9fbee8" d="M27 8v7h6z"/>
+    <path fill="none" stroke="#5a83b9" stroke-width="2.1" stroke-linecap="round" d="M16 18h9m-9 5h6"/>
+    <path fill="#306dc6" stroke="white" stroke-width="1.6" stroke-linejoin="round" d="m21 30 24-10-7 22-6-8-6 3 1-6z"/>
+    <path fill="#173f81" d="m27 31 15-9-10 12-6 3z"/>
+  </symbol>
+  <symbol id="review" viewBox="0 0 48 48">
+    <path fill="#e1edfc" stroke="#25548c" stroke-width="2.2" stroke-linejoin="round" d="M8 7h17l6 6v26H8z"/>
+    <path fill="#a9c5ea" d="M24 8v7h6z"/>
+    <path fill="none" stroke="#5c87bf" stroke-width="2.2" stroke-linecap="round" d="M13 18h10m-10 6h5m-5 6h4"/>
+    <path fill="none" stroke="white" stroke-width="7" stroke-linecap="round" d="m33 32 9 9"/>
+    <path fill="none" stroke="#244f8e" stroke-width="4.5" stroke-linecap="round" d="m33 32 9 9"/>
+    <circle cx="29.5" cy="28" r="9" fill="#f8fbff" stroke="#fff" stroke-width="4.5"/>
+    <circle cx="29.5" cy="28" r="8.7" fill="#d7e9ff" stroke="#27599a" stroke-width="2.8"/>
+    <path fill="none" stroke="#78a4d6" stroke-width="2" stroke-linecap="round" d="M25 27a4.6 4.6 0 0 1 4.5-3.6"/>
+  </symbol>
+  <symbol id="my-class" viewBox="0 0 48 48">
+    <path d="m9 17 15-11 15 11" fill="none" stroke="#648ab8" stroke-width="2.3"/>
+    <circle cx="24" cy="6" r="2.5" fill="#204c88"/>
+    <rect x="4" y="16" width="40" height="24" rx="3" fill="#e2edfc" stroke="#25548c" stroke-width="2.2"/>
+    <circle cx="16" cy="24" r="3.2" fill="#285a9b"/>
+    <circle cx="10.6" cy="25.3" r="2.1" fill="#81a5cf"/>
+    <circle cx="21.4" cy="25.3" r="2.1" fill="#81a5cf"/>
+    <path d="M7 33q.3-5.6 4.4-5.6 2 0 3.1 1.6h2.8q1.4-1.6 3.2-1.6 4.2 0 4.5 5.6z" fill="#81a5cf"/>
+    <path d="M10.6 34q.3-6.2 5.4-6.2t5.4 6.2z" fill="#285a9b"/>
+    <path d="M28 25h10m-10 6h7" fill="none" stroke="#507cae" stroke-width="2.4" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="in-progress" viewBox="0 0 48 48">
+    <rect x="6" y="10" width="27" height="31" rx="3" fill="#aac6ea"/>
+    <rect x="9" y="7" width="25" height="31" rx="2" fill="#edf4fd" stroke="#25548c" stroke-width="2.2"/>
+    <path d="M14 5v5m8-5v5m6-5v5" fill="none" stroke="#25548c" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M14 17h12m-12 6h8" fill="none" stroke="#7194c0" stroke-width="2.1" stroke-linecap="round"/>
+    <path d="m20 33 2.7-7.8L38.6 9.3a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L27.7 30.2z" fill="#3777c5" stroke="white" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="m20.8 32.1 2.3-6.1 3.8 3.8z" fill="#204b88"/>
+  </symbol>
+  <symbol id="accepted" viewBox="0 0 48 48">
+    <rect x="3.5" y="8" width="36" height="28" rx="3" fill="#e3eefc" stroke="#25548c" stroke-width="2.2"/>
+    <path d="M6.5 8h30a3 3 0 0 1 3 3v4h-36v-4a3 3 0 0 1 3-3z" fill="#25548c"/>
+    <path d="M8 11.5h2m3 0h2" stroke="#ccddf3" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="m14 19-5 5 5 5m7-10 5 5-5 5" fill="none" stroke="#4674b0" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="35.5" cy="33.5" r="9" fill="#285fa9" stroke="white" stroke-width="2"/>
+    <path d="m31.4 33.7 2.7 2.6 5.4-5.6" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="completed" viewBox="0 0 48 48">
+    <path d="M5 34V13a2 2 0 0 1 2-2h11l3 3h17a2 2 0 0 1 2 2v18z" fill="#86aad7" stroke="#25548c" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="m12 23 1-15 21 1-1 16" fill="#edeffc" stroke="#5e84b3" stroke-width="1.8"/>
+    <path d="m16 13 13 .6m-13 4 10 .5" fill="none" stroke="#8fadce" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M5 38V21h38l-4 17a2.5 2.5 0 0 1-2.4 2H8a3 3 0 0 1-3-2z" fill="#c6dcf6" stroke="#25548c" stroke-width="2.2" stroke-linejoin="round"/>
+    <rect x="16" y="26" width="16" height="8" rx="1.4" fill="#f8fbff" stroke="#648bb9" stroke-width="1.6"/>
+    <path d="M20 30h8" stroke="#37669d" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+</svg>

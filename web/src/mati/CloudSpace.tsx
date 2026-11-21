@@ -56,15 +56,20 @@ export default function CloudSpace({ user, onLogin, onAttach }: {
   onAttach: (item: Attachment) => void;
 }) {
   if (!user) return (
-    <section className="mt-band mt-stub mt-campus">
+    <section className="mt-band mt-stub mt-campus mt-cloud-guest">
       <div className="mt-card mt-cloud-entry">
         <HeroArtwork />
         <div className="mt-campus-copy">
           <div className="mt-stub-head"><h1>云码空间</h1><span className="mt-tag">需登录</span></div>
-          <p>学生个人练习主循环：选题、写 Python、运行样例、提交评测、回看历史。当前为纯前端演示，登录后即可体验完整流程；判题结果是演示脚本，非真实评测。</p>
+          <p className="mt-cloud-overview">学生个人练习主循环：选题、写 Python、运行样例、提交评测、回看历史。当前为纯前端演示，登录后即可体验完整流程；判题结果是演示脚本，非真实评测。</p>
+          <div className="mt-cloud-intro">
+            <p>选一道题，用 Python 写下解法，运行样例，再查看提交结果。</p>
+            <p className="mt-cloud-demo-note">当前为演示模式，评测结果由脚本模拟。</p>
+          </div>
           <div className="cta">
-            <a className="mt-btn mt-btn-pill" href="#/">返回首页</a>
-            <button className="mt-btn mt-btn-solid" onClick={onLogin}>登录</button>
+            <a className="mt-btn mt-btn-pill mt-campus-back-desktop" href="#/">返回首页</a>
+            <button className="mt-btn mt-btn-solid" onClick={onLogin}>登录<span className="mt-campus-login-suffix">云码空间</span></button>
+            <a className="mt-campus-back-mobile" href="#/">返回首页</a>
           </div>
         </div>
       </div>

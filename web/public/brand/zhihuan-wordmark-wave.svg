@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="527" height="96" viewBox="0 0 527 96" role="img" aria-labelledby="title">
+  <title id="title">ZHIHUAN · 蓝色液态字标</title>
+  <defs>
+    <clipPath id="letters">
+      <path d="M8 8h66v12L30 74h43v14H6V76l44-54H8Z"/>
+      <path d="M88 8h16v32h36V8h16v80h-16V54h-36v34H88Z"/>
+      <path d="M174 8h16v80h-16Z"/>
+      <path transform="translate(120)" d="M88 8h16v32h36V8h16v80h-16V54h-36v34H88Z"/>
+      <path d="M292 8h16v47c0 13 6 20 18 20s18-7 18-20V8h16v48c0 21-12 33-34 33s-34-12-34-33Z"/>
+      <path clip-rule="evenodd" d="M397 8h17l33 80h-18l-7-18h-34l-7 18h-17Zm8 19-12 30h24Z"/>
+      <path d="M456 8h15l33 51V8h16v80h-15l-33-51v51h-16Z"/>
+    </clipPath>
+    <linearGradient id="upper" x1="0" y1="0" x2="0.25" y2="1">
+      <stop stop-color="#051c49"/><stop offset="1" stop-color="#123573"/>
+    </linearGradient>
+    <linearGradient id="water" gradientUnits="userSpaceOnUse" x1="0" y1="36" x2="0" y2="95">
+      <stop stop-color="#3b98ff"/><stop offset=".36" stop-color="#1769ee"/><stop offset="1" stop-color="#0735b0"/>
+    </linearGradient>
+    <linearGradient id="glint" gradientUnits="userSpaceOnUse" x1="-110" y1="0" x2="590" y2="0">
+      <stop stop-color="#389cff"/><stop offset=".35" stop-color="#a3ddff"/><stop offset=".58" stop-color="#51b7ff"/><stop offset=".85" stop-color="#95d5ff"/><stop offset="1" stop-color="#368aff"/>
+    </linearGradient>
+    <style>
+      .tilt { transform-origin: 263.5px 49px; animation: tilt 8s ease-in-out infinite; }
+      .far { animation: far 8s ease-in-out infinite; }
+      .near { animation: near 8s ease-in-out infinite; }
+      @keyframes tilt {
+        0%,100% { transform: rotate(-2.8deg); }
+        50% { transform: rotate(2.8deg); }
+      }
+      @keyframes far {
+        0%,100% { transform: translate(-27px,1px); }
+        50% { transform: translate(49px,-2px); }
+      }
+      @keyframes near {
+        0%,100% { transform: translate(17px,-2px); }
+        42% { transform: translate(-65px,3px); }
+        87% { transform: translate(22px,-2.5px); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .tilt, .far, .near { animation: none; }
+      }
+    </style>
+  </defs>
+  <g clip-path="url(#letters)">
+    <path fill="url(#upper)" d="M0 0h527v96H0z"/>
+    <g class="tilt">
+      <g class="far">
+        <path fill="#377fe9" d="M-180 43q36-14 76 0t76 0t76 0t76 0t76 0t76 0t76 0t76 0t76 0t76 0t76 0t76 0v120h-912z"/>
+      </g>
+      <g class="near">
+        <path fill="url(#water)" d="M-180 49c39-19 71-12 106 0s66 15 103 0 73-15 109 0 68 13 103-1 72-12 109 2 73 11 107-3 66-13 105 1 74 13 109-2 68-12 109 0v118h-960z"/>
+        <path fill="none" stroke="url(#glint)" stroke-width="1.5" d="M-180 49c39-19 71-12 106 0s66 15 103 0 73-15 109 0 68 13 103-1 72-12 109 2 73 11 107-3 66-13 105 1 74 13 109-2 68-12 109 0"/>
+      </g>
+    </g>
+  </g>
+</svg>

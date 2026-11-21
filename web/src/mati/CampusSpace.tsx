@@ -73,28 +73,16 @@ function fmtDay(iso: string): string {
   return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("zh-CN");
 }
 
-/** 概览统计块（华为式图标入口）：辨识度图标+数字+标签；数字未就绪显式占位，不伪造 0。 */
-function teachingGlyph(id: "classrooms" | "roster" | "published" | "review") {
-  return <use href={`/brand/campus-stats.svg#${id}`} width="24" height="24" stroke="none" />;
-}
-const STAT_ICONS = {
-  class: <><rect x="3" y="4" width="18" height="11" rx="2" /><path d="M12 15v3" /><circle cx="7" cy="20" r="1.4" fill="currentColor" stroke="none" /><circle cx="12" cy="20" r="1.4" fill="currentColor" stroke="none" /><circle cx="17" cy="20" r="1.4" fill="currentColor" stroke="none" /></>,
-  classrooms: teachingGlyph("classrooms"),
-  roster: teachingGlyph("roster"),
-  published: teachingGlyph("published"),
-  assignment: <><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 11.5h6" /><path d="M9 16l2 2 4-4" /></>,
-  review: teachingGlyph("review"),
-  pass: <><circle cx="12" cy="12" r="8.5" /><path d="M8.5 12.2l2.4 2.4 4.6-4.8" /></>,
-  flag: <><path d="M6 21V4" /><path d="M6 4h11l-2.5 3.5L17 11H6" /></>,
-};
-function Stats({ items }: { items: { label: string; value: number | null; title?: string; error?: string; onRetry?: () => void; icon: keyof typeof STAT_ICONS }[] }) {
+type StatIcon = "my-class" | "in-progress" | "accepted" | "completed" | "classrooms" | "roster" | "published" | "review";
+
+function Stats({ items }: { items: { label: string; value: number | null; title?: string; error?: string; onRetry?: () => void; icon: StatIcon }[] }) {
   return (
     <div className="cs-stats" role="group" aria-label="概览统计">
       {items.map(s => (
         <div className="cs-stat" key={s.label} title={s.error ?? s.title}>
-          <span className={`cs-stat-icon cs-stat-icon--${s.icon}`} aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{STAT_ICONS[s.icon]}</svg>
-          </span>
+          <svg className="cs-stat-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false" strokeLinecap="round" strokeLinejoin="round">
+            <use href={`/brand/campus-stats.svg#${s.icon}`} width="48" height="48" />
+          </svg>
           <span className="cs-stat-num num" aria-busy={s.value === null && !s.error}>{s.value === null ? "—" : s.value}</span>
           <span className="cs-stat-label">{s.label}</span>
           {s.error && <button type="button" className="cs-stat-retry" onClick={s.onRetry}>加载失败 · 重试</button>}
@@ -167,18 +155,23 @@ export default function CampusSpace({ user, onLogin, onAuth }: {
   const login = onLogin ?? (() => onAuth?.("login"));
 
   if (!me) return (
-    <section className="mt-band mt-stub mt-campus">
+    <section className="mt-band mt-stub mt-campus mt-campus-entry">
       <div className="mt-card">
         <iframe className="mt-campus-seal" src="/media/seal/index.html" title="广州理工学院校徽交互动效" />
         <div className="mt-campus-copy">
           <div className="mt-stub-head"><h1>高校空间</h1></div>
-          <p>
+          <p className="mt-campus-overview">
             班级与成员管理、作业布置、成绩矩阵与 CSV 导出按角色开放：
             教师组织教学，学生入班跟进作业。登录后进入演示。
           </p>
+          <p className="mt-campus-roles">
+            <span>教师管理班级、布置作业、查看成绩。</span>
+            <span>学生加入班级、完成练习、跟进作业。</span>
+          </p>
           <div className="cta">
-            <a className="mt-btn mt-btn-pill" href="#/">返回首页</a>
-            <button className="mt-btn mt-btn-solid" onClick={login}>登录</button>
+            <a className="mt-btn mt-btn-pill mt-campus-back-desktop" href="#/">返回首页</a>
+            <button className="mt-btn mt-btn-solid" onClick={login}>登录<span className="mt-campus-login-suffix">高校空间</span></button>
+            <a className="mt-campus-back-mobile" href="#/">返回首页</a>
           </div>
         </div>
       </div>
@@ -208,6 +201,42 @@ export default function CampusSpace({ user, onLogin, onAuth }: {
   );
 }
 
+function ClassCardContent({ classroom }: { classroom: Classroom }) {
+  return <>
+    <strong>{classroom.name}</strong>
+    <span>{classroom.student_count} 名学生</span>
+  </>;
+}
+
+function ClassPicker({ classes, selectedId, onSelect, controlsDetails = false }: {
+  classes: Classroom[];
+  selectedId: number | null;
+  onSelect: (id: number) => void;
+  controlsDetails?: boolean;
+}) {
+  const index = Math.max(0, classes.findIndex(c => c.id === selectedId));
+  const current = classes[index];
+  return <>
+    <ul className="cs-class-stack" aria-label="班级列表">
+      {classes.map(c => <li key={c.id}>
+        {controlsDetails
+          ? <button className="cs-class-card" type="button" aria-pressed={c.id === current.id} onClick={() => onSelect(c.id)}>
+              <ClassCardContent classroom={c} />
+            </button>
+          : <div className="cs-class-card"><ClassCardContent classroom={c} /></div>}
+      </li>)}
+    </ul>
+    <div className="cs-class-card cs-class-current" aria-live="polite" aria-atomic="true">
+      <ClassCardContent classroom={current} />
+    </div>
+    {classes.length > 1 && <div className="cs-class-pager" role="group" aria-label="班级翻页">
+      <button type="button" aria-label="上一个班级" disabled={index === 0} onClick={() => onSelect(classes[index - 1].id)}>‹</button>
+      <span>{index + 1}/{classes.length}</span>
+      <button type="button" aria-label="下一个班级" disabled={index === classes.length - 1} onClick={() => onSelect(classes[index + 1].id)}>›</button>
+    </div>}
+  </>;
+}
+
 /* ---------- 学生视图：我的学习 ---------- */
 
 function StudentView({ me }: { me: DemoUser }) {
@@ -217,8 +246,7 @@ function StudentView({ me }: { me: DemoUser }) {
   const progress = useLoad(() => getProgress(), [me.id]);
   const [joinOpen, setJoinOpen] = useState(false);
   const [notice, setNotice] = useState("");
-  const [stuClassPage, setStuClassPage] = useState(0);
-  const stuClassPages = Math.max(1, classrooms.data?.results.length ?? 0);
+  const [selectedClassId, setSelectedClassId] = useState<number | null>(null);
 
   const items = completion.data ?? [];
   const refreshAll = () => { classrooms.refresh(); assignments.refresh(); completion.refresh(); progress.refresh(); };
@@ -226,10 +254,10 @@ function StudentView({ me }: { me: DemoUser }) {
 
   return <>
     <Stats items={[
-      { label: "我的班级", icon: "class", value: classrooms.data ? classrooms.data.results.length : null },
-      { label: "进行中作业", icon: "assignment", value: completion.data ? items.filter(i => i.state === "doing").length : null },
-      { label: "已通过题", icon: "pass", value: progress.data ? progress.data.solved : null },
-      { label: "已完成作业", icon: "flag", value: completion.data ? items.filter(i => i.state === "done").length : null },
+      { label: "我的班级", icon: "my-class", value: classrooms.data ? classrooms.data.results.length : null },
+      { label: "进行中作业", icon: "in-progress", value: completion.data ? items.filter(i => i.state === "doing").length : null },
+      { label: "已通过题", icon: "accepted", value: progress.data ? progress.data.solved : null },
+      { label: "已完成作业", icon: "completed", value: completion.data ? items.filter(i => i.state === "done").length : null },
     ]} />
     <div className="cs-student-grid">
       <section className="cs-col" aria-label="我的班级">
@@ -237,7 +265,7 @@ function StudentView({ me }: { me: DemoUser }) {
           <h2>我的班级</h2>
           <button type="button" className="mt-btn mt-btn-pill cs-btn-sm" onClick={() => setJoinOpen(true)}>加入班级</button>
         </div>
-        <div className="mt-card">
+        <div>
           {notice && <div className="cs-form-msgs"><Inline kind="ok" text={notice} /></div>}
           <Gate load={classrooms} rows={2}>
             {data => data.results.length === 0
@@ -246,25 +274,7 @@ function StudentView({ me }: { me: DemoUser }) {
                   hint="向任课老师索取班级码后入班。"
                   action={<button type="button" className="mt-btn mt-btn-pill cs-btn-sm" onClick={() => setJoinOpen(true)}>加入班级</button>}
                 />
-              : <>
-                  <div className="cs-class-list">
-                    <div className="cs-page-track" style={{ transform: `translateX(-${stuClassPage * 100}%)` }}>
-                      {data.results.map(c => (
-                        <div key={c.id} className="cs-class-item">
-                          <span className="cs-class-name">{c.name}</span>
-                          <span className="cs-class-meta"><span className="num">{c.student_count}</span> 名学生</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                  {stuClassPages > 1 && (
-                    <div className="cs-page-bar">
-                      <button type="button" aria-label="上一组班级" disabled={stuClassPage === 0} onClick={() => setStuClassPage(p => p - 1)}>‹</button>
-                      <span className="num">{stuClassPage + 1}/{stuClassPages}</span>
-                      <button type="button" aria-label="下一组班级" disabled={stuClassPage >= stuClassPages - 1} onClick={() => setStuClassPage(p => p + 1)}>›</button>
-                    </div>
-                  )}
-                </>}
+              : <ClassPicker classes={data.results} selectedId={selectedClassId} onSelect={setSelectedClassId} />}
           </Gate>
         </div>
       </section>
@@ -386,9 +396,7 @@ function TeacherView({ me }: { me: DemoUser }) {
   }, [me.id]);
   const [picked, setPicked] = useState<number | null>(null);
   const [tab, setTab] = useState<TabKey>("members");
-  const [classPage, setClassPage] = useState(0);
   const list = classrooms.data?.results ?? [];
-  const classPages = Math.max(1, list.length);
   const active = list.find(c => c.id === picked) ?? list[0] ?? null;
 
   const refreshCounts = () => { classrooms.refresh(); review.refresh(); };
@@ -415,41 +423,11 @@ function TeacherView({ me }: { me: DemoUser }) {
     <div className="cs-teacher-grid">
       <aside className="cs-side" aria-label="班级选择">
         <div className="mt-sec-h"><h2>班级</h2></div>
-        <div className="mt-card">
-          <Gate load={classrooms} rows={2}>
-            {data => data.results.length === 0
-              ? <EmptyState title="还没有班级" hint="演示班级由管理员预置；如需新班级请联系管理员。" />
-              : <>
-                  <div className="cs-side-list" role="group" aria-label="班级列表">
-                    <div className="cs-page-track" style={{ transform: `translateX(-${classPage * 100}%)` }}>
-                      {data.results.map((c, i) => (
-                        <button key={c.id} type="button" className="cs-side-item" aria-pressed={active?.id === c.id}
-                          onClick={() => { setPicked(c.id); setClassPage(i); }}>
-                          <span className="cs-class-name">{c.name}</span>
-                          <span className="cs-class-meta"><span className="num">{c.student_count}</span> 名学生</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  {classPages > 1 && (
-                    <div className="cs-page-bar">
-                      <button type="button" aria-label="上一个班级" disabled={classPage === 0}
-                        onClick={() => { const np = classPage - 1; setClassPage(np); setPicked(list[np]?.id ?? null); }}>‹</button>
-                      <span className="num">{classPage + 1}/{classPages}</span>
-                      <button type="button" aria-label="下一个班级" disabled={classPage >= classPages - 1}
-                        onClick={() => { const np = classPage + 1; setClassPage(np); setPicked(list[np]?.id ?? null); }}>›</button>
-                    </div>
-                  )}
-                  {active && (
-                    <div className="cs-side-code">
-                      <span>班级码</span>
-                      <code>{active.join_code}</code>
-                      <span className="cs-muted">发给学生自助入班</span>
-                    </div>
-                  )}
-                </>}
-          </Gate>
-        </div>
+        <Gate load={classrooms} rows={2}>
+          {data => data.results.length === 0
+            ? <EmptyState title="还没有班级" hint="演示班级由管理员预置；如需新班级请联系管理员。" />
+            : <ClassPicker classes={data.results} selectedId={picked} onSelect={setPicked} controlsDetails />}
+        </Gate>
       </aside>
 
       <div className="cs-main">
@@ -471,7 +449,12 @@ function TeacherView({ me }: { me: DemoUser }) {
                 ))}
               </div>
               <div className="mt-card cs-panel" role="tabpanel" id={`cs-panel-${tab}`} aria-labelledby={`cs-tab-${tab}`}>
-                {tab === "members" && <MembersPanel key={active.id} classroom={active} onChanged={refreshCounts} />}
+                {tab === "members" && <>
+                  {active.join_code && <div className="cs-side-code">
+                    <span>班级码</span><code>{active.join_code}</code><span>发给学生自助入班</span>
+                  </div>}
+                  <MembersPanel key={active.id} classroom={active} onChanged={refreshCounts} />
+                </>}
                 {tab === "assignments" && (
                   <Gate load={assignments} rows={3}>
                     {data => <AssignmentsPanel key={active.id} classroom={active} items={data.results.filter(a => a.classroom === active.id)} onCreated={refreshWork} />}

@@ -30,21 +30,26 @@
 .cs-col, .cs-main { min-width: 0; }
 .cs-col .mt-sec-h .mt-btn { flex: none; }
 
-/* 我的班级：紧凑纵堆列表（学生不显示班级码） */
-.cs-class-list { display: flex; flex-direction: column; }
-.cs-class-item { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-bottom: 1px solid #eef2f6; }
-.cs-class-item:last-child { border-bottom: none; }
-.cs-class-name { font-size: 14px; font-weight: 600; color: var(--mt-blue-900); }
-.cs-class-meta { font-size: 12px; color: var(--mt-muted); }
-.cs-class-item code, .cs-side-code code, .cs-full code, .cs-check code { font-family: var(--mt-mono); font-size: 12px; background: var(--mt-bg); border-radius: 4px; padding: 1px 6px; }
+/* 师生共用班级卡：班名与人数在框内，翻页在框外。 */
+.cs-class-card { display: grid; gap: 5px; padding: 14px 16px; background: #fff; border: 1px solid #e2e4e7; border-radius: 8px; color: #24272c; overflow-wrap: anywhere; }
+.cs-class-card strong { font-size: 15px; font-weight: 650; }
+.cs-class-card span, .cs-class-pager span { color: #606367; font-size: 13px; }
+.cs-class-pager { display: flex; justify-content: center; align-items: center; gap: 14px; padding: 10px 0; font-variant-numeric: tabular-nums; }
+.cs-class-pager button { width: 32px; height: 32px; padding: 0; border: 1px solid #e2e4e7; border-radius: 50%; background: #fff; color: #36393d; font-size: 19px; line-height: 1; }
+.cs-class-pager button:enabled:hover { background: #f5f5f5; }
+.cs-class-pager button:disabled { opacity: .4; cursor: default; }
+.cs-class-stack { display: none; }
+@media (min-width: 901px) {
+  .cs-class-stack { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+  .cs-class-stack button { width: 100%; text-align: left; }
+  .cs-class-stack button:is(:hover, [aria-pressed="true"]) { border-color: #aeb2b7; }
+  .cs-class-current, .cs-class-pager { display: none; }
+}
+.cs-side-code code, .cs-full code, .cs-check code { font-family: var(--mt-mono); font-size: 12px; background: var(--mt-bg); border-radius: 4px; padding: 1px 6px; }
 
-/* 教师侧栏：sticky 班级选择 + 选中班级码 */
+/* 教师侧栏与成员管理班级码 */
 .cs-side { position: sticky; top: 76px; }
-.cs-side-list { display: flex; flex-direction: column; }
-.cs-side-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 12px 16px; text-align: left; background: var(--mt-surface); border: none; border-bottom: 1px solid #eef2f6; font: inherit; color: var(--mt-ink); transition: background-color .15s ease; }
-.cs-side-item:hover { background: #f7fafc; }
-.cs-side-item[aria-pressed="true"] { background: #f3f7fb; box-shadow: inset 3px 0 0 var(--mt-blue-700); }
-.cs-side-code { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px 16px; border-top: 1px solid var(--mt-blue-100); font-size: 12px; color: var(--mt-muted); }
+.cs-side-code { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px 16px; font-size: 12px; color: var(--mt-muted); }
 
 /* 页签：Canvas 课程壳式，贴住内容卡顶边 */
 .cs-tabs { display: flex; gap: 2px; padding: 0 10px; background: var(--mt-surface); border: 1px solid var(--mt-blue-100); border-bottom: none; border-radius: var(--mt-radius) var(--mt-radius) 0 0; }
@@ -154,16 +159,11 @@
 
   /* 学生：单列；班级卡横滑；作业行堆叠 */
   .cs-student-grid, .cs-teacher-grid { grid-template-columns: 1fr; gap: 18px; }
-  .cs-class-list { flex-direction: row; gap: 10px; overflow-x: auto; padding: 12px 16px; }
-  .cs-class-item { flex: 0 0 auto; min-width: 180px; border: 1px solid var(--mt-blue-100); border-radius: var(--mt-radius); }
   .cs-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main status" "progress progress" "go go"; gap: 8px 12px; }
   .cs-row-go { justify-self: start; }
 
   /* 教师：侧栏变顶部横滑班级 chip 行，tab 保留 */
   .cs-side { position: static; }
-  .cs-side-list { flex-direction: row; overflow-x: auto; }
-  .cs-side-item { flex: 0 0 auto; width: auto; border-bottom: none; border-right: 1px solid #eef2f6; white-space: nowrap; }
-  .cs-side-item[aria-pressed="true"] { box-shadow: inset 0 -2px 0 var(--mt-blue-700); }
   .cs-tabs button { padding: 10px 14px 8px; }
 
   .cs-scroll-hint { display: block; }
@@ -198,7 +198,6 @@
 /* 列拉伸满高 + 整块白底：侧栏不再短一截，分界线贯穿全高 */
 .cs-student-grid, .cs-teacher-grid { align-items: stretch; background: var(--mt-surface); }
 .cs-side { position: static; background: var(--mt-surface); }
-.cs-side .mt-card { height: 100%; box-sizing: border-box; }
 
 /* 移动档：首页式圆角卡+板块间隙（文案仍叠在动图内）；桌面无缝不受影响 */
 @media (max-width: 900px) {
@@ -211,7 +210,6 @@
   .cs-student-grid, .cs-teacher-grid { gap: 16px; background: transparent; }
   .cs-student-grid > * + *, .cs-teacher-grid > * + * { border-left: none; border-top: none; }
   .cs-side, .cs-col, .cs-main { background: transparent; }
-  .cs-side .mt-card { height: auto; }
   .cs-sec { border-top: none; padding: 0; margin-bottom: 16px; }
   .cs-tabs { border: 1px solid var(--mt-blue-100); border-bottom: none; border-radius: 8px 8px 0 0; }
   .cs-panel { border: 1px solid var(--mt-blue-100); border-radius: 0 0 8px 8px; }
@@ -243,29 +241,13 @@
 
 /* 移动横溢修复：grid 子项 min-width 0，横滑区不再撑宽整页 */
 .cs-student-grid > *, .cs-teacher-grid > * { min-width: 0; }
-.cs-side, .cs-side-list { min-width: 0; }
+.cs-side { min-width: 0; }
 /* 横滑区细滚动条（可见、圆润、品牌色） */
-.cs-side-list, .cs-scroll, .cl-table-scroll, .cl-items { scrollbar-width: thin; scrollbar-color: var(--mt-blue-300) transparent; }
-.cs-side-list::-webkit-scrollbar, .cs-scroll::-webkit-scrollbar, .cl-table-scroll::-webkit-scrollbar, .cl-items::-webkit-scrollbar { height: 6px; width: 6px; }
-.cs-side-list::-webkit-scrollbar-thumb, .cs-scroll::-webkit-scrollbar-thumb, .cl-table-scroll::-webkit-scrollbar-thumb, .cl-items::-webkit-scrollbar-thumb { background: var(--mt-blue-100); border-radius: 3px; }
-.cs-side-list::-webkit-scrollbar-thumb:hover, .cs-scroll::-webkit-scrollbar-thumb:hover, .cl-table-scroll::-webkit-scrollbar-thumb:hover, .cl-items::-webkit-scrollbar-thumb:hover { background: var(--mt-blue-300); }
-.cs-side-list::-webkit-scrollbar-track, .cs-scroll::-webkit-scrollbar-track, .cl-table-scroll::-webkit-scrollbar-track, .cl-items::-webkit-scrollbar-track { background: transparent; }
-
-/* 班级分页：移动一次两个 + ‹› 翻页；桌面 track 用 display:contents 还原纵列 */
-.cs-page-track { display: flex; }
-.cs-side-list .cs-page-track, .cs-class-list .cs-page-track { display: contents; }
-.cs-page-bar { display: none; }
-@media (max-width: 900px) {
-  .cs-side-list, .cs-class-list { overflow: hidden; flex-direction: row; }
-  .cs-side-list .cs-page-track, .cs-class-list .cs-page-track { display: flex; width: 100%; transition: transform .25s ease; }
-  .cs-side-item { flex: 0 0 50%; box-sizing: border-box; min-width: 0; width: auto; }
-  .cs-class-item { flex: 0 0 calc(50% - 5px); box-sizing: border-box; min-width: 0; }
-  .cs-class-list .cs-page-track { gap: 10px; }
-  .cs-page-bar { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 10px 0 0; }
-  .cs-page-bar button { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--mt-blue-100); background: var(--mt-surface); color: var(--mt-blue-700); font-size: 15px; line-height: 1; cursor: pointer; }
-  .cs-page-bar button[disabled] { opacity: .4; cursor: default; }
-  .cs-page-bar span { font-size: 12px; color: var(--mt-muted); }
-}
+.cs-scroll, .cl-table-scroll, .cl-items { scrollbar-width: thin; scrollbar-color: var(--mt-blue-300) transparent; }
+.cs-scroll::-webkit-scrollbar, .cl-table-scroll::-webkit-scrollbar, .cl-items::-webkit-scrollbar { height: 6px; width: 6px; }
+.cs-scroll::-webkit-scrollbar-thumb, .cl-table-scroll::-webkit-scrollbar-thumb, .cl-items::-webkit-scrollbar-thumb { background: var(--mt-blue-100); border-radius: 3px; }
+.cs-scroll::-webkit-scrollbar-thumb:hover, .cl-table-scroll::-webkit-scrollbar-thumb:hover, .cl-items::-webkit-scrollbar-thumb:hover { background: var(--mt-blue-300); }
+.cs-scroll::-webkit-scrollbar-track, .cl-table-scroll::-webkit-scrollbar-track, .cl-items::-webkit-scrollbar-track { background: transparent; }
 
 /* 桌面顶满视口两边（去 32px gutter）；移动保留圆角卡 gutter */
 @media (min-width: 901px) {
@@ -285,41 +267,7 @@
   .cs-space .mt-card.cs-panel { border: 1px solid var(--mt-hair); border-top: none; border-radius: 0 0 8px 8px; }
 }
 
-/* 移动班级 chip 闭合圆角卡：选中=蓝描边+底部蓝条，未选中=发丝描边，不再裸边 */
-@media (max-width: 900px) {
-  .cs-side-list .cs-page-track { gap: 10px; }
-  .cs-side-item { flex: 0 0 calc(50% - 5px); border: 1px solid var(--mt-blue-100); border-radius: 8px; }
-  .cs-side-item[aria-pressed="true"] { border-color: var(--mt-blue-700); background: #f3f7fb; box-shadow: inset 0 -2px 0 var(--mt-blue-700); }
-}
-
-/* 移动班级 chip 无缝拼接：共享中缝、外角圆、选中边压邻边 */
-@media (max-width: 900px) {
-  .cs-side-list .cs-page-track { gap: 0; }
-  .cs-side-item { flex: 0 0 50%; margin-left: -1px; border-radius: 0; position: relative; }
-  .cs-side-item:first-child { margin-left: 0; }
-  .cs-side-item:nth-child(odd) { border-radius: 8px 0 0 8px; }
-  .cs-side-item:nth-child(even) { border-radius: 0 8px 8px 0; }
-  .cs-side-item[aria-pressed="true"] { z-index: 1; }
-}
-
-/* 移动一次只展示一个班级：整宽单卡+翻页 */
-@media (max-width: 900px) {
-  .cs-side-item { flex: 0 0 100%; margin-left: 0; border-radius: 8px; }
-  .cs-side-item:nth-child(odd), .cs-side-item:nth-child(even) { border-radius: 8px; }
-  .cs-class-item { flex: 0 0 100%; }
-  .cs-class-list .cs-page-track { gap: 0; }
-}
-
 /* 侧栏/主区分割线与统计四等分首条分割线对齐（25% / 75%） */
 @media (min-width: 901px) {
   .cs-student-grid, .cs-teacher-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
-}
-
-/* 侧栏内卡高度自适应：height:100% 会按侧栏全高算导致溢出 grid 底（多白块） */
-.cs-side .mt-card { height: auto; }
-
-/* 学生班级卡与教师 chip 同待遇：去内衬 padding，整宽贴外卡边 */
-@media (max-width: 900px) {
-  .cs-class-list { padding: 0; }
-  .cs-class-item { border-radius: 8px; }
 }

@@ -1,13 +1,54 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { DIFF_LABEL, PUBLIC_PROBLEMS } from "./mock";
 import { DemoBadge } from "./States";
-import type { AuthTab } from "./AuthPage";
+import CampusServices from "./CampusServices";
+import { PROBLEMS } from "./mockApi";
 import HeroArtwork from "./HeroArtwork";
 
+const SLIDE_DURATIONS_MS = [20_000, 5_000];
+
 /** 公开首页：课堂横幅、价值带、题库预览、论文学习带与页脚。 */
-export default function Home({ onAuth }: { onAuth: (t: AuthTab) => void }) {
+export default function Home() {
   const copy = useRef<HTMLDivElement>(null);
-  const [slide, setSlide] = useState(0);
+  const [slide, setSlide] = useState(0); // 每次进入首页必从第一帧开始（不持久化）
+  const [resetTick, setResetTick] = useState(0);
+
+  // 每张按实际可见时间计时；手动选帧后重新计时。
+  useEffect(() => {
+    const hero = copy.current?.closest(".mt-hero");
+    if (!hero) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = false;
+    let remaining = SLIDE_DURATIONS_MS[slide];
+    let started = 0;
+    let timer: number | undefined;
+    function syncTimer() {
+      if (visible && !document.hidden && !motion.matches) {
+        if (timer !== undefined) return;
+        started = performance.now();
+        timer = window.setTimeout(() => setSlide((slide + 1) % SLIDE_DURATIONS_MS.length), remaining);
+      } else if (timer !== undefined) {
+        window.clearTimeout(timer);
+        timer = undefined;
+        remaining = Math.max(0, remaining - (performance.now() - started));
+      }
+    }
+    const io = new IntersectionObserver((entries) => {
+      visible = entries[entries.length - 1].isIntersecting;
+      syncTimer();
+    });
+    io.observe(hero);
+    document.addEventListener("visibilitychange", syncTimer);
+    motion.addEventListener("change", syncTimer);
+    return () => {
+      window.clearTimeout(timer);
+      io.disconnect();
+      document.removeEventListener("visibilitychange", syncTimer);
+      motion.removeEventListener("change", syncTimer);
+    };
+  }, [slide, resetTick]);
+
+  const choose = (index: number) => { setSlide(index); setResetTick(t => t + 1); };
 
   // 滚入视口即重播入场；滞回阈值（≥35% 播、≤15% 复位）防边界抖动反复重播
   useEffect(() => {
@@ -29,15 +70,16 @@ export default function Home({ onAuth }: { onAuth: (t: AuthTab) => void }) {
     <>
       <section className="mt-hero" aria-label="首页轮播" aria-roledescription="轮播">
         <div className="copy" ref={copy}>
+          {/* key=slide 强制换帧重建文案节点，CSS 渐入每轮重播（否则 React 复用节点不动画） */}
+          <Fragment key={slide}>
           {slide === 0 ? (
             <>
               <h1 className="agent">
                 <span className="line"><span className="line-in">知环教育智能体</span></span>
               </h1>
               <p className="mt-pipes">
-                <span>用 AI 解决教育问题</span>
-                <span>与高校协作</span>
-                <span>让高校更高效</span>
+                <span>与高校共创</span>
+                <span>从课堂学习到校园生活</span>
               </p>
             </>
           ) : (
@@ -46,17 +88,18 @@ export default function Home({ onAuth }: { onAuth: (t: AuthTab) => void }) {
                 <span className="line"><span className="line-in">知行一面，学无止境。</span></span>
               </h1>
               <p className="mt-pipes">
-                <span>真实判题见结论</span>
-                <span>助教点拨见难点</span>
-                <span>不断环里见成长</span>
+                <span>跟班学习</span>
+                <span>自主练习</span>
+                <span>回看提交记录</span>
               </p>
             </>
           )}
           <div className="cta">
-            {slide === 0
-              ? <a className="mt-btn mt-btn-pill" href="#/campus">进入高校空间</a>
-              : <a className="mt-btn mt-btn-pill" href="#/code">进入云码空间</a>}
+            <a className="mt-btn mt-btn-solid" href="#about">浏览校园服务</a>
+            <a className="mt-btn mt-btn-pill" href="#/campus">高校空间</a>
+            <a className="mt-btn mt-btn-pill" href="#/code">云码空间</a>
           </div>
+          </Fragment>
         </div>
         <figure hidden={slide !== 0} className="mt-seal-slide">
           <iframe src="/media/zhihuan/index.html" title="知环蓝银薄片交互动效" />
@@ -66,27 +109,12 @@ export default function Home({ onAuth }: { onAuth: (t: AuthTab) => void }) {
         <div className="mt-slide-select" role="group" aria-label="选择轮播画面">
           {["知环智能体", "机房课堂"].map((label, index) => (
             <button key={label} type="button" aria-label={label}
-              aria-pressed={slide === index} onClick={() => setSlide(index)} />
+              aria-pressed={slide === index} onClick={() => choose(index)} />
           ))}
         </div>
       </section>
 
-      <section className="mt-band" id="about">
-        <div className="mt-values">
-          <div>
-            <h3>真实隔离判题</h3>
-            <p>代码在独立沙箱执行，六种结论可复核；服务失败会明确告知，绝不冒充答案错误。</p>
-          </div>
-          <div>
-            <h3>AI 助教<span className="mt-tag">本期未启用</span></h3>
-            <p>启发式引导而非直接给答案：定位认知难点，标注依据，陪你自己走下一步。</p>
-          </div>
-          <div>
-            <h3>班级与作业成绩</h3>
-            <p>教师建班布置多题作业，成绩矩阵一键导出 CSV；学生只看自己的进度与提交。</p>
-          </div>
-        </div>
-      </section>
+      <CampusServices />
 
       <section className="mt-band" id="preview">
         <div className="mt-sec-h">
@@ -99,10 +127,14 @@ export default function Home({ onAuth }: { onAuth: (t: AuthTab) => void }) {
               <tr><th style={{ width: 80 }}>题号</th><th>题目</th><th style={{ width: 90 }}>难度</th><th style={{ width: 160 }}>标签</th><th style={{ width: 110 }}>公开样例</th></tr>
             </thead>
             <tbody>
-              {PUBLIC_PROBLEMS.map((p) => (
+              {PROBLEMS.filter(p => p.published && PUBLIC_PROBLEMS.some(item => item.display_code === p.display_code)).map((p) => (
                 <tr key={p.id}>
                   <td className="num">{p.display_code}</td>
-                  <td>{p.title}</td>
+                  <td><details className="mt-preview-problem">
+                    <summary>{p.title}</summary>
+                    <p>{p.statement}</p>
+                    {p.samples.map(sample => <p key={sample.id}>输入 <code>{sample.stdin}</code>　输出 <code>{sample.expected_stdout}</code></p>)}
+                  </details></td>
                   <td className="mt-diff">{DIFF_LABEL[p.difficulty]}</td>
                   <td>{p.tags.map((t) => <span className="mt-chip" key={t}>{t}</span>)}</td>
                   <td className="num">{p.sample_count} 组</td>
@@ -112,7 +144,7 @@ export default function Home({ onAuth }: { onAuth: (t: AuthTab) => void }) {
           </table>
           <div className="mt-foot-note">
             私有测试与参考解不对外公开。
-            <button className="mt-linklike" style={{ marginLeft: 8 }} onClick={() => onAuth("login")}>登录后运行与提交</button>
+            <a href="#/code">进入云码空间练习</a>
           </div>
         </div>
       </section>
@@ -128,7 +160,7 @@ export default function Home({ onAuth }: { onAuth: (t: AuthTab) => void }) {
       </section>
 
       <footer className="mt-footer">
-        <span>© 2026 广州理工学院 · 知环编程教学平台</span>
+        <span>© 2026 广州理工学院 · 知环校园 AI 服务平台</span>
         <span>基于 MIT 许可的 PaperLeet 离线快照构建 · 来源见 docs/UPSTREAM.md</span>
       </footer>
     </>

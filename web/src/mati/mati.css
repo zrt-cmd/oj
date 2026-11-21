@@ -75,6 +75,8 @@ body {
 .mt-hero { position: relative; display: flex; align-items: center; min-height: clamp(480px, 31.25vw, 600px); overflow: hidden; background: #f4f6ff; }
 .mt-hero figure { position: absolute; inset: 0; margin: 0; overflow: hidden; }
 .mt-seal-slide iframe { display: block; width: 100%; height: 100%; border: 0; }
+/* 课堂帧每次挂载淡入（校徽 iframe 常驻不重建，不参与其中） */
+.mt-hero figure:not(.mt-seal-slide) { animation: mt-fade .9s ease both; }
 .mt-slide-select { position: absolute; z-index: 2; bottom: 4px; left: 50%; transform: translateX(-50%); display: flex; }
 .mt-slide-select button { display: grid; place-items: center; width: 42px; height: 36px; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .mt-slide-select button::after { content: ""; width: 9px; height: 6px; border-radius: 6px; background: #8595b1; }
@@ -138,6 +140,7 @@ body {
 .mt-campus .mt-card { position: relative; isolation: isolate; overflow: hidden; min-height: clamp(330px, 32vw, 450px); display: flex; align-items: center; background: #edf3fc; }
 .mt-campus-seal { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .mt-campus-copy { position: relative; width: 43%; }
+.mt-campus-roles, .mt-cloud-intro, .mt-campus-login-suffix, .mt-campus-back-mobile { display: none; }
 .mt-cloud-entry figure { position: absolute; inset: 0; margin: 0; overflow: hidden; }
 .mt-cloud-entry figure > :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 68% center; }
 .mt-cloud-exercise h2 { margin-top: 0; }
@@ -227,7 +230,44 @@ body {
   .mt-stub-head h1 { font-size: 22px; }
   .mt-stub p { font-size: 13px; margin-bottom: 14px; }
   .mt-stub .mt-card { padding: 20px 18px; }
-  .mt-cloud-entry figure { height: auto; aspect-ratio: 32 / 15; }
+  .mt-campus-entry { padding-top: 16px; }
+  .mt-campus-entry .mt-card {
+    display: block; min-height: 0; padding: 0;
+    background: linear-gradient(112deg, #f0f3fe, #e0e8f8 40%, #c8d7ef 73%, #a5bbdf);
+  }
+  .mt-campus-entry .mt-campus-seal {
+    position: absolute; inset: 60px 0 auto auto; width: min(56%, 248px); height: auto;
+    aspect-ratio: 32 / 15; transform: translateY(-50%);
+    mask-image: linear-gradient(to right, transparent, #000 36%),
+      linear-gradient(to bottom, transparent, #000 20%, #000 74%, transparent);
+    mask-composite: intersect;
+  }
+  .mt-campus-entry .mt-campus-copy { width: auto; padding: 0 20px 8px; pointer-events: none; }
+  .mt-campus-entry .mt-stub-head { width: 48%; min-height: 120px; margin: 0; }
+  .mt-campus-entry h1 { font-size: clamp(22px, 6vw, 28px); }
+  .mt-campus-entry .mt-campus-overview, .mt-campus-entry .mt-campus-back-desktop { display: none; }
+  .mt-campus-entry .mt-campus-roles { display: grid; gap: 3px; margin: 0 0 20px; line-height: 1.7; color: #45566e; }
+  .mt-campus-entry .cta { display: grid; gap: 2px; }
+  .mt-campus-entry .cta > * { pointer-events: auto; }
+  .mt-campus-login-suffix { display: inline; }
+  .mt-campus-entry .cta button { min-height: 44px; }
+  .mt-campus-back-mobile { display: grid; place-items: center; justify-self: center; min-height: 44px; padding: 0 10px; font-size: 13px; }
+  .mt-nav-space-entry .auth button { min-width: 44px; min-height: 44px; padding: 0 4px; }
+  .mt-nav-space-entry .auth .mt-btn-solid { background: transparent; border: 0; color: var(--mt-ink); }
+  .mt-cloud-guest { padding-top: 16px; }
+  .mt-cloud-guest .mt-cloud-entry { display: grid; grid-template-areas: "title" "intro" "art" "actions"; align-items: start; min-height: 0; padding: 22px 0 8px; background: #f0f4fb; }
+  .mt-cloud-entry .mt-campus-copy { display: contents; }
+  .mt-cloud-entry .mt-stub-head { grid-area: title; margin: 0 20px 8px; }
+  .mt-cloud-entry h1 { font-size: clamp(22px, 6vw, 28px); }
+  .mt-cloud-entry .mt-tag, .mt-cloud-entry .mt-cloud-overview, .mt-cloud-entry .mt-campus-back-desktop { display: none; }
+  .mt-cloud-intro { display: block; grid-area: intro; margin: 0 20px 12px; }
+  .mt-cloud-intro p { margin: 0; color: #45566e; }
+  .mt-cloud-intro .mt-cloud-demo-note { margin-top: 5px; font-size: 12px; }
+  .mt-cloud-entry figure { grid-area: art; position: relative; inset: auto; width: 100%; height: auto; max-height: 260px; aspect-ratio: 32 / 15;
+    mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent); }
+  .mt-cloud-entry figure > :is(img, video) { inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); }
+  .mt-cloud-entry .cta { grid-area: actions; display: grid; gap: 2px; margin: 16px 20px 0; }
+  .mt-cloud-entry .cta button { min-height: 44px; }
   .mt-values { grid-template-columns: 1fr; }
   .mt-values > div + div { border-left: none; border-top: 1px solid var(--mt-blue-100); }
   .mt-papers { flex-direction: column; align-items: flex-start; }

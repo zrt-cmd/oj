@@ -93,20 +93,20 @@ export default function MatiShell() {
   return (
     <div className="mati">
       <div>
-        <nav className="mt-nav">
+        <nav className={(isCampus || isCode) && !user ? "mt-nav mt-nav-space-entry" : "mt-nav"}>
           <a
             className="mt-brand" href="#/" aria-label="知环首页"
             onClick={() => window.scrollTo({ top: 0 })}
           >
             <img className="mt-brand-mark" src="/brand/zhihuan-mark.svg" alt="" width={904} height={328} />
-            <img className="mt-brand-word" src="/brand/zhihuan-wordmark-latin.svg" alt="ZHIHUAN 知环" width={527} height={96} />
+            <img className="mt-brand-word" src="/brand/zhihuan-wordmark-wave.svg" alt="ZHIHUAN 知环" width={527} height={96} />
           </a>
           <div className="links" hidden={isAuth}>
             <a href="#/campus">高校空间</a>
             <a href="#/code">云码空间</a>
             <a href="#preview">题库</a>
             <a href="#papers">论文学习</a>
-            <a href="#about">平台介绍</a>
+            <a href="#about">校园 AI 服务</a>
           </div>
           <div className="auth">
             {isAuth ? <a className="mt-nav-login" href="#/">首页</a> : user ? (
@@ -152,7 +152,7 @@ export default function MatiShell() {
           : isCampus ? <CampusSpace user={user} onLogin={() => openAuth("login")} /> : isCode
           ? <CloudSpace user={user} onLogin={() => openAuth("login")}
               onAttach={item => { setAttachment(item); setAssistantOpen(true); }} />
-          : <Home onAuth={openAuth} />}
+          : <Home />}
         {!isAuth && <GlobalAssistant key={assistantSession} page={isCampus ? "高校空间" : isCode ? "云码空间" : "首页"}
           open={assistantOpen} setOpen={setAssistantOpen} blocked={false}
           attachment={attachment} clearAttachment={() => setAttachment(null)} />}
