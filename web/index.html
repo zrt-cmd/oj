@@ -18,6 +18,8 @@
           document.documentElement.style.colorScheme = "light";
           document.querySelector('meta[name="theme-color"]').content = "#ffffff";
           document.title = "知环 · 广州理工编程教学平台";
+          const favicon = document.querySelector('link[rel="icon"]');
+          if (favicon) { favicon.href = "/brand/zhihuan-mark.svg?v=2"; favicon.type = "image/svg+xml"; }
           return;
         }
         let theme;

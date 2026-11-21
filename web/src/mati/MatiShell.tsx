@@ -75,7 +75,7 @@ export default function MatiShell() {
     document.querySelector('meta[name="description"]')?.setAttribute("content",
       "知环：广州理工程序设计教学平台——真实隔离判题、AI 助教引导、班级作业与成绩。");
     const icon = document.querySelector('link[rel="icon"]');
-    icon?.setAttribute("href", "/brand/zhihuan-mark.svg");
+    icon?.setAttribute("href", "/brand/zhihuan-mark.svg?v=2"); // 缓存破坏：旧 png favicon 曾被浏览器强缓存
     icon?.setAttribute("type", "image/svg+xml");
   }, []);
 
