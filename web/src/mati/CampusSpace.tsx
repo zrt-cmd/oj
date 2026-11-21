@@ -181,7 +181,9 @@ export default function CampusSpace({ user, onLogin, onAuth }: {
           <p className="cs-hero-slogan">教与学，同环而行。</p>
           <p className="cs-head-sub">
             <span className="mt-chip">{isTeacher ? "教师视图" : "学生视图"}</span>
-            <span>{me.first_name}（{me.username}），{isTeacher ? "在这里管理班级、布置作业并查看成绩。" : "在这里加入班级、跟进作业完成度。"}</span>
+            <span>{isTeacher
+              ? `Hi，${me.first_name}。管班级、布作业、看成绩——你的教学工作台已就绪。`
+              : `Hi，${me.first_name}。入班、选题、写代码——每一环都算数。`}</span>
           </p>
         </div>
       </header>
