@@ -230,3 +230,7 @@
   .cl-work > * + * { border-top: none; }
   .cl-tags, .cl-pills, .cl-searchrow { border-bottom-color: var(--mt-blue-100); }
 }
+
+/* 移动横溢修复 + 细滚动条 */
+.cl-layout > * { min-width: 0; }
+.cl-list { min-width: 0; }

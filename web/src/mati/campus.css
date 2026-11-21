@@ -247,3 +247,13 @@
   .cs-space .cs-tabs { border-color: var(--mt-hair); border-radius: 0; }
   .cs-space .mt-card.cs-panel { border-radius: 0; }
 }
+
+/* 移动横溢修复：grid 子项 min-width 0，横滑区不再撑宽整页 */
+.cs-student-grid > *, .cs-teacher-grid > * { min-width: 0; }
+.cs-side, .cs-side-list { min-width: 0; }
+/* 横滑区细滚动条（可见、圆润、品牌色） */
+.cs-side-list, .cs-scroll, .cl-table-scroll, .cl-items { scrollbar-width: thin; scrollbar-color: var(--mt-blue-300) transparent; }
+.cs-side-list::-webkit-scrollbar, .cs-scroll::-webkit-scrollbar, .cl-table-scroll::-webkit-scrollbar, .cl-items::-webkit-scrollbar { height: 6px; width: 6px; }
+.cs-side-list::-webkit-scrollbar-thumb, .cs-scroll::-webkit-scrollbar-thumb, .cl-table-scroll::-webkit-scrollbar-thumb, .cl-items::-webkit-scrollbar-thumb { background: var(--mt-blue-100); border-radius: 3px; }
+.cs-side-list::-webkit-scrollbar-thumb:hover, .cs-scroll::-webkit-scrollbar-thumb:hover, .cl-table-scroll::-webkit-scrollbar-thumb:hover, .cl-items::-webkit-scrollbar-thumb:hover { background: var(--mt-blue-300); }
+.cs-side-list::-webkit-scrollbar-track, .cs-scroll::-webkit-scrollbar-track, .cl-table-scroll::-webkit-scrollbar-track, .cl-items::-webkit-scrollbar-track { background: transparent; }
