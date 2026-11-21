@@ -2,8 +2,6 @@
     const scene = document.querySelector('.scene'), video = document.querySelector('video'), c = document.querySelector('canvas'), button = document.querySelector('button');
     const tex = new Image();
     tex.src = 'seal.png';
-    const hint = document.querySelector('.hint');
-    let toggled = false;
     const W = 1536, H = 720, T = 2 * Math.PI, a = c.getContext('2d', { alpha: false });
     let polygons = [], amount = 0, speed = 0, target = 0, phase = 1.25, request = 0, previous = 0, active = false;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -184,7 +182,7 @@
             request = 0;
     }
     function toggle() { if (!active)
-        return; toggled = true; hint.style.visibility = 'hidden'; target = 1 - target; button.setAttribute('aria-pressed', String(Boolean(target))); if (motion.matches) {
+        return; target = 1 - target; button.setAttribute('aria-pressed', String(Boolean(target))); if (motion.matches) {
         amount = target;
         speed = 0;
         render(amount, phase);
@@ -210,7 +208,6 @@
         c.style.visibility = 'visible';
         video.style.visibility = 'hidden';
         scene.style.cursor = 'pointer';
-        if (!open && !toggled) hint.style.visibility = 'visible';
         scheduleAuto(target ? 8000 : 6000);
     }
     function wake() {
