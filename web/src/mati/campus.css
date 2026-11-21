@@ -216,3 +216,14 @@
   .cs-tabs { border: 1px solid var(--mt-blue-100); border-bottom: none; border-radius: 8px 8px 0 0; }
   .cs-panel { border: 1px solid var(--mt-blue-100); border-radius: 0 0 8px 8px; }
 }
+
+/* 统计改华为式图标入口：语义色圆角方底+白色线 glyph，居中排列 */
+.cs-stat { align-items: center; text-align: center; gap: 6px; padding: 16px 12px; }
+.cs-stat-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; color: #fff; }
+.cs-stat-icon--class { background: linear-gradient(135deg, var(--mt-blue-700), var(--mt-blue-500)); }
+.cs-stat-icon--student { background: linear-gradient(135deg, var(--mt-blue-500), #3672f1); }
+.cs-stat-icon--assignment { background: linear-gradient(135deg, #0f7a4d, var(--mt-ok)); }
+.cs-stat-icon--review { background: linear-gradient(135deg, #8a5200, var(--mt-warn)); }
+.cs-stat-icon--pass { background: linear-gradient(135deg, #0f7a4d, var(--mt-ok)); }
+.cs-stat-icon--flag { background: linear-gradient(135deg, var(--mt-blue-900), var(--mt-blue-700)); }
+.cs-stat-num { font-size: 24px; }

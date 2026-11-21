@@ -73,12 +73,23 @@ function fmtDay(iso: string): string {
   return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("zh-CN");
 }
 
-/** 概览统计块：数字未就绪时显式占位，不伪造 0。 */
-function Stats({ items }: { items: { label: string; value: number | null; title?: string; error?: string; onRetry?: () => void }[] }) {
+/** 概览统计块（华为式图标入口）：辨识度图标+数字+标签；数字未就绪显式占位，不伪造 0。 */
+const STAT_ICONS: Record<string, ReactNode> = {
+  class: <><rect x="3" y="4" width="18" height="11" rx="2" /><path d="M12 15v3" /><circle cx="7" cy="20" r="1.4" fill="currentColor" stroke="none" /><circle cx="12" cy="20" r="1.4" fill="currentColor" stroke="none" /><circle cx="17" cy="20" r="1.4" fill="currentColor" stroke="none" /></>,
+  student: <><circle cx="12" cy="8" r="3.2" /><path d="M5 19c1.5-4 4-6 7-6s5.5 2 7 6" /></>,
+  assignment: <><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 11.5h6" /><path d="M9 16l2 2 4-4" /></>,
+  review: <><circle cx="10.5" cy="10.5" r="5.5" /><path d="M14.8 14.8L20 20" /><path d="M10.5 7.8v3.4" /><circle cx="10.5" cy="13.4" r=".9" fill="currentColor" stroke="none" /></>,
+  pass: <><circle cx="12" cy="12" r="8.5" /><path d="M8.5 12.2l2.4 2.4 4.6-4.8" /></>,
+  flag: <><path d="M6 21V4" /><path d="M6 4h11l-2.5 3.5L17 11H6" /></>,
+};
+function Stats({ items }: { items: { label: string; value: number | null; title?: string; error?: string; onRetry?: () => void; icon: string }[] }) {
   return (
     <div className="cs-stats" role="group" aria-label="概览统计">
       {items.map(s => (
         <div className="cs-stat" key={s.label} title={s.error ?? s.title}>
+          <span className={`cs-stat-icon cs-stat-icon--${s.icon}`} aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{STAT_ICONS[s.icon]}</svg>
+          </span>
           <span className="cs-stat-num num" aria-busy={s.value === null && !s.error}>{s.value === null ? "—" : s.value}</span>
           <span className="cs-stat-label">{s.label}</span>
           {s.error && <button type="button" className="cs-stat-retry" onClick={s.onRetry}>加载失败 · 重试</button>}
@@ -208,10 +219,10 @@ function StudentView({ me }: { me: DemoUser }) {
 
   return <>
     <Stats items={[
-      { label: "我的班级", value: classrooms.data ? classrooms.data.results.length : null },
-      { label: "进行中作业", value: completion.data ? items.filter(i => i.state === "doing").length : null },
-      { label: "已通过题", value: progress.data ? progress.data.solved : null },
-      { label: "已完成作业", value: completion.data ? items.filter(i => i.state === "done").length : null },
+      { label: "我的班级", icon: "class", value: classrooms.data ? classrooms.data.results.length : null },
+      { label: "进行中作业", icon: "assignment", value: completion.data ? items.filter(i => i.state === "doing").length : null },
+      { label: "已通过题", icon: "pass", value: progress.data ? progress.data.solved : null },
+      { label: "已完成作业", icon: "flag", value: completion.data ? items.filter(i => i.state === "done").length : null },
     ]} />
     <div className="cs-student-grid">
       <section className="cs-col" aria-label="我的班级">
@@ -375,10 +386,10 @@ function TeacherView({ me }: { me: DemoUser }) {
 
   return <>
     <Stats items={[
-      { label: "班级数", value: classrooms.data ? classrooms.data.results.length : null },
-      { label: "学生总数", value: classrooms.data ? classrooms.data.results.reduce((n, c) => n + c.student_count, 0) : null },
-      { label: "已发布作业", value: assignments.data ? assignments.data.results.filter(a => a.published).length : null },
-      { label: "待核查", value: review.data, title: "评测中或服务失败、需人工确认的学生行数",
+      { label: "班级数", icon: "class", value: classrooms.data ? classrooms.data.results.length : null },
+      { label: "学生总数", icon: "student", value: classrooms.data ? classrooms.data.results.reduce((n, c) => n + c.student_count, 0) : null },
+      { label: "已发布作业", icon: "assignment", value: assignments.data ? assignments.data.results.filter(a => a.published).length : null },
+      { label: "待核查", icon: "review", value: review.data, title: "评测中或服务失败、需人工确认的学生行数",
         error: review.phase === "error" ? review.message : undefined, onRetry: () => void review.reload() },
     ]} />
     <div className="cs-teacher-grid">
