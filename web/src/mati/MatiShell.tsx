@@ -20,6 +20,21 @@ export default function MatiShell() {
   const [assistantSession, setAssistantSession] = useState(0);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [attachment, setAttachment] = useState<Attachment | null>(null);
+  const [userMenu, setUserMenu] = useState(false);
+  const userBox = useRef<HTMLDivElement>(null);
+
+  // 用户菜单：外点/Esc 关闭，关闭后焦点归还芯片
+  useEffect(() => {
+    if (!userMenu) return;
+    const onDown = (e: MouseEvent) => { if (!userBox.current?.contains(e.target as Node)) setUserMenu(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setUserMenu(false); userBox.current?.querySelector<HTMLButtonElement>(".mt-user-chip")?.focus(); } };
+    // 点进 iframe 时 mousedown 不跨文档，靠父窗口 blur 兜底关闭
+    const onBlur = () => setUserMenu(false);
+    addEventListener("mousedown", onDown);
+    addEventListener("keydown", onKey);
+    addEventListener("blur", onBlur);
+    return () => { removeEventListener("mousedown", onDown); removeEventListener("keydown", onKey); removeEventListener("blur", onBlur); };
+  }, [userMenu]);
 
   useEffect(() => {
     const onHash = () => {
@@ -94,11 +109,25 @@ export default function MatiShell() {
             <a href="#about">平台介绍</a>
           </div>
           <div className="auth">
-            {isAuth ? <a className="mt-nav-login" href="#/">首页</a> : user ? <>
-              <span>{user.username} · {user.role === "teacher" ? "教师" : "学生"}</span>
-              <button className="mt-nav-login" onClick={doLogout}>退出登录</button>
-              {accountNotice && <span role="status">{accountNotice}</span>}
-            </> : <>
+            {isAuth ? <a className="mt-nav-login" href="#/">首页</a> : user ? (
+              <div className="mt-user" ref={userBox}>
+                <button
+                  type="button" className="mt-user-chip" aria-haspopup="menu" aria-expanded={userMenu}
+                  onClick={() => setUserMenu(v => !v)}
+                >
+                  <span className="mt-avatar" aria-hidden="true">{(user.first_name || user.username).slice(0, 1)}</span>
+                  <span className="mt-user-name">{user.username}<small>{user.role === "teacher" ? "教师" : "学生"}</small></span>
+                  <svg className={`mt-user-chev${userMenu ? " open" : ""}`} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                </button>
+                {userMenu && (
+                  <div className="mt-user-menu" role="menu" aria-label="账号菜单">
+                    <a role="menuitem" href={user.role === "teacher" || user.is_staff ? "#/campus" : "#/code"} onClick={() => setUserMenu(false)}>我的空间</a>
+                    <button type="button" role="menuitem" className="mt-user-logout" onClick={() => { setUserMenu(false); void doLogout(); }}>退出登录</button>
+                  </div>
+                )}
+                {accountNotice && <span role="status">{accountNotice}</span>}
+              </div>
+            ) : <>
               <button className="mt-nav-login" onClick={() => openAuth("login")}>登录</button>
               <button className="mt-btn mt-btn-solid" onClick={() => openAuth("register")}>注册</button>
             </>}

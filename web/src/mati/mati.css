@@ -26,6 +26,19 @@ body {
 .mt-brand .mt-brand-word { height: 17px; } /* 拼音字标扁宽（527:96），华为式 icon+拉丁字标 */
 .mt-nav-login { background: none; border: none; padding: 6px 8px; font: inherit; font-weight: 600; color: var(--mt-ink); cursor: pointer; }
 .mt-nav-login:hover { color: var(--mt-blue-500); }
+/* 登录态右上角：用户芯片 + 下拉菜单 */
+.mt-user { position: relative; display: flex; align-items: center; gap: 8px; }
+.mt-user-chip { display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border: 1px solid var(--mt-blue-100); border-radius: 999px; background: var(--mt-surface); font: inherit; cursor: pointer; transition: border-color .15s ease; }
+.mt-user-chip:hover { border-color: var(--mt-blue-300); }
+.mt-avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, var(--mt-blue-700), var(--mt-blue-500)); color: #fff; font-size: 13px; font-weight: 700; }
+.mt-user-name { font-size: 13px; font-weight: 600; color: var(--mt-ink); white-space: nowrap; }
+.mt-user-name small { margin-left: 6px; font-size: 11px; font-weight: 400; color: var(--mt-muted); }
+.mt-user-chev { color: var(--mt-muted); transition: transform .15s ease; }
+.mt-user-chev.open { transform: rotate(180deg); }
+.mt-user-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 160px; padding: 6px; background: var(--mt-surface); border: 1px solid var(--mt-blue-100); border-radius: 8px; box-shadow: 0 8px 24px rgba(14, 52, 119, .12); }
+.mt-user-menu a, .mt-user-menu button { display: block; width: 100%; box-sizing: border-box; padding: 9px 12px; border: none; border-radius: 6px; background: none; font: inherit; font-size: 13px; color: var(--mt-ink); text-align: left; text-decoration: none; cursor: pointer; }
+.mt-user-menu a:hover, .mt-user-menu button:hover { background: #f7fafc; }
+.mt-user-menu .mt-user-logout { color: var(--mt-bad); }
 .mati .mt-brand { color: var(--mt-blue-900); } /* 压过 .mati a 链接色 */
 .mt-brand small { font-size: 11px; font-weight: 400; color: var(--mt-muted); letter-spacing: 0; }
 .mt-nav .links { display: flex; gap: 4px; flex: 1; }
