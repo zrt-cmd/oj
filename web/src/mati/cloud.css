@@ -4,7 +4,7 @@
 /* 页头横幅：首页第二张动图（课堂）嵌入，高校空间同款叠层处理 */
 .cl-hero { position: relative; overflow: hidden; border-radius: var(--mt-radius); border: 1px solid var(--mt-blue-100); background: #edf3fc; min-height: clamp(220px, 22vw, 300px); display: flex; align-items: center; margin-bottom: 22px; }
 .cl-hero > figure { position: absolute; inset: 0; margin: 0; }
-.cl-hero > figure > :is(img, video) { width: 100%; height: 100%; object-fit: cover; object-position: 68% center; }
+.cl-hero > figure > :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 68% center; }
 .cl-hero-copy { position: relative; z-index: 1; max-width: 56%; padding: 26px 32px; pointer-events: none; background: linear-gradient(to right, rgba(237, 243, 252, .96) 0%, rgba(237, 243, 252, .82) 62%, rgba(237, 243, 252, 0) 100%); }
 .cl-hero-copy h1 { margin: 0; font-size: 28px; color: var(--mt-blue-900); }
 .cl-hero-slogan { margin: 6px 0 0; font-size: 17px; font-weight: 700; color: var(--mt-blue-700); letter-spacing: 1px; }
