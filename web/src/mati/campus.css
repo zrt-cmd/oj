@@ -3,6 +3,11 @@
 
 .cs-space { padding-top: 40px; }
 .cs-head { margin-bottom: 26px; }
+/* 登录后页头：校徽交互动效横幅 + 左侧文案 scrim */
+.cs-hero { position: relative; overflow: hidden; border-radius: var(--mt-radius); border: 1px solid var(--mt-blue-100); background: #edf3fc; min-height: clamp(220px, 22vw, 300px); display: flex; align-items: center; margin-bottom: 26px; }
+.cs-hero-seal { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.cs-hero-copy { position: relative; z-index: 1; max-width: 56%; padding: 26px 32px; background: linear-gradient(to right, rgba(237, 243, 252, .96) 0%, rgba(237, 243, 252, .82) 62%, rgba(237, 243, 252, 0) 100%); }
+.cs-hero-slogan { margin: 6px 0 0; font-size: 17px; font-weight: 700; color: var(--mt-blue-700); letter-spacing: 1px; }
 .cs-head-title { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .cs-head-title h1 { margin: 0; font-size: 28px; color: var(--mt-blue-900); }
 .cs-head-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; font-size: 13px; color: var(--mt-muted); }
@@ -85,6 +90,9 @@ button.cs-class-card[aria-pressed="true"] { border-color: var(--mt-blue-500); bo
 @media (max-width: 900px) {
   .cs-space { padding-top: 28px; }
   .cs-head-title h1 { font-size: 24px; }
+  .cs-hero { flex-direction: column; align-items: stretch; min-height: 0; }
+  .cs-hero-copy { max-width: none; padding: 20px 20px 12px; background: none; }
+  .cs-hero-seal { position: static; height: auto; aspect-ratio: 32 / 15; }
   .cs-class-grid, .cs-done-grid, .cs-form-grid, .cs-check-grid { grid-template-columns: 1fr; }
   .cs-form { flex-direction: column; align-items: stretch; }
   .cs-form .cs-input { width: 100%; min-width: 0; }

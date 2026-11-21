@@ -110,15 +110,19 @@ export default function CampusSpace({ user, onLogin, onAuth }: {
   const isTeacher = me.role === "teacher" || me.is_staff;
   return (
     <section className="mt-band cs-space" aria-label="高校空间">
-      <header className="cs-head">
-        <div className="cs-head-title">
-          <h1>高校空间</h1>
-          <DemoBadge text="纯前端演示 · 演示脚本，非真实评测" />
+      <header className="cs-hero">
+        <iframe className="cs-hero-seal" src="/media/seal/index.html" title="校徽莫比乌斯环交互动效" />
+        <div className="cs-hero-copy">
+          <div className="cs-head-title">
+            <h1>高校空间</h1>
+            <DemoBadge text="纯前端演示 · 演示脚本，非真实评测" />
+          </div>
+          <p className="cs-hero-slogan">教与学，同环而行。</p>
+          <p className="cs-head-sub">
+            <span className="mt-chip">{isTeacher ? "教师视图" : "学生视图"}</span>
+            <span>{me.first_name}（{me.username}），{isTeacher ? "在这里管理班级、布置作业并查看成绩。" : "在这里加入班级、跟进作业完成度。"}</span>
+          </p>
         </div>
-        <p className="cs-head-sub">
-          <span className="mt-chip">{isTeacher ? "教师视图" : "学生视图"}</span>
-          <span>{me.first_name}（{me.username}），{isTeacher ? "在这里管理班级、布置作业并查看成绩。" : "在这里加入班级、跟进作业完成度。"}</span>
-        </p>
       </header>
       {isTeacher ? <TeacherView me={me} /> : <StudentView me={me} />}
     </section>
