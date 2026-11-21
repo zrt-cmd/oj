@@ -320,3 +320,6 @@
 @media (min-width: 901px) {
   .cs-student-grid, .cs-teacher-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
 }
+
+/* 侧栏内卡高度自适应：height:100% 会按侧栏全高算导致溢出 grid 底（多白块） */
+.cs-side .mt-card { height: auto; }
