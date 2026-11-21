@@ -3,6 +3,16 @@
    覆盖公开层规则时统一加 .mati / .mt-card 前缀提高优先级（mati.css 可能后加载）。 */
 
 .cs-space { padding-top: 40px; }
+/* 力扣式无缝：板块 gap 0 + 简单线分界，去圆角卡片 */
+.cs-space .mt-card { border: none; border-radius: 0; box-shadow: none; }
+.cs-hero { margin-bottom: 0; border: none; border-bottom: 1px solid var(--mt-hair); border-radius: 0; }
+.cs-stats { gap: 0; margin-bottom: 0; }
+.cs-stat { border: none; border-radius: 0; border-right: 1px solid var(--mt-hair); }
+.cs-stat:last-child { border-right: none; }
+.cs-student-grid, .cs-teacher-grid { gap: 0; }
+.cs-student-grid > * + *, .cs-teacher-grid > * + * { border-left: 1px solid var(--mt-hair); }
+.cs-sec { margin-bottom: 0; padding: 18px 0; border-top: 1px solid var(--mt-hair); }
+.cs-tabs { border-color: var(--mt-hair); }
 @media (min-width: 1800px) {
   .cs-student-grid { grid-template-columns: 320px minmax(0, 1fr); gap: 28px; }
   .cs-teacher-grid { grid-template-columns: 280px minmax(0, 1fr); gap: 28px; }
@@ -138,7 +148,7 @@
 @media (max-width: 900px) {
   .cs-space { padding-top: 28px; }
   /* 华为式：单张圆角卡，动图原比例铺满，文案叠左 scrim */
-  .cs-hero { display: block; aspect-ratio: 32 / 15; min-height: 0; border-radius: 12px; margin-bottom: 18px; }
+  .cs-hero { display: block; aspect-ratio: 32 / 15; min-height: 0; border-radius: 0; margin-bottom: 0; }
   .cs-hero-seal { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; }
   .cs-hero-copy { position: absolute; inset: 0; max-width: 72%; padding: 12px 16px; display: flex; flex-direction: column; justify-content: center; gap: 2px;
     background: linear-gradient(to right, rgba(237, 243, 252, .95) 0%, rgba(237, 243, 252, .72) 58%, rgba(237, 243, 252, 0) 100%); }
@@ -147,9 +157,12 @@
   .cs-head-sub { display: none; }
 
   /* 统计 2×2 */
-  .cs-stats { grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 18px; }
+  .cs-stats { grid-template-columns: repeat(2, 1fr); gap: 0; margin-bottom: 0; }
   .cs-stat { padding: 12px 16px; }
+  .cs-stat:nth-child(odd) { border-right: 1px solid var(--mt-hair); }
+  .cs-stat:nth-child(-n+2) { border-bottom: 1px solid var(--mt-hair); }
   .cs-stat-num { font-size: 22px; }
+  .cs-student-grid > * + *, .cs-teacher-grid > * + * { border-left: none; border-top: 1px solid var(--mt-hair); }
 
   /* 学生：单列；班级卡横滑；作业行堆叠 */
   .cs-student-grid, .cs-teacher-grid { grid-template-columns: 1fr; gap: 18px; }
