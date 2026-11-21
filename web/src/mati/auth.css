@@ -7,7 +7,11 @@
 .mt-auth-switch { display: inline-flex; align-items: center; gap: 2px; border: none; background: none; padding: 4px; font: inherit; font-size: 14px; font-weight: 600; color: var(--mt-blue-500); cursor: pointer; }
 .mt-auth-switch:hover { text-decoration: underline; }
 .mati .mt-auth-mode { margin: 0 0 36px; font-size: 16px; font-weight: 700; color: #111; }
-.mt-auth-page input { box-sizing: border-box; width: 100%; margin-bottom: 24px; padding: 15px 16px; border: 1px solid #d9d9d9; border-radius: 8px; background: transparent; color: #111; font: inherit; font-size: 14px; }
+.mt-auth-page input { box-sizing: border-box; width: 100%; margin-bottom: 24px; padding: 15px 16px; border: 1px solid #d9d9d9; border-radius: 8px; background: #fff; color: #111; font: inherit; font-size: 14px; }
+/* 浏览器自动填充的蓝底也压成白底 */
+.mt-auth-page input:-webkit-autofill,
+.mt-auth-page input:-webkit-autofill:hover,
+.mt-auth-page input:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 1000px #fff inset; -webkit-text-fill-color: #111; caret-color: #111; }
 .mt-auth-page input::placeholder { color: #8c8c8c; }
 .mt-auth-page input:focus { border-color: #111; }
 .mati .mt-auth-page input:focus-visible { outline: none; } /* 华为式：聚焦只变描边色 */
