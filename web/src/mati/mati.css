@@ -175,16 +175,35 @@ body {
 @media (max-width: 1100px) {
   .mt-hero { min-height: 0; flex-direction: column; align-items: stretch; }
   .mt-hero .copy { padding: 40px 32px 20px; max-width: none; }
-  .mt-hero figure { position: relative; inset: auto; width: 100%; height: clamp(220px, 60vw, 380px); }
-  .mt-hero figure > :is(img, video) { object-position: 68% center; }
-  .mt-hero figure::after { content: ""; position: absolute; inset: 0 0 auto; height: 12%; pointer-events: none; background: linear-gradient(#f4f6ff, transparent); }
+  /* 华为式紧凑卡：动图按原比例 32/15 嵌入，不拉高 */
+  .mt-hero figure { position: relative; inset: auto; width: 100%; height: auto; aspect-ratio: 32 / 15; border-radius: 12px; overflow: hidden; }
+  .mt-hero figure > :is(img, video) { object-fit: cover; object-position: 68% center; }
+  .mt-hero iframe { display: block; width: 100%; height: 100%; border: 0; }
 }
 @media (max-width: 900px) {
-  .mt-nav { padding: 0 16px; gap: 12px; }
+  .mt-nav { padding: 0 16px; gap: 10px; }
   .mt-nav .links { display: none; }
-  .mt-hero .copy { padding: 32px 20px 16px; }
-  .mt-hero h1, .mt-hero h1.agent, .mt-hero h1.oneline { font-size: 30px; }
-  .mt-band { padding: 0 16px 28px; }
+  .mt-nav .auth { gap: 8px; }
+  .mt-nav .auth span { font-size: 12px; white-space: nowrap; }
+  .mt-nav .auth .mt-btn { padding: 6px 14px; font-size: 12px; white-space: nowrap; }
+  .mt-brand small { display: none; }
+  .mt-hero { padding: 16px 16px 0; gap: 12px; }
+  .mt-hero .copy { padding: 4px 4px 0; }
+  .mt-hero h1, .mt-hero h1.agent, .mt-hero h1.oneline { font-size: 26px; }
+  .mt-pipes { font-size: 12px; margin-bottom: 14px; }
+  .mt-pipes span + span::before { margin: 0 8px; }
+  .mt-hero .cta .mt-btn { padding: 8px 22px; font-size: 14px; }
+  .mt-hero .cta .mt-btn-pill { padding: 9px 24px; }
+  .mt-band { padding: 0 16px 22px; }
+  .mt-hero + .mt-band { margin-top: 18px; }
+  .mt-values > div { padding: 16px 18px; }
+  .mt-values h3 { font-size: 14px; }
+  .mt-values p { font-size: 12px; }
+  .mt-campus-copy { padding: 16px 16px 12px; }
+  .mt-stub-head h1 { font-size: 22px; }
+  .mt-stub p { font-size: 13px; margin-bottom: 14px; }
+  .mt-stub .mt-card { padding: 20px 18px; }
+  .mt-cloud-entry figure { height: auto; aspect-ratio: 32 / 15; }
   .mt-values { grid-template-columns: 1fr; }
   .mt-values > div + div { border-left: none; border-top: 1px solid var(--mt-blue-100); }
   .mt-papers { flex-direction: column; align-items: flex-start; }
