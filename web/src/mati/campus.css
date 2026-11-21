@@ -227,3 +227,15 @@
 .cs-stat-icon--pass { background: linear-gradient(135deg, #0f7a4d, var(--mt-ok)); }
 .cs-stat-icon--flag { background: linear-gradient(135deg, var(--mt-blue-900), var(--mt-blue-700)); }
 .cs-stat-num { font-size: 24px; }
+
+/* 移动档统计：华为式四连排图标入口，动图正下方，无卡片包裹 */
+@media (max-width: 900px) {
+  .cs-stats { grid-template-columns: repeat(4, 1fr); gap: 0; margin-bottom: 16px; }
+  .cs-stat { border: none; border-radius: 0; background: transparent; padding: 10px 4px; gap: 4px; }
+  .cs-stat:nth-child(odd) { border-right: none; }
+  .cs-stat:nth-child(-n+2) { border-bottom: none; }
+  .cs-stat-icon { width: 34px; height: 34px; border-radius: 9px; }
+  .cs-stat-icon svg { width: 18px; height: 18px; }
+  .cs-stat-num { font-size: 18px; }
+  .cs-stat-label { font-size: 11px; }
+}
