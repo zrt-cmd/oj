@@ -8,7 +8,8 @@
 .mt-auth input { box-sizing: border-box; width: 100%; margin-bottom: 14px; padding: 12px 14px; border: 1px solid #d9d9d9; border-radius: 8px; background: #fff; color: #111; font: inherit; }
 .mt-auth input::placeholder { color: #8c8c8c; }
 .mt-auth input:focus { border-color: #111; }
-.mt-auth input:focus:not(:focus-visible) { outline: none; }
+/* 华为式：聚焦只变描边色，不要蓝色外环（键盘焦点仍有黑描边变化可辨） */
+.mati .mt-auth input:focus-visible { outline: none; }
 .mt-auth-pw { position: relative; }
 .mt-auth-pw input { padding-right: 46px; }
 .mt-auth-eye { position: absolute; right: 10px; top: 12px; border: none; background: none; padding: 4px; color: #8c8c8c; cursor: pointer; }
