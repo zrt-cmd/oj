@@ -194,3 +194,8 @@
   .cs-student-grid > * + *, .cs-teacher-grid > * + * { border-left: none; border-top: 1px solid var(--mt-hair); }
   .cs-hero { border-radius: 0; margin-bottom: 0; }
 }
+
+/* 列拉伸满高 + 整块白底：侧栏不再短一截，分界线贯穿全高 */
+.cs-student-grid, .cs-teacher-grid { align-items: stretch; background: var(--mt-surface); }
+.cs-side { position: static; background: var(--mt-surface); }
+.cs-side .mt-card { height: 100%; box-sizing: border-box; }
