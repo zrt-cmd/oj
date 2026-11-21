@@ -1,0 +1,31 @@
+/* 认证模态：华为式黑白主体（黑标题/灰描边输入/分隔线），仅提交键与切换链接用品牌蓝 */
+.mati .mt-auth { width: 420px; padding: 32px 36px 26px; border-radius: 12px; }
+.mt-auth-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 30px; }
+.mati .mt-auth-head h2 { margin: 0; font-size: 22px; font-weight: 800; color: #111; }
+.mt-auth-switch { border: none; background: none; padding: 4px; font: inherit; font-size: 13px; font-weight: 600; color: var(--mt-blue-500); cursor: pointer; }
+.mt-auth-switch:hover { text-decoration: underline; }
+.mati .mt-auth-mode { margin: 0 0 18px; font-size: 15px; font-weight: 700; color: #111; }
+.mt-auth input { box-sizing: border-box; width: 100%; margin-bottom: 14px; padding: 12px 14px; border: 1px solid #d9d9d9; border-radius: 8px; background: #fff; color: #111; font: inherit; }
+.mt-auth input::placeholder { color: #8c8c8c; }
+.mt-auth input:focus { border-color: #111; }
+.mt-auth input:focus:not(:focus-visible) { outline: none; }
+.mt-auth-pw { position: relative; }
+.mt-auth-pw input { padding-right: 46px; }
+.mt-auth-eye { position: absolute; right: 10px; top: 12px; border: none; background: none; padding: 4px; color: #8c8c8c; cursor: pointer; }
+.mt-auth-eye:hover { color: #111; }
+.mati .mt-auth-submit { width: 100%; margin-top: 6px; padding: 12px; font-size: 15px; }
+.mt-auth-help { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; font-size: 13px; }
+.mt-auth-help button { border: none; background: none; padding: 2px; font: inherit; font-size: 13px; color: #111; cursor: pointer; }
+.mt-auth-help button:hover { color: var(--mt-blue-500); }
+.mt-auth-help i { width: 1px; height: 12px; background: #d9d9d9; }
+.mt-auth-divider { height: 1px; background: #e8e8e8; margin: 22px 0 16px; }
+.mt-auth-accounts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; font-size: 13px; color: #111; }
+.mt-auth-accounts button { border: none; background: none; padding: 2px; font: inherit; font-size: 13px; color: #111; cursor: pointer; }
+.mt-auth-accounts button:hover { color: var(--mt-blue-500); }
+.mt-auth-accounts i { width: 1px; height: 12px; background: #d9d9d9; }
+.mt-auth .mt-notice { margin-top: 14px; }
+@media (max-width: 900px) {
+  .mati .mt-auth { width: 100%; padding: 26px 22px 20px; }
+  .mt-auth-head { margin-bottom: 22px; }
+  .mati .mt-auth-head h2 { font-size: 19px; }
+}
