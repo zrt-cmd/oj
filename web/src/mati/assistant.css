@@ -1,5 +1,10 @@
 .zh-orb,.zh-panel { position:fixed; z-index:36; right:24px; bottom:max(24px,env(safe-area-inset-bottom)); }
 .mati .zh-orb { width:70px; height:70px; padding:0; background:transparent; border:0; touch-action:none; user-select:none; cursor:grab; filter:drop-shadow(0 3px 4px #284b7529); }
+.mati .zh-orb { -webkit-tap-highlight-color:transparent; }
+.mati .zh-orb:focus-visible { outline:none; filter:drop-shadow(0 0 1px white) drop-shadow(0 0 2px #16467c); }
+@media (forced-colors:active) {
+  .mati .zh-orb:focus-visible { border-radius:50%; outline:2px solid Highlight; filter:none; }
+}
 .zh-orb canvas,.zh-stage canvas { display:block; width:100%; height:100%; }
 .zh-panel { box-sizing:border-box; display:flex; flex-direction:column; width:min(394px,calc(100vw - 16px)); height:min(502px,calc(100dvh - 76px)); overflow:hidden; border:1px solid #bfcee1; border-radius:20px; color:#172f4b; background:linear-gradient(145deg,#fbfdff,#f2f7fd 75%,#fff); box-shadow:0 19px 60px #16335b2c,0 2px 8px #294d7619; font:15px/1.55 "Microsoft YaHei UI",sans-serif; }
 .zh-panel button { color:inherit; border:0; background:transparent; font:inherit; cursor:pointer; }
