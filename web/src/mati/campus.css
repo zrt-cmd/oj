@@ -290,3 +290,10 @@
   .cs-space .cs-tabs { border: 1px solid var(--mt-hair); border-bottom: none; border-radius: 8px 8px 0 0; }
   .cs-space .mt-card.cs-panel { border: 1px solid var(--mt-hair); border-top: none; border-radius: 0 0 8px 8px; }
 }
+
+/* 移动班级 chip 闭合圆角卡：选中=蓝描边+底部蓝条，未选中=发丝描边，不再裸边 */
+@media (max-width: 900px) {
+  .cs-side-list .cs-page-track { gap: 10px; }
+  .cs-side-item { flex: 0 0 calc(50% - 5px); border: 1px solid var(--mt-blue-100); border-radius: 8px; }
+  .cs-side-item[aria-pressed="true"] { border-color: var(--mt-blue-700); background: #f3f7fb; box-shadow: inset 0 -2px 0 var(--mt-blue-700); }
+}
