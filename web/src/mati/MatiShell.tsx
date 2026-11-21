@@ -3,16 +3,18 @@ import Home from "./Home";
 import CampusSpace from "./CampusSpace";
 import CloudSpace, { type Attachment } from "./CloudSpace";
 import GlobalAssistant from "./GlobalAssistant";
-import AuthModal, { type AuthTab } from "./AuthModal";
+import AuthPage, { type AuthTab } from "./AuthPage";
 import { getSession, signIn, signOut, type DemoUser } from "./mockApi";
 import "./mati.css";
 
 /** 知环外壳：纯前端演示阶段，会话走 mockApi 且全站一致；接真后端时换数据层。 */
 export default function MatiShell() {
-  const [auth, setAuth] = useState<AuthTab | null>(null);
   const [route, setRoute] = useState(() => window.location.hash);
   const isCampus = route.startsWith("#/campus");
   const isCode = route === "#/code";
+  const isAuth = route.startsWith("#/login") || route.startsWith("#/register");
+  const authTab: AuthTab = route.startsWith("#/register") ? "register" : "login";
+  const returnTo = useRef("#/");
   const [user, setUser] = useState<DemoUser | null>(() => getSession());
   const [accountNotice, setAccountNotice] = useState("");
   const [assistantSession, setAssistantSession] = useState(0);
@@ -35,24 +37,18 @@ export default function MatiShell() {
     if (id) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
   }, [route, isCampus, isCode]);
 
-  // inert 会立刻 blur 背景焦点，故在点击时记录 opener，关闭后归还
-  const opener = useRef<HTMLElement | null>(null);
+  // 登录/注册为独立路由页（华为式）；记录来源路由，登录成功后回到原处
   const openAuth = useCallback((t: AuthTab) => {
-    opener.current = document.activeElement as HTMLElement | null;
-    setAuth(t);
-  }, []);
-  const closeAuth = useCallback(() => {
-    setAuth(null);
-    const back = opener.current;
-    requestAnimationFrame(() => back?.focus?.());
-  }, []);
+    if (!route.startsWith("#/login") && !route.startsWith("#/register")) returnTo.current = route || "#/";
+    window.location.hash = t === "login" ? "#/login" : "#/register";
+  }, [route]);
 
   const doLogin = useCallback(async (username: string, password: string) => {
     const u = await signIn(username, password);
     setUser(u);
     setAccountNotice("");
-    closeAuth();
-  }, [closeAuth]);
+    window.location.hash = returnTo.current || "#/";
+  }, []);
 
   const doLogout = useCallback(async () => {
     try {
@@ -81,8 +77,7 @@ export default function MatiShell() {
 
   return (
     <div className="mati">
-      {/* 模态打开时背景 inert：焦点与读屏都不漏出去 */}
-      <div inert={auth !== null}>
+      <div>
         <nav className="mt-nav">
           <a
             className="mt-brand" href="#/" aria-label="知环首页"
@@ -91,7 +86,7 @@ export default function MatiShell() {
             <img className="mt-brand-mark" src="/brand/zhihuan-mark.svg" alt="" width={904} height={328} />
             <img className="mt-brand-word" src="/brand/zhihuan-wordmark-latin.svg" alt="ZHIHUAN 知环" width={527} height={96} />
           </a>
-          <div className="links">
+          <div className="links" hidden={isAuth}>
             <a href="#/campus">高校空间</a>
             <a href="#/code">云码空间</a>
             <a href="#preview">题库</a>
@@ -99,7 +94,7 @@ export default function MatiShell() {
             <a href="#about">平台介绍</a>
           </div>
           <div className="auth">
-            {user ? <>
+            {isAuth ? <a className="mt-nav-login" href="#/">首页</a> : user ? <>
               <span>{user.username} · {user.role === "teacher" ? "教师" : "学生"}</span>
               <button className="mt-nav-login" onClick={doLogout}>退出登录</button>
               {accountNotice && <span role="status">{accountNotice}</span>}
@@ -109,15 +104,15 @@ export default function MatiShell() {
             </>}
           </div>
         </nav>
-        {isCampus ? <CampusSpace user={user} onLogin={() => openAuth("login")} /> : isCode
+        {isAuth ? <AuthPage tab={authTab} onLogin={doLogin} onSwitch={openAuth} />
+          : isCampus ? <CampusSpace user={user} onLogin={() => openAuth("login")} /> : isCode
           ? <CloudSpace user={user} onLogin={() => openAuth("login")}
               onAttach={item => { setAttachment(item); setAssistantOpen(true); }} />
           : <Home onAuth={openAuth} />}
-        <GlobalAssistant key={assistantSession} page={isCampus ? "高校空间" : isCode ? "云码空间" : "首页"}
-          open={assistantOpen} setOpen={setAssistantOpen} blocked={auth !== null}
-          attachment={attachment} clearAttachment={() => setAttachment(null)} />
+        {!isAuth && <GlobalAssistant key={assistantSession} page={isCampus ? "高校空间" : isCode ? "云码空间" : "首页"}
+          open={assistantOpen} setOpen={setAssistantOpen} blocked={false}
+          attachment={attachment} clearAttachment={() => setAttachment(null)} />}
       </div>
-      {auth && <AuthModal tab={auth} onTab={setAuth} onClose={closeAuth} onLogin={doLogin} />}
     </div>
   );
 }

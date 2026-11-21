@@ -7,7 +7,7 @@ import {
 import { EmptyState, ErrorState, Forbidden, Skeleton } from "./States";
 import { cell, type Tone } from "../school/status";
 import { usePolling } from "../school/usePoll";
-import type { AuthTab } from "./AuthModal";
+import type { AuthTab } from "./AuthPage";
 import "./campus.css";
 
 /* ---------- 数据加载：状态四件套统一入口 ---------- */

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DIFF_LABEL, PUBLIC_PROBLEMS } from "./mock";
 import { DemoBadge } from "./States";
-import type { AuthTab } from "./AuthModal";
+import type { AuthTab } from "./AuthPage";
 import HeroArtwork from "./HeroArtwork";
 
 /** 公开首页：课堂横幅、价值带、题库预览、论文学习带与页脚。 */

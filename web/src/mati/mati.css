@@ -29,6 +29,7 @@ body {
 .mati .mt-brand { color: var(--mt-blue-900); } /* 压过 .mati a 链接色 */
 .mt-brand small { font-size: 11px; font-weight: 400; color: var(--mt-muted); letter-spacing: 0; }
 .mt-nav .links { display: flex; gap: 4px; flex: 1; }
+.mt-nav .links[hidden] { display: none; } /* 认证页极简导航（华为式） */
 .mt-nav .links a { color: var(--mt-ink); padding: 6px 12px; border-radius: 6px; }
 .mt-nav .links a:hover { background: var(--mt-bg); color: var(--mt-blue-700); }
 .mt-nav .auth { display: flex; gap: 10px; margin-left: auto; }

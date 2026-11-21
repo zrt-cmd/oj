@@ -1,32 +1,39 @@
-/* 认证模态：华为式黑白主体（黑标题/灰描边输入/分隔线），仅提交键与切换链接用品牌蓝 */
-.mati .mt-auth { width: 420px; padding: 32px 36px 26px; border-radius: 12px; }
-.mt-auth-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 30px; }
-.mati .mt-auth-head h2 { margin: 0; font-size: 22px; font-weight: 800; color: #111; }
-.mt-auth-switch { border: none; background: none; padding: 4px; font: inherit; font-size: 13px; font-weight: 600; color: var(--mt-blue-500); cursor: pointer; }
+/* 认证独立页（华为式）：灰底 + 居中大卡 + 黑白主体；仅提交键/切换链接用品牌蓝 */
+.mt-auth-page { min-height: calc(100vh - 60px); box-sizing: border-box; background: #f0f2f5; display: flex; flex-direction: column; align-items: center; padding: 48px 16px 40px; }
+.mt-auth-card { width: min(840px, 100%); box-sizing: border-box; background: #f8f9fa; border-radius: 12px; padding: 64px 96px 48px; }
+.mt-auth-inner { max-width: 640px; margin: 0 auto; }
+.mt-auth-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 56px; }
+.mati .mt-auth-head h2 { margin: 0; font-size: 24px; font-weight: 800; color: #111; }
+.mt-auth-switch { display: inline-flex; align-items: center; gap: 2px; border: none; background: none; padding: 4px; font: inherit; font-size: 14px; font-weight: 600; color: var(--mt-blue-500); cursor: pointer; }
 .mt-auth-switch:hover { text-decoration: underline; }
-.mati .mt-auth-mode { margin: 0 0 18px; font-size: 15px; font-weight: 700; color: #111; }
-.mt-auth input { box-sizing: border-box; width: 100%; margin-bottom: 14px; padding: 12px 14px; border: 1px solid #d9d9d9; border-radius: 8px; background: #fff; color: #111; font: inherit; }
-.mt-auth input::placeholder { color: #8c8c8c; }
-.mt-auth input:focus { border-color: #111; }
-/* 华为式：聚焦只变描边色，不要蓝色外环（键盘焦点仍有黑描边变化可辨） */
-.mati .mt-auth input:focus-visible { outline: none; }
+.mati .mt-auth-mode { margin: 0 0 36px; font-size: 16px; font-weight: 700; color: #111; }
+.mt-auth-page input { box-sizing: border-box; width: 100%; margin-bottom: 24px; padding: 15px 16px; border: 1px solid #d9d9d9; border-radius: 8px; background: transparent; color: #111; font: inherit; font-size: 14px; }
+.mt-auth-page input::placeholder { color: #8c8c8c; }
+.mt-auth-page input:focus { border-color: #111; }
+.mati .mt-auth-page input:focus-visible { outline: none; } /* 华为式：聚焦只变描边色 */
 .mt-auth-pw { position: relative; }
-.mt-auth-pw input { padding-right: 46px; }
-.mt-auth-eye { position: absolute; right: 10px; top: 12px; border: none; background: none; padding: 4px; color: #8c8c8c; cursor: pointer; }
+.mt-auth-pw input { padding-right: 48px; }
+.mt-auth-eye { position: absolute; right: 12px; top: 14px; border: none; background: none; padding: 4px; color: #8c8c8c; cursor: pointer; }
 .mt-auth-eye:hover { color: #111; }
-.mati .mt-auth-submit { width: 100%; margin-top: 6px; padding: 12px; font-size: 15px; }
-.mt-auth-help { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; font-size: 13px; }
-.mt-auth-help button { border: none; background: none; padding: 2px; font: inherit; font-size: 13px; color: #111; cursor: pointer; }
+.mati .mt-auth-submit { width: 100%; margin-top: 12px; padding: 15px; font-size: 15px; }
+.mt-auth-help { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 24px; font-size: 14px; }
+.mt-auth-help button { border: none; background: none; padding: 2px; font: inherit; font-size: 14px; color: #111; cursor: pointer; }
 .mt-auth-help button:hover { color: var(--mt-blue-500); }
 .mt-auth-help i { width: 1px; height: 12px; background: #d9d9d9; }
-.mt-auth-divider { height: 1px; background: #e8e8e8; margin: 22px 0 16px; }
-.mt-auth-accounts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; font-size: 13px; color: #111; }
-.mt-auth-accounts button { border: none; background: none; padding: 2px; font: inherit; font-size: 13px; color: #111; cursor: pointer; }
+.mt-auth-divider { height: 1px; background: #e8e8e8; margin: 40px 0 24px; }
+.mt-auth-accounts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; font-size: 14px; color: #111; }
+.mt-auth-acct { display: inline-flex; align-items: center; gap: 16px; }
+.mt-auth-accounts button { border: none; background: none; padding: 2px; font: inherit; font-size: 14px; color: #111; cursor: pointer; }
 .mt-auth-accounts button:hover { color: var(--mt-blue-500); }
 .mt-auth-accounts i { width: 1px; height: 12px; background: #d9d9d9; }
-.mt-auth .mt-notice { margin-top: 14px; }
+.mt-auth-page .mt-notice { margin-top: 20px; }
+.mt-auth-foot { margin: 24px 0 0; font-size: 12px; color: #8c8c8c; text-align: center; }
 @media (max-width: 900px) {
-  .mati .mt-auth { width: 100%; padding: 26px 22px 20px; }
-  .mt-auth-head { margin-bottom: 22px; }
-  .mati .mt-auth-head h2 { font-size: 19px; }
+  .mt-auth-page { padding: 24px 12px 28px; }
+  .mt-auth-card { padding: 36px 22px 28px; }
+  .mt-auth-head { margin-bottom: 32px; }
+  .mati .mt-auth-head h2 { font-size: 20px; }
+  .mati .mt-auth-mode { margin-bottom: 24px; }
+  .mt-auth-page input { margin-bottom: 16px; padding: 12px 14px; }
+  .mt-auth-divider { margin: 28px 0 18px; }
 }
