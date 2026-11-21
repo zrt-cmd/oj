@@ -21,6 +21,11 @@ body {
 }
 .mt-brand { display: flex; align-items: center; gap: 10px; color: var(--mt-blue-900); font-size: 18px; font-weight: 800; letter-spacing: 1px; }
 .mt-brand img { display: block; height: 30px; width: auto; }
+/* 华为式品牌区：符号+字标分离矢量 */
+.mt-brand .mt-brand-mark { height: 26px; }
+.mt-brand .mt-brand-word { height: 19px; }
+.mt-nav-login { background: none; border: none; padding: 6px 8px; font: inherit; font-weight: 600; color: var(--mt-ink); cursor: pointer; }
+.mt-nav-login:hover { color: var(--mt-blue-500); }
 .mati .mt-brand { color: var(--mt-blue-900); } /* 压过 .mati a 链接色 */
 .mt-brand small { font-size: 11px; font-weight: 400; color: var(--mt-muted); letter-spacing: 0; }
 .mt-nav .links { display: flex; gap: 4px; flex: 1; }
@@ -186,7 +191,9 @@ body {
   .mt-nav .auth { gap: 8px; }
   .mt-nav .auth span { font-size: 12px; white-space: nowrap; }
   .mt-nav .auth .mt-btn { padding: 6px 14px; font-size: 12px; white-space: nowrap; }
-  .mt-brand small { display: none; }
+  .mt-nav-login { font-size: 12px; padding: 6px 4px; }
+  .mt-brand .mt-brand-mark { height: 22px; }
+  .mt-brand .mt-brand-word { height: 16px; }
   .mt-hero { padding: 16px 16px 0; gap: 12px; }
   .mt-hero .copy { padding: 4px 4px 0; }
   .mt-hero h1, .mt-hero h1.agent, .mt-hero h1.oneline { font-size: 26px; }

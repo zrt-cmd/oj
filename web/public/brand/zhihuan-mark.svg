@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="904" height="328" viewBox="144 297 904 328" role="img" aria-labelledby="title">
+  <title id="title">知环 · 蓝银无限折带</title>
+  <defs>
+    <linearGradient id="blue" gradientUnits="userSpaceOnUse" x1="535" y1="316" x2="620" y2="619">
+      <stop stop-color="#0042ee"/><stop offset=".47" stop-color="#003fdf"/><stop offset="1" stop-color="#0038d5"/>
+    </linearGradient>
+    <linearGradient id="return" gradientUnits="userSpaceOnUse" x1="778" y1="404" x2="872" y2="587">
+      <stop stop-color="#0232b1"/><stop offset=".36" stop-color="#0038ce"/><stop offset="1" stop-color="#003fe9"/>
+    </linearGradient>
+    <linearGradient id="silver" gradientUnits="userSpaceOnUse" x1="504" y1="501" x2="576" y2="579">
+      <stop stop-color="#c2d0e0"/><stop offset=".63" stop-color="#ced8e6"/><stop offset="1" stop-color="#dde4ee"/>
+    </linearGradient>
+    <linearGradient id="reverse" gradientUnits="userSpaceOnUse" x1="580" y1="341" x2="630" y2="619">
+      <stop stop-color="#032378"/><stop offset=".6" stop-color="#02227b"/><stop offset="1" stop-color="#031e70"/>
+    </linearGradient>
+    <clipPath id="ribbon">
+      <path clip-rule="evenodd" d="M652.5 422.5 C580 371 479 299.3 370 299.3 C250 299.3 146.5 378.5 146.5 474.5 C146.5 550.3 219 622.2 320.6 622.2 C415.7 622.2 504.6 585.2 591 521.9 C669 573.9 738.6 621.6 838.9 621.6 C952 621.6 1045.7 550.5 1045.7 449.2 C1045.7 369 972.5 321.4 874.4 321.4 C786.7 321.4 715.5 366.5 652.5 422.5 Z
+      M562.5 481.2 C497.9 437.3 450.4 405.8 385.1 405.8 C324 405.8 260.8 437.8 260.8 479.2 C260.8 521.5 321.3 550.6 384.4 550.6 C446.8 550.6 503.6 526.3 526 508.4 Z
+      M688.7 457.4 C708 450 723 436.3 741.5 425.4 C817.4 384.6 905.2 387.3 956 420.7 C991.3 443.4 1005.5 477.4 987.4 506.4 C968.9 536.6 926.6 548 889.5 547.8 C815 547.8 753.8 508.1 688.7 457.4 Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#ribbon)">
+    <path fill="url(#blue)" d="M144 297h904v328H144z"/>
+    <path fill="url(#return)" d="M652.5 422.5 C654.6 444.9 665 454.3 688.7 457.4 C797 495 900 567 971 526 C1016 498 1044 453 1041 411 L1052 428 L1052 628 H585 L591 521.9 Z"/>
+    <path fill="url(#reverse)" d="M270 451 C238 478.5 209 517.3 209 554 C209 571.5 216 586.5 230.7 599.6 L248 625 H380 C435 605 492 541 526 508.4 L468 521 L335 520 Z"/>
+    <path fill="url(#silver)" d="M652.5 422.5 C626 444.9 590 461.8 562.5 481.2 L526 508.4 C475 552 419.5 607.7 359.5 620.1 L373 627 C453 621 538 577 591 521.9 C616.9 491.8 641.8 453 652.5 422.5 Z"/>
+    <path fill="url(#reverse)" d="M740 426 C796.6 387 864.8 340.5 933.7 340.5 C970 340.5 995.8 349 1018 373 L1041 405 C1044 437.3 1034.7 463.5 1017.6 487.1 C1014.6 468.7 1007.7 462.1 988 446.5 C934 398 849 377 740 426 Z"/>
+  </g>
+</svg>

@@ -75,8 +75,8 @@ export default function MatiShell() {
     document.querySelector('meta[name="description"]')?.setAttribute("content",
       "知环：广州理工程序设计教学平台——真实隔离判题、AI 助教引导、班级作业与成绩。");
     const icon = document.querySelector('link[rel="icon"]');
-    icon?.setAttribute("href", "/brand/zhihuan-mark-64.png");
-    icon?.setAttribute("type", "image/png");
+    icon?.setAttribute("href", "/brand/zhihuan-mark.svg");
+    icon?.setAttribute("type", "image/svg+xml");
   }, []);
 
   return (
@@ -88,8 +88,8 @@ export default function MatiShell() {
             className="mt-brand" href="#/" aria-label="知环首页"
             onClick={() => window.scrollTo({ top: 0 })}
           >
-            <img src="/brand/zhihuan-logo.webp" alt="知环" width={800} height={400} />
-            <small>广州理工</small>
+            <img className="mt-brand-mark" src="/brand/zhihuan-mark.svg" alt="" width={904} height={328} />
+            <img className="mt-brand-word" src="/brand/zhihuan-wordmark.svg" alt="知环" width={536} height={250} />
           </a>
           <div className="links">
             <a href="#/campus">高校空间</a>
@@ -101,10 +101,10 @@ export default function MatiShell() {
           <div className="auth">
             {user ? <>
               <span>{user.username} · {user.role === "teacher" ? "教师" : "学生"}</span>
-              <button className="mt-btn mt-btn-pill" onClick={doLogout}>退出登录</button>
+              <button className="mt-nav-login" onClick={doLogout}>退出登录</button>
               {accountNotice && <span role="status">{accountNotice}</span>}
             </> : <>
-              <button className="mt-btn mt-btn-ghost" onClick={() => openAuth("login")}>登录</button>
+              <button className="mt-nav-login" onClick={() => openAuth("login")}>登录</button>
               <button className="mt-btn mt-btn-solid" onClick={() => openAuth("register")}>注册</button>
             </>}
           </div>
