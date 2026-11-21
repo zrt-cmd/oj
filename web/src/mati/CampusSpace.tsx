@@ -218,7 +218,7 @@ function StudentView({ me }: { me: DemoUser }) {
   const [joinOpen, setJoinOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [stuClassPage, setStuClassPage] = useState(0);
-  const stuClassPages = Math.max(1, Math.ceil((classrooms.data?.results.length ?? 0) / 2));
+  const stuClassPages = Math.max(1, classrooms.data?.results.length ?? 0);
 
   const items = completion.data ?? [];
   const refreshAll = () => { classrooms.refresh(); assignments.refresh(); completion.refresh(); progress.refresh(); };
@@ -388,7 +388,7 @@ function TeacherView({ me }: { me: DemoUser }) {
   const [tab, setTab] = useState<TabKey>("members");
   const [classPage, setClassPage] = useState(0);
   const list = classrooms.data?.results ?? [];
-  const classPages = Math.max(1, Math.ceil(list.length / 2));
+  const classPages = Math.max(1, list.length);
   const active = list.find(c => c.id === picked) ?? list[0] ?? null;
 
   const refreshCounts = () => { classrooms.refresh(); review.refresh(); };
@@ -422,8 +422,9 @@ function TeacherView({ me }: { me: DemoUser }) {
               : <>
                   <div className="cs-side-list" role="group" aria-label="班级列表">
                     <div className="cs-page-track" style={{ transform: `translateX(-${classPage * 100}%)` }}>
-                      {data.results.map(c => (
-                        <button key={c.id} type="button" className="cs-side-item" aria-pressed={active?.id === c.id} onClick={() => setPicked(c.id)}>
+                      {data.results.map((c, i) => (
+                        <button key={c.id} type="button" className="cs-side-item" aria-pressed={active?.id === c.id}
+                          onClick={() => { setPicked(c.id); setClassPage(i); }}>
                           <span className="cs-class-name">{c.name}</span>
                           <span className="cs-class-meta"><span className="num">{c.student_count}</span> 名学生</span>
                         </button>
@@ -432,9 +433,11 @@ function TeacherView({ me }: { me: DemoUser }) {
                   </div>
                   {classPages > 1 && (
                     <div className="cs-page-bar">
-                      <button type="button" aria-label="上一组班级" disabled={classPage === 0} onClick={() => setClassPage(p => p - 1)}>‹</button>
+                      <button type="button" aria-label="上一个班级" disabled={classPage === 0}
+                        onClick={() => { const np = classPage - 1; setClassPage(np); setPicked(list[np]?.id ?? null); }}>‹</button>
                       <span className="num">{classPage + 1}/{classPages}</span>
-                      <button type="button" aria-label="下一组班级" disabled={classPage >= classPages - 1} onClick={() => setClassPage(p => p + 1)}>›</button>
+                      <button type="button" aria-label="下一个班级" disabled={classPage >= classPages - 1}
+                        onClick={() => { const np = classPage + 1; setClassPage(np); setPicked(list[np]?.id ?? null); }}>›</button>
                     </div>
                   )}
                   {active && (

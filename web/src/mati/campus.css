@@ -307,3 +307,11 @@
   .cs-side-item:nth-child(even) { border-radius: 0 8px 8px 0; }
   .cs-side-item[aria-pressed="true"] { z-index: 1; }
 }
+
+/* 移动一次只展示一个班级：整宽单卡+翻页 */
+@media (max-width: 900px) {
+  .cs-side-item { flex: 0 0 100%; margin-left: 0; border-radius: 8px; }
+  .cs-side-item:nth-child(odd), .cs-side-item:nth-child(even) { border-radius: 8px; }
+  .cs-class-item { flex: 0 0 100%; }
+  .cs-class-list .cs-page-track { gap: 0; }
+}
