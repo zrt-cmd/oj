@@ -25,7 +25,7 @@
 .cl-layout { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 0; align-items: stretch; }
 .cl-list { border-right: 1px solid var(--mt-hair); border-radius: 0; border-top: none; border-bottom: none; border-left: none; }
 .cl-work { min-width: 0; }
-.cl-work > .mt-card, .cl-work > section.mt-card { border: none; border-radius: 0; }
+.cl-work > .mt-card, .cl-work > section.mt-card { border-left: none; border-right: none; border-bottom: none; border-radius: 0; } /* 保留 border-top 给分界线 */
 .cl-work > * + * { border-top: 1px solid var(--mt-hair); }
 .cl-rail { display: none; }
 @media (min-width: 1280px) {
@@ -211,4 +211,11 @@
   .cl-assign-select { max-width: 100%; }
   .mati .cl-history th:nth-child(4), .mati .cl-history td:nth-child(4),
   .mati .cl-history th:nth-child(5), .mati .cl-history td:nth-child(5) { display: table-cell; }
+}
+
+/* 分界线优先级修正：压过 .cl-band .mt-card 的 border:none */
+.cl-band .cl-list { border-right: 1px solid var(--mt-hair); }
+.cl-band .cl-work > * + * { border-top: 1px solid var(--mt-hair); }
+@media (min-width: 1280px) {
+  .cl-band .cl-rail { border-left: 1px solid var(--mt-hair); }
 }
