@@ -272,3 +272,8 @@
   .cs-page-bar button[disabled] { opacity: .4; cursor: default; }
   .cs-page-bar span { font-size: 12px; color: var(--mt-muted); }
 }
+
+/* 桌面顶满视口两边（去 32px gutter）；移动保留圆角卡 gutter */
+@media (min-width: 901px) {
+  .mati .cs-space { padding-left: 0; padding-right: 0; }
+}

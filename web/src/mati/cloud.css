@@ -234,3 +234,8 @@
 /* 移动横溢修复 + 细滚动条 */
 .cl-layout > * { min-width: 0; }
 .cl-list { min-width: 0; }
+
+/* 桌面顶满视口两边（去 32px gutter）；移动保留圆角卡 gutter */
+@media (min-width: 901px) {
+  .mati .cl-band { padding-left: 0; padding-right: 0; }
+}
