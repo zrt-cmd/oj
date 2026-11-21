@@ -279,10 +279,14 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
 
   return (
     <section className="mt-band cl-band" aria-label="云码空间">
-      <div className="cl-title">
-        <h1>云码空间</h1>
-      </div>
-      <p className="cl-sub">{user.first_name}，选题 → 写代码 → 运行 → 提交。草稿自动保存在本机，换账号互不影响。</p>
+      <header className="cl-hero">
+        <HeroArtwork />
+        <div className="cl-hero-copy">
+          <h1>云码空间</h1>
+          <p className="cl-hero-slogan">没有起点，只有下一步。</p>
+          <p className="cl-hero-sub">Hi，{user.first_name}。选题、写码、运行、提交——你的练习环已就绪。</p>
+        </div>
+      </header>
 
       {progress.phase === "loading" ? <Skeleton rows={1} />
         : progress.phase === "error" ? (
