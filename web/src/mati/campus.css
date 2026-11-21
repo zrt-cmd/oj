@@ -277,3 +277,10 @@
 @media (min-width: 901px) {
   .mati .cs-space { padding-left: 0; padding-right: 0; }
 }
+
+/* 桌面列内容内缩：标题/列表不贴各自边界 */
+@media (min-width: 901px) {
+  .cs-side { padding: 0 18px; }
+  .cs-main { padding: 0 22px; }
+  .cs-student-grid > .cs-col { padding: 0 18px; }
+}
