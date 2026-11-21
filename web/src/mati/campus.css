@@ -239,3 +239,11 @@
   .cs-stat-num { font-size: 18px; }
   .cs-stat-label { font-size: 11px; }
 }
+
+/* 页签+面板融为一张卡：去叠缝（面板顶边/上圆角清除，优先级压过移动卡通用规则） */
+.cs-space .cs-tabs { border: 1px solid var(--mt-blue-100); border-bottom: none; border-radius: 8px 8px 0 0; background: var(--mt-surface); }
+.cs-space .mt-card.cs-panel { border-top: none; border-radius: 0 0 8px 8px; }
+@media (min-width: 901px) {
+  .cs-space .cs-tabs { border-color: var(--mt-hair); border-radius: 0; }
+  .cs-space .mt-card.cs-panel { border-radius: 0; }
+}
