@@ -6,7 +6,7 @@ import { outcome, isRunning, isTerminal, type Tone } from "../school/status";
 import HeroArtwork from "./HeroArtwork";
 import { Skeleton, EmptyState, ErrorState } from "./States";
 import {
-  listProblems, getProblem, createSubmission, getSubmission, cancelSubmission,
+  PROBLEMS, listProblems, getProblem, createSubmission, getSubmission, cancelSubmission,
   listSubmissions, createRun, getRun, getProgress, listAssignments,
   type DemoUser, type Problem, type Submission, type Run, type Assignment, type Page,
 } from "./mockApi";
@@ -23,6 +23,7 @@ const newId = () => (typeof crypto !== "undefined" && crypto.randomUUID
   : `demo-${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`);
 
 const DIFF_TEXT: Record<Problem["difficulty"], string> = { easy: "简单", medium: "中等", hard: "困难" };
+const TAG_COUNTS = PROBLEMS.reduce<Record<string, number>>((m, p) => { p.tags.forEach(t => { m[t] = (m[t] ?? 0) + 1; }); return m; }, {});
 const USER_STATUS: Record<NonNullable<Problem["user_status"]>, { tone: Tone; text: string }> = {
   solved: { tone: "ok", text: "已通过" },
   attempted: { tone: "warn", text: "尝试过" },
@@ -79,19 +80,21 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
   const [q, setQ] = useState("");
   const [difficulty, setDifficulty] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [tag, setTag] = useState("");
   const [pageNum, setPageNum] = useState(1);
   const [listKey, setListKey] = useState(0);
   const [list, setList] = useState<Async<Page<Problem>>>({ phase: "loading" });
   useEffect(() => {
     let alive = true;
     setList({ phase: "loading" });
-    listProblems(q, difficulty, statusFilter, pageNum)
+    listProblems(q, difficulty, statusFilter, pageNum, tag)
       .then(data => { if (alive) setList({ phase: "ready", data }); })
       .catch(e => { if (alive) setList({ phase: "error", message: msg(e) }); });
     return () => { alive = false; };
-  }, [q, difficulty, statusFilter, pageNum, listKey]);
-  const filtersActive = q !== "" || difficulty !== "" || statusFilter !== "";
-  function clearFilters() { setQInput(""); setQ(""); setDifficulty(""); setStatusFilter(""); setPageNum(1); }
+  }, [q, difficulty, statusFilter, pageNum, listKey, tag]);
+  const filtersActive = q !== "" || difficulty !== "" || statusFilter !== "" || tag !== "";
+  function clearFilters() { setQInput(""); setQ(""); setDifficulty(""); setStatusFilter(""); setTag(""); setPageNum(1); }
+
 
   // ---- 选题与题面 ----
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -277,6 +280,23 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
   const runOutcome = run ? RUN_STATUS[run.status] : null;
   const runSamplePos = run?.sample && readyProblem ? readyProblem.samples.find(s => s.id === run.sample)?.position : undefined;
 
+  // 右 rail：练习日历（提交日期驱动）+ 我的题单
+  const [calDays, setCalDays] = useState<ReadonlySet<string>>(new Set());
+  const [railAssigns, setRailAssigns] = useState<Assignment[]>([]);
+  useEffect(() => {
+    let alive = true;
+    listSubmissions({}, 1).then(p => { if (alive) setCalDays(new Set(p.results.map(s => s.created_at.slice(0, 10)))); }).catch(() => { /* rail 降级为空 */ });
+    listAssignments().then(p => { if (alive) setRailAssigns(p.results); }).catch(() => { /* rail 降级为空 */ });
+    return () => { alive = false; };
+  }, [user.id, historyKey]);
+  const pool = list.phase === "ready" ? list.data.results : [];
+  const todayPick = pool.find(p => p.user_status === "untried") ?? pool[0];
+  function randomPick() {
+    const un = pool.filter(p => p.user_status === "untried");
+    const src = un.length ? un : pool;
+    if (src.length) selectProblem(src[Math.floor(Math.random() * src.length)].id);
+  }
+
   return (
     <section className="mt-band cl-band" aria-label="云码空间">
       <header className="cl-hero">
@@ -309,10 +329,22 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
 
       <div className="cl-layout">
         <aside className="mt-card cl-list" aria-label="题库列表">
-          <form className="cl-filters" onSubmit={e => { e.preventDefault(); setPageNum(1); setQ(qInput.trim()); }}>
+          <div className="cl-tags" role="group" aria-label="按标签筛选">
+            {Object.entries(TAG_COUNTS).map(([t, n]) => (
+              <button key={t} type="button" className={`cl-tag${tag === t ? " on" : ""}`} aria-pressed={tag === t}
+                onClick={() => { setTag(tag === t ? "" : t); setPageNum(1); }}>{t}<span className="num">{n}</span></button>
+            ))}
+          </div>
+          <div className="cl-pills" role="group" aria-label="按我的状态筛选">
+            {[["", "全部题目"], ["solved", "已通过"], ["attempted", "尝试过"], ["untried", "未尝试"]].map(([v, label]) => (
+              <button key={v} type="button" className={`cl-pill${statusFilter === v ? " on" : ""}`} aria-pressed={statusFilter === v}
+                onClick={() => { setStatusFilter(v); setPageNum(1); }}>{label}</button>
+            ))}
+          </div>
+          <form className="cl-searchrow" onSubmit={e => { e.preventDefault(); setPageNum(1); setQ(qInput.trim()); }}>
             <label className="sr-only" htmlFor="cl-q">搜索题目</label>
             <input id="cl-q" value={qInput} onChange={e => setQInput(e.target.value)} placeholder="搜索题目…" />
-            <button className="mt-btn mt-btn-ghost" type="submit">搜索</button>
+            <button className="mt-btn mt-btn-ghost cl-btn-sm" type="submit">搜索</button>
             <label className="sr-only" htmlFor="cl-diff">按难度筛选</label>
             <select id="cl-diff" value={difficulty} onChange={e => { setDifficulty(e.target.value); setPageNum(1); }}>
               <option value="">全部难度</option>
@@ -320,13 +352,8 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
               <option value="medium">中等</option>
               <option value="hard">困难</option>
             </select>
-            <label className="sr-only" htmlFor="cl-status">按我的状态筛选</label>
-            <select id="cl-status" value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPageNum(1); }}>
-              <option value="">全部状态</option>
-              <option value="solved">已通过</option>
-              <option value="attempted">尝试过</option>
-              <option value="untried">未尝试</option>
-            </select>
+            <span className="cl-solved-count num">{progress.phase === "ready" ? `${progress.data.solved}/${progress.data.total}` : "—"} 已解答</span>
+            <button type="button" className="mt-btn mt-btn-pill cl-btn-sm" onClick={randomPick} disabled={!pool.length}>随机一题</button>
           </form>
           {list.phase === "loading" ? <Skeleton rows={6} />
             : list.phase === "error" ? <ErrorState message={list.message} onRetry={() => setListKey(k => k + 1)} />
@@ -344,7 +371,8 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
                             onClick={() => selectProblem(p.id)}>
                             <span className="cl-item-code num">{p.display_code}</span>
                             <span className="cl-item-title">{p.title}</span>
-                            <span className="mt-diff">{DIFF_TEXT[p.difficulty]}</span>
+                            <span className="cl-item-tags">{p.tags.map(t => <span className="mt-chip" key={t}>{t}</span>)}</span>
+                            <span className={`cl-diff cl-diff--${p.difficulty}`}>{DIFF_TEXT[p.difficulty]}</span>
                             <span className="cl-dot" data-tone={st.tone} aria-hidden="true" />
                             <span className="sr-only">{st.text}</span>
                           </button>
@@ -529,6 +557,39 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
             </>
           )}
         </div>
+
+        <aside className="cl-rail" aria-label="学习助手">
+          <div className="mt-card cl-rail-card">
+            <h3>今日 1 题</h3>
+            {todayPick ? <>
+              <p className="cl-rail-title"><span className="num">{todayPick.display_code}</span> {todayPick.title}</p>
+              <p className="cl-rail-meta">
+                <span className={`cl-diff cl-diff--${todayPick.difficulty}`}>{DIFF_TEXT[todayPick.difficulty]}</span>
+                {todayPick.tags.map(t => <span className="mt-chip" key={t}>{t}</span>)}
+              </p>
+              <button className="mt-btn mt-btn-solid cl-btn-sm" onClick={() => selectProblem(todayPick.id)}>去练习</button>
+            </> : <p className="cl-rail-meta">题库加载中…</p>}
+          </div>
+          <div className="mt-card cl-rail-card">
+            <h3>练习日历 · {new Date().getMonth() + 1} 月</h3>
+            <div className="cl-cal" aria-label="本月练习日历">
+              {Array.from({ length: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate() }, (_, i) => {
+                const d = i + 1;
+                const key = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+                return <span key={d} className={`cl-cal-day${calDays.has(key) ? " done" : ""}${d === new Date().getDate() ? " today" : ""}`}>{d}</span>;
+              })}
+            </div>
+            <p className="cl-rail-meta">蓝点 = 当天有提交</p>
+          </div>
+          <div className="mt-card cl-rail-card">
+            <h3>我的题单</h3>
+            {railAssigns.length === 0
+              ? <p className="cl-rail-meta">加入班级后，作业题单会出现在这里。</p>
+              : railAssigns.map(a => (
+                <a key={a.id} className="cl-rail-link" href="#/campus">{a.title}<span className="num">{a.problem_count} 题</span></a>
+              ))}
+          </div>
+        </aside>
       </div>
     </section>
   );

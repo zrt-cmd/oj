@@ -21,14 +21,45 @@
 .cl-bar { height: 6px; border-radius: 3px; background: var(--mt-blue-100); overflow: hidden; }
 .cl-bar-in { height: 100%; border-radius: 3px; background: var(--mt-blue-700); transition: width .3s ease; }
 
-/* 左题库 / 右工作台 */
-.cl-layout { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 18px; align-items: start; }
-.cl-list { position: sticky; top: 76px; }
-.cl-filters {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px;
-  padding: 14px; border-bottom: 1px solid var(--mt-blue-100);
+/* 左题库 / 中工作台 / 右 rail（≥1280 才出 rail，力扣右栏位） */
+.cl-layout { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 18px; align-items: start; }
+.cl-rail { display: none; }
+@media (min-width: 1280px) {
+  .cl-layout { grid-template-columns: 400px minmax(0, 1fr) 260px; }
+  .cl-rail { display: flex; flex-direction: column; gap: 18px; position: sticky; top: 76px; }
 }
-.cl-filters input, .cl-filters select, .cl-assign-select {
+.cl-rail-card { padding: 16px 18px; }
+.cl-rail-card h3 { margin: 0 0 10px; font-size: 14px; color: var(--mt-blue-900); }
+.cl-rail-title { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--mt-ink); }
+.cl-rail-meta { margin: 0 0 10px; font-size: 12px; color: var(--mt-muted); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cl-rail-link { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid #eef2f6; font-size: 13px; color: var(--mt-ink); text-decoration: none; }
+.cl-rail-link:last-child { border-bottom: none; }
+.cl-rail-link:hover { color: var(--mt-blue-500); }
+.cl-rail-link .num { color: var(--mt-muted); font-size: 12px; }
+/* 练习日历：7 列格，提交日蓝点，今日描边 */
+.cl-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 8px; }
+.cl-cal-day { position: relative; display: grid; place-items: center; aspect-ratio: 1; font-size: 11px; color: var(--mt-muted); border-radius: 4px; }
+.cl-cal-day.done { color: var(--mt-blue-700); font-weight: 700; }
+.cl-cal-day.done::after { content: ""; position: absolute; bottom: 2px; width: 4px; height: 4px; border-radius: 50%; background: var(--mt-blue-500); }
+.cl-cal-day.today { box-shadow: inset 0 0 0 1px var(--mt-blue-500); color: var(--mt-blue-700); }
+.cl-list { position: sticky; top: 76px; }
+/* 力扣式标签 chip 行（带计数） */
+.cl-tags { display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 12px 14px; border-bottom: 1px solid var(--mt-blue-100); }
+.cl-tag { display: inline-flex; align-items: center; gap: 5px; border: none; background: none; padding: 2px 4px; font: inherit; font-size: 12px; color: var(--mt-ink); cursor: pointer; }
+.cl-tag .num { font-size: 11px; color: var(--mt-muted); background: var(--mt-bg); border-radius: 4px; padding: 0 5px; }
+.cl-tag:hover { color: var(--mt-blue-500); }
+.cl-tag.on { color: var(--mt-blue-700); font-weight: 700; }
+.cl-tag.on .num { background: #eef3f8; color: var(--mt-blue-700); }
+/* 状态 pill 行（力扣黑 pill 的品牌蓝化） */
+.cl-pills { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--mt-blue-100); }
+.cl-pill { border: 1px solid var(--mt-blue-100); background: var(--mt-surface); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 12px; font-weight: 600; color: var(--mt-ink); cursor: pointer; }
+.cl-pill:hover { border-color: var(--mt-blue-300); }
+.cl-pill.on { background: var(--mt-blue-900); border-color: var(--mt-blue-900); color: #fff; }
+/* 搜索行：搜索+难度+已解答计数+随机一题 */
+.cl-searchrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--mt-blue-100); }
+.cl-searchrow input { flex: 1; min-width: 120px; }
+.cl-solved-count { margin-left: auto; font-size: 12px; color: var(--mt-muted); white-space: nowrap; }
+.cl-searchrow input, .cl-searchrow select, .cl-assign-select {
   min-width: 0; padding: 7px 10px; font: inherit; color: var(--mt-ink);
   background: var(--mt-surface); border: 1px solid var(--mt-blue-100); border-radius: 6px;
 }
@@ -36,10 +67,17 @@
 .cl-filters .mt-btn { padding: 7px 16px; }
 .cl-items { list-style: none; margin: 0; padding: 0; overflow-y: auto; max-height: min(56dvh, 520px); }
 .cl-item {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px;
   width: 100%; padding: 10px 14px 10px 11px; text-align: left;
   background: none; border: none; border-bottom: 1px solid #eef2f6; border-left: 3px solid transparent;
 }
+.cl-item-tags { display: flex; gap: 4px; overflow: hidden; }
+.cl-item-tags .mt-chip { font-size: 11px; padding: 0 6px; white-space: nowrap; }
+/* 难度彩色字（力扣式，语义色） */
+.cl-diff { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.cl-diff--easy { color: var(--mt-ok); }
+.cl-diff--medium { color: var(--mt-warn); }
+.cl-diff--hard { color: var(--mt-bad); }
 .cl-items li:last-child .cl-item { border-bottom: none; }
 .cl-item:hover { background: #f7fafc; }
 .cl-item[aria-current="true"] { background: #eef3f8; border-left-color: var(--mt-blue-700); }

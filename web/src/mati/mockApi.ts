@@ -122,12 +122,13 @@ const page = <T,>(items: T[], pageNum = 1, size = 50): Page<T> => ({
   previous: pageNum > 1 ? pageNum - 1 : null, results: items.slice((pageNum - 1) * size, pageNum * size),
 });
 
-export async function listProblems(q = "", difficulty = "", status = "", pageNum = 1): Promise<Page<Problem>> {
+export async function listProblems(q = "", difficulty = "", status = "", pageNum = 1, tag = ""): Promise<Page<Problem>> {
   seed(); await wait(300);
   const me = getSession();
   let items = PROBLEMS.filter((p) => p.published);
   if (q) items = items.filter((p) => p.title.includes(q) || p.slug.includes(q) || p.statement.includes(q));
   if (difficulty) items = items.filter((p) => p.difficulty === difficulty);
+  if (tag) items = items.filter((p) => p.tags.includes(tag));
   const withStatus = items.map((p) => {
     const mine = submissions.filter((s) => s.owner === me?.id && s.problem === p.id);
     const user_status: Problem["user_status"] = mine.some((s) => s.verdict === "AC") ? "solved" : mine.length ? "attempted" : "untried";
