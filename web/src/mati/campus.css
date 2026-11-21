@@ -3,16 +3,6 @@
    覆盖公开层规则时统一加 .mati / .mt-card 前缀提高优先级（mati.css 可能后加载）。 */
 
 .cs-space { padding-top: 40px; }
-/* 力扣式无缝：板块 gap 0 + 简单线分界，去圆角卡片 */
-.cs-space .mt-card { border: none; border-radius: 0; box-shadow: none; }
-.cs-hero { margin-bottom: 0; border: none; border-bottom: 1px solid var(--mt-hair); border-radius: 0; }
-.cs-stats { gap: 0; margin-bottom: 0; }
-.cs-stat { border: none; border-radius: 0; border-right: 1px solid var(--mt-hair); }
-.cs-stat:last-child { border-right: none; }
-.cs-student-grid, .cs-teacher-grid { gap: 0; }
-.cs-student-grid > * + *, .cs-teacher-grid > * + * { border-left: 1px solid var(--mt-hair); }
-.cs-sec { margin-bottom: 0; padding: 18px 0; border-top: 1px solid var(--mt-hair); }
-.cs-tabs { border-color: var(--mt-hair); }
 @media (min-width: 1800px) {
   .cs-student-grid { grid-template-columns: 320px minmax(0, 1fr); gap: 28px; }
   .cs-teacher-grid { grid-template-columns: 280px minmax(0, 1fr); gap: 28px; }
@@ -185,4 +175,24 @@
   .cs-field-inline { flex-direction: column; align-items: stretch; }
   .cs-field-inline .cs-input { width: 100%; min-width: 0; }
   .mati .cs-modal--wide { width: 100%; }
+}
+
+/* 力扣式无缝（置于末尾覆盖基础规则）：gap 0 + 简单线分界 + 去圆角卡片 */
+.cs-space .mt-card { border: none; border-radius: 0; box-shadow: none; }
+.cs-hero { margin-bottom: 0; border: none; border-bottom: 1px solid var(--mt-hair); border-radius: 0; }
+.cs-stats { gap: 0; margin-bottom: 0; }
+.cs-stat { border: none; border-radius: 0; border-right: 1px solid var(--mt-hair); }
+.cs-stat:last-child { border-right: none; }
+.cs-student-grid, .cs-teacher-grid { gap: 0; }
+.cs-student-grid > * + *, .cs-teacher-grid > * + * { border-left: 1px solid var(--mt-hair); }
+.cs-sec { margin-bottom: 0; padding: 18px 0; border-top: 1px solid var(--mt-hair); }
+.cs-tabs { border-color: var(--mt-hair); border-radius: 0; }
+.cs-panel { border-radius: 0; }
+.cs-inline-form { border-bottom-color: var(--mt-hair); }
+@media (max-width: 900px) {
+  .cs-stats { gap: 0; margin-bottom: 0; }
+  .cs-stat:nth-child(odd) { border-right: 1px solid var(--mt-hair); }
+  .cs-stat:nth-child(-n+2) { border-bottom: 1px solid var(--mt-hair); }
+  .cs-student-grid > * + *, .cs-teacher-grid > * + * { border-left: none; border-top: 1px solid var(--mt-hair); }
+  .cs-hero { border-radius: 0; margin-bottom: 0; }
 }
