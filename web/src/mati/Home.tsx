@@ -95,8 +95,7 @@ export default function Home() {
             </>
           )}
           <div className="cta">
-            <a className="mt-btn mt-btn-solid" href="#about">浏览校园服务</a>
-            <a className="mt-btn mt-btn-pill" href="#/campus">高校空间</a>
+            <a className="mt-btn mt-btn-solid" href="#/campus">高校空间</a>
             <a className="mt-btn mt-btn-pill" href="#/code">云码空间</a>
           </div>
           </Fragment>

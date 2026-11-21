@@ -1,6 +1,6 @@
 .mt-services { color: #182d49; background: white; scroll-margin-top: 60px; overflow-x: clip; }
-.mt-services-inner { box-sizing: border-box; max-width: 1320px; margin: auto; padding: clamp(44px,6vw,88px) clamp(20px,5vw,76px); }
-.mt-services h2 { margin: 0 0 clamp(36px,5vw,72px); color: #152e52; text-align: center; font-size: clamp(29px,3.3vw,49px); line-height: 1.2; }
+.mt-services-inner { box-sizing: border-box; max-width: 2560px; margin: auto; padding: clamp(44px,6vw,88px) clamp(20px,3.5vw,96px); }
+.mt-services h2 { margin: 0 0 clamp(36px,5vw,72px); color: #152e52; text-align: center; font-size: clamp(30px,3.6vw,54px); line-height: 1.2; text-wrap: balance; }
 .svc-cases { display: grid; gap: clamp(64px,8vw,120px); }
 .svc-case {
   --svc-media-enter: -40px;
@@ -14,11 +14,11 @@
   grid-template-columns: minmax(0,1fr) minmax(0,1.18fr); grid-template-areas: "copy media";
 }
 .svc-description { grid-area: copy; min-width: 0; }
-.svc-description h3 { margin: 0 0 18px; color: var(--mt-blue-900); font-size: clamp(36px,4vw,56px); font-weight: 700; line-height: 1.15; }
-.svc-description p { margin: 0 0 14px; color: #465a70; font-size: clamp(15px,1.15vw,17px); line-height: 1.8; }
-.svc-description .svc-subtitle { margin-bottom: 8px; color: #253c58; font-size: clamp(17px,1.45vw,21px); font-weight: 600; line-height: 1.5; }
-.svc-description small { display: block; color: #526782; font-size: 13px; }
-.svc-description a { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; margin-top: 6px; font-weight: 650; }
+.svc-description h3 { margin: 0 0 18px; color: var(--mt-blue-900); font-size: clamp(38px,4.3vw,62px); font-weight: 700; line-height: 1.15; }
+.svc-description p { max-inline-size: 38em; margin: 0 0 14px; color: #465a70; font-size: clamp(16px,1.4vw,21px); line-height: 1.8; }
+.svc-description .svc-subtitle { margin-bottom: 8px; color: #253c58; font-size: clamp(19px,1.7vw,26px); font-weight: 600; line-height: 1.5; }
+.svc-description small { display: block; color: #526782; font-size: clamp(14px,1vw,16px); }
+.svc-description a { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; margin-top: 6px; font-size: clamp(16px,1.2vw,18px); font-weight: 650; }
 .svc-player { grid-area: media; min-width: 0; overflow: hidden; border-radius: 14px; background: white; border: 1px solid #e0e7ef; }
 @media (prefers-reduced-motion: no-preference) {
   .svc-observed .svc-case.svc-revealed > * { transition: opacity .65s ease-out, transform .75s cubic-bezier(.2,.7,.2,1); }
@@ -38,7 +38,7 @@
 .svc-research { --svc-light:#e2f2fa; --svc-tint:#acc9ec; --svc-accent:#315d99; }
 .svc-forum { --svc-light:#e0f4ec; --svc-tint:#b1d9d5; --svc-accent:#286859; }
 .svc-life { --svc-light:#fff0df; --svc-tint:#eec8b2; --svc-accent:#945336; }
-.svc-composition { width: min(82%,460px); color: #24394f; }
+.svc-composition { width: min(82%,clamp(460px,32vw,720px)); color: #24394f; }
 .svc-window { width: 90%; background: #ffffffeb; border-radius: 14px; border: 1px solid white; box-shadow: 0 16px 35px #26395120; }
 .svc-window header { display: flex; align-items: center; gap: 8px; padding: 10px 16px; font-weight: 650; color: var(--svc-accent); border-bottom: 1px solid #dfe6ed; font-size: 13px; }
 .svc-document { padding: clamp(12px,2vw,26px); }
@@ -74,10 +74,15 @@
 .mt-preview-problem code { font: inherit; font-family: var(--mt-mono); }
 .mt-foot-note a { margin-inline-start: 8px; }
 @media (max-width: 760px) {
+  .mt-services h2 { margin-bottom: 28px; font-size: clamp(22px,6vw,28px); }
   .svc-case, .svc-case:nth-child(even) { grid-template-columns: minmax(0,1fr); grid-template-areas: "copy" "media"; gap: 16px; }
   .svc-case { --svc-copy-enter: 16px; --svc-media-enter: -16px; }
   .svc-case:nth-child(even) { --svc-copy-enter: -16px; --svc-media-enter: 16px; }
-  .svc-description h3 { margin: 0 0 12px; }
+  .svc-description h3 { margin: 0 0 10px; font-size: clamp(28px,7.5vw,34px); }
+  .svc-description p { margin-bottom: 10px; font-size: 15px; line-height: 1.7; }
+  .svc-description .svc-subtitle { font-size: 17px; }
+  .svc-description small { font-size: 13px; }
+  .svc-description a { font-size: 15px; }
   .svc-interface { aspect-ratio: auto; min-height: clamp(230px,65vw,350px); padding: 14px 0; box-sizing: border-box; }
   .svc-photo-note, .svc-annotation { gap: 7px; padding: 7px 10px; }
 }
