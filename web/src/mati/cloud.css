@@ -218,3 +218,15 @@
 @media (min-width: 1280px) {
   .cl-band .cl-rail { border-left: 1px solid var(--mt-hair); }
 }
+
+/* 移动档：首页式圆角卡+板块间隙（文案仍叠在动图内）；桌面无缝不受影响 */
+@media (max-width: 900px) {
+  .cl-hero { border-radius: 12px; margin-bottom: 16px; border-bottom: none; }
+  .cl-band .mt-card { border: 1px solid var(--mt-blue-100); border-radius: 8px; }
+  .cl-progress { border: 1px solid var(--mt-blue-100); border-radius: 8px; margin-bottom: 16px; }
+  .cl-layout { gap: 16px; }
+  .cl-list { border: 1px solid var(--mt-blue-100); border-radius: 8px; }
+  .cl-work { display: flex; flex-direction: column; gap: 16px; }
+  .cl-work > * + * { border-top: none; }
+  .cl-tags, .cl-pills, .cl-searchrow { border-bottom-color: var(--mt-blue-100); }
+}

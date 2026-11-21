@@ -199,3 +199,20 @@
 .cs-student-grid, .cs-teacher-grid { align-items: stretch; background: var(--mt-surface); }
 .cs-side { position: static; background: var(--mt-surface); }
 .cs-side .mt-card { height: 100%; box-sizing: border-box; }
+
+/* 移动档：首页式圆角卡+板块间隙（文案仍叠在动图内）；桌面无缝不受影响 */
+@media (max-width: 900px) {
+  .cs-hero { border-radius: 12px; margin-bottom: 16px; border-bottom: none; }
+  .cs-space .mt-card { border: 1px solid var(--mt-blue-100); border-radius: 8px; }
+  .cs-stats { gap: 12px; margin-bottom: 16px; }
+  .cs-stat { border: 1px solid var(--mt-blue-100); border-radius: 8px; }
+  .cs-stat:nth-child(odd) { border-right: 1px solid var(--mt-blue-100); }
+  .cs-stat:nth-child(-n+2) { border-bottom: 1px solid var(--mt-blue-100); }
+  .cs-student-grid, .cs-teacher-grid { gap: 16px; background: transparent; }
+  .cs-student-grid > * + *, .cs-teacher-grid > * + * { border-left: none; border-top: none; }
+  .cs-side, .cs-col, .cs-main { background: transparent; }
+  .cs-side .mt-card { height: auto; }
+  .cs-sec { border-top: none; padding: 0; margin-bottom: 16px; }
+  .cs-tabs { border: 1px solid var(--mt-blue-100); border-bottom: none; border-radius: 8px 8px 0 0; }
+  .cs-panel { border: 1px solid var(--mt-blue-100); border-radius: 0 0 8px 8px; }
+}
