@@ -89,7 +89,7 @@ export default function MatiShell() {
             onClick={() => window.scrollTo({ top: 0 })}
           >
             <img className="mt-brand-mark" src="/brand/zhihuan-mark.svg" alt="" width={904} height={328} />
-            <img className="mt-brand-word" src="/brand/zhihuan-wordmark.svg" alt="知环" width={536} height={250} />
+            <img className="mt-brand-word" src="/brand/zhihuan-wordmark-latin.svg" alt="ZHIHUAN 知环" width={527} height={96} />
           </a>
           <div className="links">
             <a href="#/campus">高校空间</a>

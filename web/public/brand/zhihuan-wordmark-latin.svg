@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="527" height="96" viewBox="0 0 527 96" role="img" aria-labelledby="title">
+  <title id="title">ZHIHUAN · 蓝色折带字标</title>
+  <defs>
+    <clipPath id="letters">
+      <path d="M8 8h66v12L30 74h43v14H6V76l44-54H8Z"/>
+      <path d="M88 8h16v32h36V8h16v80h-16V54h-36v34H88Z"/>
+      <path d="M174 8h16v80h-16Z"/>
+      <path transform="translate(120)" d="M88 8h16v32h36V8h16v80h-16V54h-36v34H88Z"/>
+      <path d="M292 8h16v47c0 13 6 20 18 20s18-7 18-20V8h16v48c0 21-12 33-34 33s-34-12-34-33Z"/>
+      <path clip-rule="evenodd" d="M397 8h17l33 80h-18l-7-18h-34l-7 18h-17Zm8 19-12 30h24Z"/>
+      <path d="M456 8h15l33 51V8h16v80h-15l-33-51v51h-16Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#letters)">
+    <path fill="#031C47" d="M0 0h527v96H0z"/>
+    <path fill="#124BD6" d="M0 0h527v19c-44-3-73 7-112 31-36 23-63 31-98 24-38-8-70-41-110-45-43-5-71 22-109 36C63 78 32 65 0 49Z"/>
+    <path fill="#3672F1" d="M0 0h139C90 8 62 36 19 44L0 46Zm281 0h192c-33 8-58 25-87 39-42 21-66 21-105 5 28 7 52 3 82-14 20-12 41-23 57-30Z"/>
+  </g>
+</svg>
