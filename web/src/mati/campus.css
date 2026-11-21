@@ -284,3 +284,9 @@
   .cs-main { padding: 0 22px; }
   .cs-student-grid > .cs-col { padding: 0 18px; }
 }
+
+/* 桌面页签+面板单元封口：完整外框（页签上/左/右 + 面板左/右/下），发丝线 */
+@media (min-width: 901px) {
+  .cs-space .cs-tabs { border: 1px solid var(--mt-hair); border-bottom: none; border-radius: 8px 8px 0 0; }
+  .cs-space .mt-card.cs-panel { border: 1px solid var(--mt-hair); border-top: none; border-radius: 0 0 8px 8px; }
+}
