@@ -3,6 +3,10 @@
    覆盖公开层规则时统一加 .mati / .mt-card 前缀提高优先级（mati.css 可能后加载）。 */
 
 .cs-space { padding-top: 40px; }
+@media (min-width: 1800px) {
+  .cs-student-grid { grid-template-columns: 320px minmax(0, 1fr); gap: 28px; }
+  .cs-teacher-grid { grid-template-columns: 280px minmax(0, 1fr); gap: 28px; }
+}
 
 /* 登录后页头：校徽交互动效横幅 + 左侧文案 scrim */
 .cs-hero { position: relative; overflow: hidden; border-radius: var(--mt-radius); border: 1px solid var(--mt-blue-100); background: #edf3fc; min-height: clamp(220px, 22vw, 300px); display: flex; align-items: center; margin-bottom: 26px; }

@@ -28,6 +28,9 @@
   .cl-layout { grid-template-columns: 400px minmax(0, 1fr) 260px; }
   .cl-rail { display: flex; flex-direction: column; gap: 18px; position: sticky; top: 76px; }
 }
+@media (min-width: 1800px) {
+  .cl-layout { grid-template-columns: 440px minmax(0, 1fr) 300px; gap: 24px; }
+}
 .cl-rail-card { padding: 16px 18px; }
 .cl-rail-card h3 { margin: 0 0 10px; font-size: 14px; color: var(--mt-blue-900); }
 .cl-rail-title { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--mt-ink); }
@@ -62,6 +65,12 @@
 .cl-searchrow input, .cl-searchrow select, .cl-assign-select {
   min-width: 0; padding: 7px 10px; font: inherit; color: var(--mt-ink);
   background: var(--mt-surface); border: 1px solid var(--mt-blue-100); border-radius: 6px;
+}
+.cl-searchrow input { flex: 1 1 160px; min-width: 160px; }
+@media (min-width: 1800px) {
+  /* 超宽屏视频按原比例右置 1280 盒，避免 cover 纵向裁切人头；左缘渐隐融入底色 */
+  .cl-hero > figure { inset: 0 0 0 auto; width: 1280px; }
+  .cl-hero > figure > :is(img, video) { mask-image: linear-gradient(to right, transparent 0, #000 12%); -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12%); }
 }
 .cl-filters input:focus, .cl-filters select:focus, .cl-assign-select:focus, .cl-stdin:focus { border-color: var(--mt-blue-500); }
 .cl-filters .mt-btn { padding: 7px 16px; }
