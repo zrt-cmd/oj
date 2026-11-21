@@ -115,14 +115,29 @@ export default function MatiShell() {
                   type="button" className="mt-user-chip" aria-haspopup="menu" aria-expanded={userMenu}
                   onClick={() => setUserMenu(v => !v)}
                 >
-                  <span className="mt-avatar" aria-hidden="true">{(user.first_name || user.username).slice(0, 1)}</span>
                   <span className="mt-user-name">{user.username}<small>{user.role === "teacher" ? "教师" : "学生"}</small></span>
                   <svg className={`mt-user-chev${userMenu ? " open" : ""}`} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
                 </button>
                 {userMenu && (
                   <div className="mt-user-menu" role="menu" aria-label="账号菜单">
-                    <a role="menuitem" href={user.role === "teacher" || user.is_staff ? "#/campus" : "#/code"} onClick={() => setUserMenu(false)}>我的空间</a>
-                    <button type="button" role="menuitem" className="mt-user-logout" onClick={() => { setUserMenu(false); void doLogout(); }}>退出登录</button>
+                    <div className="mt-menu-id">
+                      <span>{user.username}</span>
+                      <span className="mt-menu-badge">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.2 14.4-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7Z" /></svg>
+                        演示会话
+                      </span>
+                    </div>
+                    <div className="mt-menu-group">
+                      <a role="menuitem" href={user.role === "teacher" || user.is_staff ? "#/campus" : "#/code"} onClick={() => setUserMenu(false)}>我的空间</a>
+                    </div>
+                    <div className="mt-menu-group">
+                      <a role="menuitem" href="#/campus" onClick={() => setUserMenu(false)}>高校空间</a>
+                      <a role="menuitem" href="#/code" onClick={() => setUserMenu(false)}>云码空间</a>
+                      <a role="menuitem" href="#papers" onClick={() => setUserMenu(false)}>论文学习</a>
+                    </div>
+                    <div className="mt-menu-group">
+                      <button type="button" role="menuitem" onClick={() => { setUserMenu(false); void doLogout(); }}>退出登录</button>
+                    </div>
                   </div>
                 )}
                 {accountNotice && <span role="status">{accountNotice}</span>}
