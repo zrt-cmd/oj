@@ -217,15 +217,14 @@
   .cs-panel { border: 1px solid var(--mt-blue-100); border-radius: 0 0 8px 8px; }
 }
 
-/* 统计改华为式图标入口：语义色圆角方底+白色线 glyph，居中排列 */
+/* 教师统计使用校蓝双色插图，学生统计保留状态色。 */
 .cs-stat { align-items: center; text-align: center; gap: 6px; padding: 16px 12px; }
 .cs-stat-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; color: #fff; }
 .cs-stat-icon--class { background: linear-gradient(135deg, var(--mt-blue-700), var(--mt-blue-500)); }
-.cs-stat-icon--student { background: linear-gradient(135deg, var(--mt-blue-500), #3672f1); }
 .cs-stat-icon--assignment { background: linear-gradient(135deg, #0f7a4d, var(--mt-ok)); }
-.cs-stat-icon--review { background: linear-gradient(135deg, #8a5200, var(--mt-warn)); }
 .cs-stat-icon--pass { background: linear-gradient(135deg, #0f7a4d, var(--mt-ok)); }
 .cs-stat-icon--flag { background: linear-gradient(135deg, var(--mt-blue-900), var(--mt-blue-700)); }
+.cs-stat-icon:is(.cs-stat-icon--classrooms, .cs-stat-icon--roster, .cs-stat-icon--published, .cs-stat-icon--review) svg { width: 100%; height: 100%; }
 .cs-stat-num { font-size: 24px; }
 
 /* 移动档统计：华为式四连排图标入口，动图正下方，无卡片包裹 */
@@ -257,3 +256,19 @@
 .cs-side-list::-webkit-scrollbar-thumb, .cs-scroll::-webkit-scrollbar-thumb, .cl-table-scroll::-webkit-scrollbar-thumb, .cl-items::-webkit-scrollbar-thumb { background: var(--mt-blue-100); border-radius: 3px; }
 .cs-side-list::-webkit-scrollbar-thumb:hover, .cs-scroll::-webkit-scrollbar-thumb:hover, .cl-table-scroll::-webkit-scrollbar-thumb:hover, .cl-items::-webkit-scrollbar-thumb:hover { background: var(--mt-blue-300); }
 .cs-side-list::-webkit-scrollbar-track, .cs-scroll::-webkit-scrollbar-track, .cl-table-scroll::-webkit-scrollbar-track, .cl-items::-webkit-scrollbar-track { background: transparent; }
+
+/* 班级分页：移动一次两个 + ‹› 翻页；桌面 track 用 display:contents 还原纵列 */
+.cs-page-track { display: flex; }
+.cs-side-list .cs-page-track, .cs-class-list .cs-page-track { display: contents; }
+.cs-page-bar { display: none; }
+@media (max-width: 900px) {
+  .cs-side-list, .cs-class-list { overflow: hidden; flex-direction: row; }
+  .cs-side-list .cs-page-track, .cs-class-list .cs-page-track { display: flex; width: 100%; transition: transform .25s ease; }
+  .cs-side-item { flex: 0 0 50%; box-sizing: border-box; min-width: 0; width: auto; }
+  .cs-class-item { flex: 0 0 calc(50% - 5px); box-sizing: border-box; min-width: 0; }
+  .cs-class-list .cs-page-track { gap: 10px; }
+  .cs-page-bar { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 10px 0 0; }
+  .cs-page-bar button { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--mt-blue-100); background: var(--mt-surface); color: var(--mt-blue-700); font-size: 15px; line-height: 1; cursor: pointer; }
+  .cs-page-bar button[disabled] { opacity: .4; cursor: default; }
+  .cs-page-bar span { font-size: 12px; color: var(--mt-muted); }
+}
