@@ -40,6 +40,12 @@ const USERS: DemoUser[] = [
   { id: 14, username: "student04", first_name: "施坍淇", role: "student", is_staff: false },
   { id: 15, username: "student05", first_name: "黄天翔", role: "student", is_staff: false },
   { id: 16, username: "student06", first_name: "林子贤", role: "student", is_staff: false },
+  { id: 17, username: "student07", first_name: "赵一诺", role: "student", is_staff: false },
+  { id: 18, username: "student08", first_name: "钱二可", role: "student", is_staff: false },
+  { id: 19, username: "student09", first_name: "孙三省", role: "student", is_staff: false },
+  { id: 20, username: "student10", first_name: "李四光", role: "student", is_staff: false },
+  { id: 21, username: "student11", first_name: "周五常", role: "student", is_staff: false },
+  { id: 22, username: "student12", first_name: "吴六艺", role: "student", is_staff: false },
 ];
 
 const P = (id: number, code: string, slug: string, title: string, difficulty: Problem["difficulty"], tags: string[], stmt: string, starter: string, s1: [string, string], s2: [string, string]): Problem => ({
@@ -69,13 +75,24 @@ export const PROBLEMS: Problem[] = [
 export const CLASSROOMS: Classroom[] = [
   { id: 1, name: "程序设计试点一班", teacher: 1, student_count: 3, join_code: "a1b2c3d4e5" },
   { id: 2, name: "程序设计试点二班", teacher: 2, student_count: 3, join_code: "f6e7d8c9b0" },
+  { id: 3, name: "程序设计试点三班", teacher: 1, student_count: 4, join_code: "c3d4e5f6a7" },
+  { id: 4, name: "算法提高班", teacher: 1, student_count: 4, join_code: "d4e5f6a7b8" },
+  { id: 5, name: "2026 级新生班", teacher: 1, student_count: 5, join_code: "e5f6a7b8c9" },
+  { id: 6, name: "数据结构研讨班", teacher: 2, student_count: 5, join_code: "f6a7b8c9d0" },
 ];
-const ENROLL: Record<number, number[]> = { 1: [11, 12, 13], 2: [14, 15, 16] };
+const ENROLL: Record<number, number[]> = {
+  1: [11, 12, 13], 2: [14, 15, 16], 3: [17, 18, 19, 20],
+  4: [11, 14, 17, 21], 5: [12, 15, 18, 19, 22], 6: [13, 16, 20, 21, 22],
+};
 export const ASSIGNMENTS: Assignment[] = [
   { id: 1, classroom: 1, classroom_name: CLASSROOMS[0].name, title: "基础输入输出与循环", description: "完成 P01–P04。", problems: [1, 2, 3, 4], problem_count: 4, due_at: "2026-12-26T23:59:00+08:00", published: true },
   { id: 2, classroom: 1, classroom_name: CLASSROOMS[0].name, title: "字符串、数论与动态规划", description: "完成 P05–P09。", problems: [5, 6, 7, 8, 9], problem_count: 5, due_at: "2026-12-30T23:59:00+08:00", published: true },
   { id: 3, classroom: 2, classroom_name: CLASSROOMS[1].name, title: "第一次实验：输入与输出", description: "完成 P01。", problems: [1], problem_count: 1, due_at: "2026-11-10T23:59:00+08:00", published: true },
   { id: 4, classroom: 2, classroom_name: CLASSROOMS[1].name, title: "循环结构巩固练习", description: "完成 P03、P04、P07、P10。", problems: [3, 4, 7, 10], problem_count: 4, due_at: "2026-12-20T23:59:00+08:00", published: true },
+  { id: 5, classroom: 3, classroom_name: CLASSROOMS[2].name, title: "循环与字符串巩固", description: "完成 P03、P04、P05、P08。", problems: [3, 4, 5, 8], problem_count: 4, due_at: "2026-12-18T23:59:00+08:00", published: true },
+  { id: 6, classroom: 4, classroom_name: CLASSROOMS[3].name, title: "数论与递推专题", description: "完成 P06、P07、P09。", problems: [6, 7, 9], problem_count: 3, due_at: "2026-12-24T23:59:00+08:00", published: true },
+  { id: 7, classroom: 5, classroom_name: CLASSROOMS[4].name, title: "输入输出入门", description: "完成 P01、P02。", problems: [1, 2], problem_count: 2, due_at: "2026-12-05T23:59:00+08:00", published: true },
+  { id: 8, classroom: 6, classroom_name: CLASSROOMS[5].name, title: "链表与树预习", description: "完成 P05、P07、P10。", problems: [5, 7, 10], problem_count: 3, due_at: null, published: false },
 ];
 
 const now = () => new Date().toISOString();
@@ -114,6 +131,9 @@ function seed() {
     mk(12, 1, 1, "AC", 2500), mk(12, 2, 1, "WA", 2400),
     mk(13, 1, 1, "WA", 2300),
     mk(14, 1, 3, "AC", 4000), mk(15, 3, 4, "AC", 3000), mk(16, 3, 4, "WA", 2900),
+    mk(17, 3, 5, "AC", 2000), mk(18, 3, 5, "WA", 1900), mk(19, 4, 5, "AC", 1800), mk(20, 5, 5, "WA", 1700),
+    mk(11, 6, 6, "AC", 1600), mk(14, 7, 6, "WA", 1500), mk(17, 9, 6, "AC", 1400),
+    mk(12, 1, 7, "AC", 1300), mk(15, 2, 7, "AC", 1200), mk(18, 1, 7, "WA", 1100),
   );
 }
 
