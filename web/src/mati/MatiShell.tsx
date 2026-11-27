@@ -4,24 +4,48 @@ import CampusSpace from "./CampusSpace";
 import CloudSpace, { type Attachment } from "./CloudSpace";
 import GlobalAssistant from "./GlobalAssistant";
 import AuthPage, { type AuthTab } from "./AuthPage";
-import { getSession, signIn, signOut, type DemoUser } from "./mockApi";
+import { session, onSessionExpired, signIn, signOut, type User } from "../school/api";
+import { Skeleton, ErrorState } from "./States";
 import "./mati.css";
 
-/** 知环外壳：纯前端演示阶段，会话走 mockApi 且全站一致；接真后端时换数据层。 */
 export default function MatiShell() {
   const [route, setRoute] = useState(() => window.location.hash);
   const isCampus = route.startsWith("#/campus");
-  const isCode = route === "#/code";
+  const isCode = /^#\/code(?:[/?]|$)/.test(route);
   const isAuth = route.startsWith("#/login") || route.startsWith("#/register");
   const authTab: AuthTab = route.startsWith("#/register") ? "register" : "login";
   const returnTo = useRef("#/");
-  const [user, setUser] = useState<DemoUser | null>(() => getSession());
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [sessionError, setSessionError] = useState("");
+  const [sessionKey, setSessionKey] = useState(0);
   const [accountNotice, setAccountNotice] = useState("");
   const [assistantSession, setAssistantSession] = useState(0);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [attachment, setAttachment] = useState<Attachment | null>(null);
   const [userMenu, setUserMenu] = useState(false);
   const userBox = useRef<HTMLDivElement>(null);
+
+  const clearAccount = useCallback(() => {
+    setUser(null);
+    setUserMenu(false);
+    setAttachment(null);
+    setAssistantOpen(false);
+    setAssistantSession(v => v + 1);
+  }, []);
+  useEffect(() => onSessionExpired(() => {
+    clearAccount();
+    setAccountNotice("登录已失效，请重新登录。");
+  }), [clearAccount]);
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setSessionError("");
+    session().then(value => { if (active) setUser(value.user); })
+      .catch(error => { if (active) setSessionError(error.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [sessionKey]);
 
   // 用户菜单：外点/Esc 关闭，关闭后焦点归还芯片
   useEffect(() => {
@@ -39,7 +63,7 @@ export default function MatiShell() {
   useEffect(() => {
     const onHash = () => {
       setRoute(window.location.hash);
-      if (window.location.hash !== "#/code") setAttachment(null);
+      setAttachment(null);
     };
     addEventListener("hashchange", onHash);
     return () => removeEventListener("hashchange", onHash);
@@ -47,7 +71,7 @@ export default function MatiShell() {
 
   // 空间页回首页时顶端对齐；首页内锚点在挂载后补滚动
   useEffect(() => {
-    if (isCampus || isCode || route === "#/") { window.scrollTo({ top: 0 }); return; }
+    if (isCampus || route === "#/code" || route === "#/") { window.scrollTo({ top: 0 }); return; }
     const id = route.startsWith("#/") ? "" : route.slice(1);
     if (id) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
   }, [route, isCampus, isCode]);
@@ -61,6 +85,7 @@ export default function MatiShell() {
   const doLogin = useCallback(async (username: string, password: string) => {
     const u = await signIn(username, password);
     setUser(u);
+    setSessionError("");
     setAccountNotice("");
     window.location.hash = returnTo.current || "#/";
   }, []);
@@ -68,15 +93,12 @@ export default function MatiShell() {
   const doLogout = useCallback(async () => {
     try {
       await signOut();
-      setUser(null);
-      setAttachment(null);
-      setAssistantOpen(false);
-      setAssistantSession((v) => v + 1);
+      clearAccount();
       setAccountNotice("");
     } catch {
       setAccountNotice("退出失败，请重试。");
     }
-  }, []);
+  }, [clearAccount]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = "light";
@@ -104,7 +126,7 @@ export default function MatiShell() {
           <div className="links" hidden={isAuth}>
             <a href="#/campus">高校空间</a>
             <a href="#/code">云码空间</a>
-            <a href="#preview">题库</a>
+            <a href="#/code">题库</a>
             <a href="#papers">论文学习</a>
             <a href="#about">校园 AI 服务</a>
           </div>
@@ -124,11 +146,11 @@ export default function MatiShell() {
                       <span>{user.username}</span>
                       <span className="mt-menu-badge">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.2 14.4-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7Z" /></svg>
-                        演示会话
+                        {user.role === "teacher" ? "教师账号" : "学生账号"}
                       </span>
                     </div>
                     <div className="mt-menu-group">
-                      <a role="menuitem" href={user.role === "teacher" || user.is_staff ? "#/campus" : "#/code"} onClick={() => setUserMenu(false)}>我的空间</a>
+                      <a role="menuitem" href={user.role === "teacher" ? "#/campus" : "#/code"} onClick={() => setUserMenu(false)}>我的空间</a>
                     </div>
                     <div className="mt-menu-group">
                       <a role="menuitem" href="#/campus" onClick={() => setUserMenu(false)}>高校空间</a>
@@ -140,17 +162,18 @@ export default function MatiShell() {
                     </div>
                   </div>
                 )}
-                {accountNotice && <span role="status">{accountNotice}</span>}
               </div>
             ) : <>
               <button className="mt-nav-login" onClick={() => openAuth("login")}>登录</button>
-              <button className="mt-btn mt-btn-solid" onClick={() => openAuth("register")}>注册</button>
             </>}
           </div>
         </nav>
+        {accountNotice && <p className="mt-notice" role="status">{accountNotice}</p>}
         {isAuth ? <AuthPage tab={authTab} onLogin={doLogin} onSwitch={openAuth} />
-          : isCampus ? <CampusSpace user={user} onLogin={() => openAuth("login")} /> : isCode
-          ? <CloudSpace user={user} onLogin={() => openAuth("login")}
+          : (isCampus || isCode) && loading ? <Skeleton />
+          : (isCampus || isCode) && sessionError ? <ErrorState message={sessionError} onRetry={() => setSessionKey(k => k + 1)} />
+          : isCampus ? <CampusSpace key={user?.id} user={user} onLogin={() => openAuth("login")} /> : isCode
+          ? <CloudSpace route={route} user={user} onLogin={() => openAuth("login")}
               onAttach={item => { setAttachment(item); setAssistantOpen(true); }} />
           : <Home />}
         {!isAuth && <GlobalAssistant key={assistantSession} page={isCampus ? "高校空间" : isCode ? "云码空间" : "首页"}

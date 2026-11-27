@@ -65,6 +65,8 @@
 .cs-row:last-child { border-bottom: none; }
 .cs-row:hover { background: #f7fafc; }
 .cs-row-main { grid-area: main; min-width: 0; }
+.cs-assignment-problems { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
+.cs-assignment-problems summary { cursor: pointer; color: var(--mt-blue-700); font-size: 13px; }
 .cs-row-main h3 { margin: 0; font-size: 14px; color: var(--mt-blue-900); }
 .cs-row-meta { margin: 2px 0 0; font-size: 12px; color: var(--mt-muted); }
 .cs-row-progress { grid-area: progress; display: flex; flex-direction: column; gap: 4px; }
@@ -160,6 +162,7 @@
   /* 学生：单列；班级卡横滑；作业行堆叠 */
   .cs-student-grid, .cs-teacher-grid { grid-template-columns: 1fr; gap: 18px; }
   .cs-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main status" "progress progress" "go go"; gap: 8px 12px; }
+  .cs-assignment-problems { grid-row: 4; }
   .cs-row-go { justify-self: start; }
 
   /* 教师：侧栏变顶部横滑班级 chip 行，tab 保留 */

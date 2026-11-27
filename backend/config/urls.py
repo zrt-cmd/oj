@@ -15,6 +15,7 @@ urlpatterns = [
     path('api/v1/session/', views.SessionView.as_view()), path('api/v1/login/', views.LoginView.as_view()),
     path('api/v1/logout/', views.LogoutView.as_view()), path('api/v1/password/', views.PasswordChangeView.as_view()),
     path('api/v1/progress/', views.ProgressView.as_view()),
+    path('api/v1/practice-calendar/', views.PracticeCalendarView.as_view()),
     path('api/v1/', include(router.urls)),
     path('api/judge/jobs', views.LegacyJobsView.as_view()),
     re_path(r'^api/judge/jobs/(?P<identifier>[a-f0-9]{32})$', views.LegacyJobsView.as_view()),

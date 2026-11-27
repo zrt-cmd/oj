@@ -1,12 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { DEMO_PASSWORD } from "./mockApi";
 import "./auth.css";
 
 export type AuthTab = "login" | "register";
-
-const DEMO_ACCOUNTS = ["student01", "teacher1", "admin"];
-
-/** 登录/注册独立页（华为式）：灰底 + 居中大卡 + 黑白主体，提交键品牌蓝。mock 阶段不伪造成功。 */
 export default function AuthPage({ tab, onLogin, onSwitch }: {
   tab: AuthTab;
   onLogin: (username: string, password: string) => Promise<void>;
@@ -23,27 +18,18 @@ export default function AuthPage({ tab, onLogin, onSwitch }: {
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (tab === "login") {
-      if (submitting) return;
-      setSubmitting(true);
-      setNotice("");
-      try {
-        await onLogin(username.trim(), password);
-      } catch (err) {
-        setNotice(err instanceof Error ? err.message : "登录失败，请稍后再试。");
-      } finally {
-        setSubmitting(false);
-      }
-      return;
+    if (submitting) return;
+    setSubmitting(true);
+    setNotice("");
+    try {
+      await onLogin(username.trim(), password);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "登录失败，请稍后再试。");
+    } finally {
+      setSubmitting(false);
     }
-    setNotice("注册开放范围待学校确认；当前为演示界面，不创建账号。");
   };
 
-  const fillDemo = (u: string) => {
-    setUsername(u);
-    setPassword(DEMO_PASSWORD);
-    setNotice(`已填入演示账号 ${u}，点登录即可进入。`);
-  };
 
   return (
     <div className="mt-auth-page">
@@ -57,14 +43,14 @@ export default function AuthPage({ tab, onLogin, onSwitch }: {
             </button>
           </div>
           <h3 className="mt-auth-mode">{tab === "login" ? "密码登录" : "注册账号"}</h3>
-          <form onSubmit={submit}>
+          {tab === "register" ? <p>请联系学校管理员开通账号。</p> : <form onSubmit={submit}>
             <label className="sr-only" htmlFor="mt-u">用户名</label>
             <input id="mt-u" ref={first} value={username} onChange={e => setUsername(e.target.value)}
-              placeholder="用户名" autoComplete="username" required={tab === "login"} />
+              placeholder="用户名" autoComplete="username" required />
             <div className="mt-auth-pw">
               <label className="sr-only" htmlFor="mt-p">密码</label>
               <input id="mt-p" type={showPw ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)}
-                placeholder="密码" autoComplete={tab === "login" ? "current-password" : "new-password"} required={tab === "login"} />
+                placeholder="密码" autoComplete="current-password" required />
               <button type="button" className="mt-auth-eye" aria-label={showPw ? "隐藏密码" : "显示密码"} aria-pressed={showPw} onClick={() => setShowPw(v => !v)}>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                   {showPw
@@ -73,35 +59,19 @@ export default function AuthPage({ tab, onLogin, onSwitch }: {
                 </svg>
               </button>
             </div>
-            {tab === "register" && (
-              <>
-                <label className="sr-only" htmlFor="mt-sid">学号（选填）</label>
-                <input id="mt-sid" inputMode="numeric" placeholder="学号（选填，开放范围待定）" />
-              </>
-            )}
             <button className="mt-btn mt-btn-solid mt-auth-submit" type="submit" disabled={submitting}>
-              {submitting ? "登录中…" : tab === "login" ? "登录" : "注册"}
+              {submitting ? "登录中…" : "登录"}
             </button>
-          </form>
+          </form>}
           <div className="mt-auth-help">
-            <button type="button" onClick={() => setNotice("演示环境密码统一为 demo1234；正式环境忘记密码请联系任课教师或管理员重置。")}>忘记密码</button>
+            <button type="button" onClick={() => setNotice("请联系任课教师或管理员重置密码。")}>忘记密码</button>
             <i aria-hidden="true" />
-            <button type="button" onClick={() => setNotice("当前为纯前端演示：数据与判题均为 mock，不连接真实服务。")}>遇到问题</button>
+            <button type="button" onClick={() => setNotice("登录失败时，请核对学校账号或联系管理员。")}>遇到问题</button>
           </div>
           {notice && <div className="mt-notice" role="status">{notice}</div>}
-          <div className="mt-auth-divider" aria-hidden="true" />
-          <div className="mt-auth-accounts">
-            <span>演示账号</span>
-            {DEMO_ACCOUNTS.map((u, i) => (
-              <span key={u} className="mt-auth-acct">
-                {i > 0 && <i aria-hidden="true" />}
-                <button type="button" onClick={() => fillDemo(u)}>{u}</button>
-              </span>
-            ))}
-          </div>
         </div>
       </div>
-      <p className="mt-auth-foot">为提升登录体验，知环演示环境使用浏览器本地会话，数据与判题均为 mock。</p>
+      <p className="mt-auth-foot">请使用学校分配的账号登录。</p>
     </div>
   );
 }

@@ -37,7 +37,8 @@ def assignment_results(assignment):
     problems = list(assignment.problems.order_by('id'))
     students = list(assignment.classroom.students.filter(is_active=True).order_by('username', 'id'))
     submissions = Submission.objects.filter(
-        assignment=assignment, owner__in=students, problem__in=problems)
+        assignment=assignment, owner__in=students, problem__in=problems).only(
+        'owner', 'problem', 'status', 'verdict')
     grouped = {}
     for submission in submissions:
         grouped.setdefault((submission.owner_id, submission.problem_id), []).append(submission)

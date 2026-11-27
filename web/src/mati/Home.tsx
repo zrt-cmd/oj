@@ -1,8 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { DIFF_LABEL, PUBLIC_PROBLEMS } from "./mock";
-import { DemoBadge } from "./States";
 import CampusServices from "./CampusServices";
-import { PROBLEMS } from "./mockApi";
 import HeroArtwork from "./HeroArtwork";
 
 const SLIDE_DURATIONS_MS = [20_000, 5_000];
@@ -116,35 +113,9 @@ export default function Home() {
       <CampusServices />
 
       <section className="mt-band" id="preview">
-        <div className="mt-sec-h">
-          <h2>题库预览<DemoBadge text="示例数据" /></h2>
-          <span className="sub">无需登录 · 仅公开题面与样例</span>
-        </div>
-        <div className="mt-card">
-          <table>
-            <thead>
-              <tr><th style={{ width: 80 }}>题号</th><th>题目</th><th style={{ width: 90 }}>难度</th><th style={{ width: 160 }}>标签</th><th style={{ width: 110 }}>公开样例</th></tr>
-            </thead>
-            <tbody>
-              {PROBLEMS.filter(p => p.published && PUBLIC_PROBLEMS.some(item => item.display_code === p.display_code)).map((p) => (
-                <tr key={p.id}>
-                  <td className="num">{p.display_code}</td>
-                  <td><details className="mt-preview-problem">
-                    <summary>{p.title}</summary>
-                    <p>{p.statement}</p>
-                    {p.samples.map(sample => <p key={sample.id}>输入 <code>{sample.stdin}</code>　输出 <code>{sample.expected_stdout}</code></p>)}
-                  </details></td>
-                  <td className="mt-diff">{DIFF_LABEL[p.difficulty]}</td>
-                  <td>{p.tags.map((t) => <span className="mt-chip" key={t}>{t}</span>)}</td>
-                  <td className="num">{p.sample_count} 组</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="mt-foot-note">
-            私有测试与参考解不对外公开。
-            <a href="#/code">进入云码空间练习</a>
-          </div>
+        <div className="mt-card mt-papers">
+          <div><h2>在线题库</h2><p>登录后浏览编程题目、公开样例及个人练习记录。</p></div>
+          <a className="mt-btn mt-btn-solid" href="#/code">进入云码空间</a>
         </div>
       </section>
 

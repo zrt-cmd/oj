@@ -1,6 +1,10 @@
+import calendar
+import secrets
 import uuid
+from datetime import datetime, timedelta
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
-from django.db.models import Q
+from django.db.models import Count, Q
+from django.db.models.functions import TruncDate
 from django.http import HttpResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404
@@ -181,7 +185,8 @@ class ProblemViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = visible_problems(self.request.user).prefetch_related('tags')
-        if not is_teacher(self.request.user):
+        if not is_teacher(self.request.user) or self.action in ('random_problem', 'recommendation', 'tag_counts') or (
+                self.action in ('list', 'retrieve') and self.request.query_params.get('online') == '1'):
             # The online problem bank only exposes published, formally judgeable tasks.
             qs = qs.filter(published=True, kind=Problem.Kind.STDIO)
         if self.action in ('update', 'partial_update') and not self.request.user.is_superuser:
@@ -189,7 +194,11 @@ class ProblemViewSet(viewsets.ModelViewSet):
         params = self.request.query_params
         q = params.get('q', '').strip()
         if q:
-            qs = qs.filter(Q(title__icontains=q) | Q(slug__icontains=q) | Q(statement__icontains=q))
+            matches = Q(title__icontains=q) | Q(slug__icontains=q) | Q(statement__icontains=q)
+            number = q.lower().removeprefix('p')
+            if number.isascii() and number.isdecimal() and len(number) <= 18:
+                matches |= Q(pk=int(number))
+            qs = qs.filter(matches)
         difficulty = params.get('difficulty')
         if difficulty:
             if difficulty not in Problem.Difficulty.values:
@@ -210,6 +219,24 @@ class ProblemViewSet(viewsets.ModelViewSet):
             else:
                 raise ValidationError({'status': '题目状态筛选无效。'})
         return qs.distinct().order_by('id')
+
+    @action(detail=False, methods=['get'], url_path='random')
+    def random_problem(self, request):
+        qs = self.get_queryset()
+        count = qs.count()
+        return Response(self.get_serializer(qs[secrets.randbelow(count)]).data if count else None)
+
+    @action(detail=False, methods=['get'])
+    def recommendation(self, request):
+        qs = self.get_queryset()
+        problem = qs.filter(_has_submission=False).first() or qs.first()
+        return Response(self.get_serializer(problem).data if problem else None)
+
+    @action(detail=False, methods=['get'], url_path='tag-counts')
+    def tag_counts(self, request):
+        tags = self.get_queryset().order_by().exclude(tags__name__isnull=True).values('tags__name').annotate(
+            count=Count('pk', distinct=True)).order_by('tags__name')
+        return Response({row['tags__name']: row['count'] for row in tags})
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
@@ -308,6 +335,49 @@ class AssignmentViewSet(viewsets.ModelViewSet):
         self.validate_assignment(serializer)
         serializer.save()
 
+    @action(detail=False, methods=['get'])
+    def completion(self, request):
+        if request.user.role != User.Role.STUDENT or request.user.is_superuser:
+            raise PermissionDenied('仅学生可以查看本人作业完成度。')
+        assignments = self.paginate_queryset(self.get_queryset().filter(
+            classroom__students=request.user, published=True).distinct())
+        submissions = Submission.objects.filter(owner=request.user, assignment__in=assignments).order_by()
+        attempted = set(submissions.values_list('assignment_id', flat=True).distinct())
+        passed_pairs = set(submissions.filter(status=Submission.Status.SUCCEEDED, verdict='AC')
+                           .values_list('assignment_id', 'problem_id').distinct())
+        items = []
+        now = timezone.now()
+        for assignment in assignments:
+            problems = [{'id': problem.pk, 'title': problem.title, 'passed': (assignment.pk, problem.pk) in passed_pairs}
+                        for problem in assignment.problems.all()]
+            total = len(problems)
+            passed = sum(problem['passed'] for problem in problems)
+            if total and passed == total:
+                state = 'done'
+            elif assignment.due_at and assignment.due_at <= now:
+                state = 'late'
+            else:
+                state = 'doing' if assignment.pk in attempted else 'none'
+            items.append({'assignment_id': assignment.pk, 'passed': passed, 'total': total,
+                          'state': state, 'problems': problems})
+        return self.get_paginated_response(items)
+
+    @action(detail=False, methods=['get'])
+    def overview(self, request):
+        if not is_teacher(request.user):
+            raise PermissionDenied('仅教师可以查看教学概览。')
+        classes = Classroom.objects.filter(teacher=request.user)
+        published = Assignment.objects.filter(classroom__in=classes, published=True)
+        needs_review = sum(row['needs_review'] for assignment in published
+                           for row in assignment_results(assignment)['rows'])
+        return Response({
+            'classroom_count': classes.count(),
+            'student_count': Enrollment.objects.filter(classroom__in=classes, student__is_active=True)
+            .values('student_id').distinct().count(),
+            'published_count': published.count(),
+            'needs_review_count': needs_review,
+        })
+
     @action(detail=True, methods=['get'])
     def results(self, request, pk=None):
         assignment = self.get_object()
@@ -329,6 +399,8 @@ class SubmissionViewSet(viewsets.ReadOnlyModelViewSet):
     def get_queryset(self):
         qs = visible_submissions(self.request.user)
         params = self.request.query_params
+        if params.get('mine') == '1':
+            qs = qs.filter(owner=self.request.user)
         for key in ('assignment', 'problem'):
             value = params.get(key)
             if value:
@@ -400,6 +472,28 @@ class RunViewSet(viewsets.ReadOnlyModelViewSet):
 class ProgressView(APIView):
     def get(self, request):
         return Response(user_progress(request.user))
+
+
+class PracticeCalendarView(APIView):
+    def get(self, request):
+        tz = timezone.get_default_timezone()
+        today = timezone.localdate(timezone=tz)
+        month = request.query_params.get('month', today.strftime('%Y-%m'))
+        try:
+            date = datetime.strptime(month, '%Y-%m')
+            if date.strftime('%Y-%m') != month or not 2000 <= date.year <= 2099:
+                raise ValueError
+        except ValueError as exc:
+            raise ValidationError({'month': '月份须为 2000-01 至 2099-12，格式 YYYY-MM。'}) from exc
+        days = calendar.monthrange(date.year, date.month)[1]
+        start = timezone.make_aware(date, tz)
+        end = timezone.make_aware(date.replace(day=days), tz)
+        end += timedelta(days=1)
+        submissions = Submission.objects.filter(owner=request.user, created_at__gte=start, created_at__lt=end)
+        grouped = submissions.order_by().annotate(date=TruncDate('created_at', tzinfo=tz)).values('date').annotate(
+            count=Count('pk')).order_by('date')
+        return Response({'month': month, 'today': today.isoformat(), 'days_in_month': days,
+                         'timezone': str(tz), 'dates': list(grouped)})
 
 
 class HintViewSet(viewsets.ReadOnlyModelViewSet):

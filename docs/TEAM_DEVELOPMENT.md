@@ -46,9 +46,9 @@ DJANGO_SETTINGS_MODULE=config.test_settings python backend/manage.py test school
 
 新增题型时至少验证：正确解通过、错误解失败、死循环超时、内存限制、隐藏测试不泄露、重试和取消状态。新增角色功能时验证越权读取和越权修改。
 
-## 知环重做模式（mati，前端推翻重做进行中）
+## 知环双空间（mati）
 
-新前端在 `web/src/mati/`，与旧 school 门户并存，验收后替换。设计基线见 `design/DESIGN.md`，可点击原型见 `design/mock.html`（旧思路，仅历史参考）。
+双空间页面在 `web/src/mati/`，通过学校 API 客户端接入真实会话与教学数据。Compose 构建默认展示知环，旧 `/school/` 工作台保留。
 
 ```bash
 # 开发（公开预览层优先；/api 代理与 school 相同指向 Django 8000）
@@ -57,9 +57,9 @@ VITE_API_MODE=mati npm --prefix web run dev
 VITE_API_MODE=mati npm --prefix web run build
 ```
 
-`VITE_API_MODE` 三态：`school`（旧门户）、`mati`（重做版）、`offline`（原版本机学习）。mati 为浅色-only，index.html 首帧前强制 light。当前 mati 仅公开首页 + 登录/注册模态（mock，不伪造成功）；应用层页面按 design/DESIGN.md 顺序交付。
+`VITE_API_MODE` 三态：`school`（旧门户）、`mati`（知环双空间）、`offline`（原版本机学习）。
 
-知环公开前端在 `#/`（首页）、`#/campus`（高校空间）和 `#/code`（云码空间）共用知环助手。云码空间向访客展示课堂动效和登录入口，通过学校 API 验证会话后才展示本地代码示例。该页支持使用学校账号登录、退出。切页保留本次对话、草稿和拖动位置。助手提供本地页面导览，用户手动附上的选区和示例报错留在浏览器内存中。
+知环入口为 `#/`（首页）、`#/campus`（高校空间）和 `#/code`（云码空间）。`#/code/{题目ID}?assignment={作业ID}` 保留作业归属，题库自由练习省略 `assignment`。访客可浏览介绍，登录后按角色访问教务数据。知环助手提供本地页面导览。
 
 ## 试点数据与判题验证
 

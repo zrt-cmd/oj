@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type DependencyList, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import {
-  PROBLEMS, getSession, getProgress, listClassrooms, joinClassroom, listMembers, enrollMember, removeMember,
-  listAssignments, createAssignment, getResults, myAssignmentCompletion, resultsCsv,
-  type Assignment, type Classroom, type DemoUser, type Member, type ResultRow,
-} from "./mockApi";
+  listAllProblems, displayCode, problemLink, getProgress, listClassrooms, createClassroom, joinClassroom,
+  listMembers, enrollMember, removeMember, listAssignments, createAssignment, publishAssignment,
+  getResults, myAssignmentCompletion, teacherOverview, downloadResults,
+  type Assignment, type Classroom, type User, type Member, type ResultRow,
+} from "./spacesApi";
+import { ApiError } from "../school/api";
 import { EmptyState, ErrorState, Forbidden, Skeleton } from "./States";
 import { cell, type Tone } from "../school/status";
 import { usePolling } from "../school/usePoll";
-import type { AuthTab } from "./AuthPage";
 import "./campus.css";
 
 /* ---------- 数据加载：状态四件套统一入口 ---------- */
@@ -18,7 +19,7 @@ interface Load<T> {
   reload: () => Promise<void>; refresh: () => Promise<void>;
 }
 
-/** 拉取演示数据：权限错误归入 forbidden；refresh 静默刷新（轮询/计数联动用），reload 回到骨架。 */
+/** refresh 静默刷新，reload 回到骨架。 */
 function useLoad<T>(fetcher: () => Promise<T>, deps: DependencyList): Load<T> {
   const [snap, setSnap] = useState<{ phase: Phase; data: T | null; message: string }>({ phase: "loading", data: null, message: "" });
   const fn = useRef(fetcher);
@@ -33,7 +34,7 @@ function useLoad<T>(fetcher: () => Promise<T>, deps: DependencyList): Load<T> {
     } catch (err) {
       if (ticket !== seq.current) return;
       const message = err instanceof Error ? err.message : "加载失败，请稍后重试。";
-      setSnap({ phase: message.includes("没有访问权限") ? "forbidden" : "error", data: null, message });
+      setSnap({ phase: err instanceof ApiError && err.status === 403 ? "forbidden" : "error", data: null, message });
     }
   }, []);
   useEffect(() => {
@@ -140,19 +141,7 @@ function Modal({ title, wide, onClose, children }: { title: string; wide?: boole
 
 /* ---------- 入口 ---------- */
 
-/**
- * 高校空间：教学组织，按角色双视图（纯前端演示，数据全部来自 mockApi）。
- * 学生=「我的学习」dashboard（统计 + 班级窄栏 + 作业行）；
- * 教师=「教学工作台」master-detail（统计 + 班级侧栏 + 成员/作业/成绩页签）。
- * user/onLogin 由外壳注入；未注入时回退到演示会话（getSession）与 onAuth("login")。
- */
-export default function CampusSpace({ user, onLogin, onAuth }: {
-  user?: DemoUser | null;
-  onLogin?: () => void;
-  onAuth?: (t: AuthTab) => void;
-}) {
-  const me = user === undefined ? getSession() : user;
-  const login = onLogin ?? (() => onAuth?.("login"));
+export default function CampusSpace({ user: me, onLogin }: { user: User | null; onLogin: () => void }) {
 
   if (!me) return (
     <section className="mt-band mt-stub mt-campus mt-campus-entry">
@@ -162,7 +151,7 @@ export default function CampusSpace({ user, onLogin, onAuth }: {
           <div className="mt-stub-head"><h1>高校空间</h1></div>
           <p className="mt-campus-overview">
             班级与成员管理、作业布置、成绩矩阵与 CSV 导出按角色开放：
-            教师组织教学，学生入班跟进作业。登录后进入演示。
+            教师组织教学，学生入班跟进作业。
           </p>
           <p className="mt-campus-roles">
             <span>教师管理班级、布置作业、查看成绩。</span>
@@ -170,7 +159,7 @@ export default function CampusSpace({ user, onLogin, onAuth }: {
           </p>
           <div className="cta">
             <a className="mt-btn mt-btn-pill mt-campus-back-desktop" href="#/">返回首页</a>
-            <button className="mt-btn mt-btn-solid" onClick={login}>登录<span className="mt-campus-login-suffix">高校空间</span></button>
+            <button className="mt-btn mt-btn-solid" onClick={onLogin}>登录<span className="mt-campus-login-suffix">高校空间</span></button>
             <a className="mt-campus-back-mobile" href="#/">返回首页</a>
           </div>
         </div>
@@ -178,7 +167,7 @@ export default function CampusSpace({ user, onLogin, onAuth }: {
     </section>
   );
 
-  const isTeacher = me.role === "teacher" || me.is_staff;
+  const isTeacher = me.role === "teacher";
   return (
     <section className="mt-band cs-space" aria-label="高校空间">
       <header className="cs-hero">
@@ -239,7 +228,7 @@ function ClassPicker({ classes, selectedId, onSelect, controlsDetails = false }:
 
 /* ---------- 学生视图：我的学习 ---------- */
 
-function StudentView({ me }: { me: DemoUser }) {
+function StudentView({ me }: { me: User }) {
   const classrooms = useLoad(() => listClassrooms(), [me.id]);
   const assignments = useLoad(() => listAssignments(), [me.id]);
   const completion = useLoad(() => myAssignmentCompletion(), [me.id]);
@@ -251,6 +240,7 @@ function StudentView({ me }: { me: DemoUser }) {
   const items = completion.data ?? [];
   const refreshAll = () => { classrooms.refresh(); assignments.refresh(); completion.refresh(); progress.refresh(); };
   const retryAll = () => { classrooms.reload(); assignments.reload(); completion.reload(); progress.reload(); };
+  usePolling(true, async () => { await Promise.all([assignments.refresh(), completion.refresh(), progress.refresh()]); }, 5000);
 
   return <>
     <Stats items={[
@@ -332,7 +322,7 @@ function JoinModal({ onClose, onJoined }: { onClose: () => void; onJoined: (c: C
 }
 
 const STATE_META: Record<"none" | "doing" | "done" | "late", { text: string; tone: Tone }> = {
-  none: { text: "未提交", tone: "muted" },
+  none: { text: "未开始", tone: "muted" },
   doing: { text: "进行中", tone: "info" },
   done: { text: "已完成", tone: "ok" },
   late: { text: "已截止", tone: "warn" },
@@ -368,7 +358,15 @@ function CompletionList({ items, metas, onJoin }: {
               <span className="cs-row-count num">通过 {it.passed}/{it.total}</span>
             </div>
             <div className="cs-row-status"><StatusText tone={s.tone} text={s.text} /></div>
-            <a href="#/code" className="cs-row-go" aria-label={`去云码空间练习「${title}」`}>去练习</a>
+            <details className="cs-assignment-problems">
+              <summary>作业题目</summary>
+              <ul>{it.problems.map(problem => <li key={problem.id}>
+                <a className="cs-row-go" href={problemLink(problem.id, it.assignment_id)}>{problem.title}</a>
+                {" · "}{problem.passed ? "已通过" : "未通过"}
+              </li>)}</ul>
+            </details>
+            {it.problems.length > 0 && <a href={problemLink((it.problems.find(p => !p.passed) ?? it.problems[0]).id, it.assignment_id)}
+              className="cs-row-go" aria-label={`去云码空间练习「${title}」`}>去练习</a>}
           </article>
         );
       })}
@@ -385,22 +383,20 @@ const TABS = [
 ] as const;
 type TabKey = typeof TABS[number]["key"];
 
-function TeacherView({ me }: { me: DemoUser }) {
+function TeacherView({ me }: { me: User }) {
   const classrooms = useLoad(() => listClassrooms(), [me.id]);
   const assignments = useLoad(() => listAssignments(), [me.id]);
-  // 待核查行数 = 各作业成绩矩阵中 needs_review 学生行之和（并发拉取）
-  const review = useLoad(async () => {
-    const res = await listAssignments();
-    const all = await Promise.all(res.results.map(a => getResults(a.id)));
-    return all.reduce((n, d) => n + d.rows.filter(r => r.needs_review).length, 0);
-  }, [me.id]);
+  const overview = useLoad(teacherOverview, [me.id]);
+  const [creating, setCreating] = useState(false);
+  const [notice, setNotice] = useState("");
   const [picked, setPicked] = useState<number | null>(null);
   const [tab, setTab] = useState<TabKey>("members");
   const list = classrooms.data?.results ?? [];
   const active = list.find(c => c.id === picked) ?? list[0] ?? null;
 
-  const refreshCounts = () => { classrooms.refresh(); review.refresh(); };
-  const refreshWork = () => { assignments.refresh(); review.refresh(); };
+  const refreshCounts = () => { classrooms.refresh(); overview.refresh(); };
+  const refreshWork = () => { assignments.refresh(); overview.refresh(); };
+  usePolling(true, overview.refresh, 5000);
 
   function onTabKey(e: KeyboardEvent<HTMLDivElement>) {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
@@ -414,18 +410,19 @@ function TeacherView({ me }: { me: DemoUser }) {
 
   return <>
     <Stats items={[
-      { label: "班级数", icon: "classrooms", value: classrooms.data ? classrooms.data.results.length : null },
-      { label: "学生总数", icon: "roster", value: classrooms.data ? classrooms.data.results.reduce((n, c) => n + c.student_count, 0) : null },
-      { label: "已发布作业", icon: "published", value: assignments.data ? assignments.data.results.filter(a => a.published).length : null },
-      { label: "待核查", icon: "review", value: review.data, title: "评测中或服务失败、需人工确认的学生行数",
-        error: review.phase === "error" ? review.message : undefined, onRetry: () => void review.reload() },
+      { label: "班级数", icon: "classrooms", value: overview.data?.classroom_count ?? null },
+      { label: "学生总数", icon: "roster", value: overview.data?.student_count ?? null },
+      { label: "已发布作业", icon: "published", value: overview.data?.published_count ?? null },
+      { label: "待核查", icon: "review", value: overview.data?.needs_review_count ?? null, title: "评测中或服务失败、需人工确认的作业学生行数",
+        error: overview.phase === "error" ? overview.message : undefined, onRetry: () => void overview.reload() },
     ]} />
     <div className="cs-teacher-grid">
       <aside className="cs-side" aria-label="班级选择">
-        <div className="mt-sec-h"><h2>班级</h2></div>
+        <div className="mt-sec-h"><h2>班级</h2><button className="mt-btn mt-btn-pill cs-btn-sm" onClick={() => setCreating(true)}>新建班级</button></div>
+        <Inline kind="ok" text={notice} />
         <Gate load={classrooms} rows={2}>
           {data => data.results.length === 0
-            ? <EmptyState title="还没有班级" hint="演示班级由管理员预置；如需新班级请联系管理员。" />
+            ? <EmptyState title="还没有班级" hint="先创建班级，再添加学生。" />
             : <ClassPicker classes={data.results} selectedId={picked} onSelect={setPicked} controlsDetails />}
         </Gate>
       </aside>
@@ -433,7 +430,7 @@ function TeacherView({ me }: { me: DemoUser }) {
       <div className="cs-main">
         {classrooms.phase === "loading" ? <div className="mt-card"><Skeleton rows={4} /></div>
           : !active ? (classrooms.phase === "ready"
-              ? <div className="mt-card"><EmptyState title="还没有班级" hint="演示班级由管理员预置；如需新班级请联系管理员。" /></div>
+              ? <div className="mt-card"><EmptyState title="还没有班级" hint="创建后可管理成员和作业。" /></div>
               : null)
           : <>
               <div className="mt-sec-h">
@@ -451,7 +448,11 @@ function TeacherView({ me }: { me: DemoUser }) {
               <div className="mt-card cs-panel" role="tabpanel" id={`cs-panel-${tab}`} aria-labelledby={`cs-tab-${tab}`}>
                 {tab === "members" && <>
                   {active.join_code && <div className="cs-side-code">
-                    <span>班级码</span><code>{active.join_code}</code><span>发给学生自助入班</span>
+                    <span>班级码</span><code>{active.join_code}</code>
+                    <button className="mt-linklike" onClick={async () => {
+                      try { await navigator.clipboard.writeText(active.join_code!); setNotice("已复制班级码。"); }
+                      catch { setNotice("复制不可用，请长按或选中班级码手动复制。"); }
+                    }}>复制班级码</button>
                   </div>}
                   <MembersPanel key={active.id} classroom={active} onChanged={refreshCounts} />
                 </>}
@@ -469,7 +470,32 @@ function TeacherView({ me }: { me: DemoUser }) {
             </>}
       </div>
     </div>
+    {creating && <CreateClassroomModal onClose={() => setCreating(false)} onCreated={classroom => {
+      setCreating(false); setPicked(classroom.id); setTab("members");
+      setNotice(`已创建「${classroom.name}」。`); refreshCounts();
+    }} />}
   </>;
+}
+
+function CreateClassroomModal({ onClose, onCreated }: { onClose: () => void; onCreated: (classroom: Classroom) => void }) {
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || !name.trim()) return;
+    setBusy(true);
+    try { onCreated(await createClassroom(name.trim())); }
+    catch (err) { setError(err instanceof Error ? err.message : "创建班级失败。"); setBusy(false); }
+  }
+  return <Modal title="新建班级" onClose={onClose}>
+    <form onSubmit={submit}>
+      <div className="cs-field"><label htmlFor="cs-class-name">班级名称</label>
+        <input className="cs-input" id="cs-class-name" value={name} onChange={e => setName(e.target.value)} required maxLength={120} /></div>
+      <Inline kind="error" text={error} />
+      <button className="mt-btn mt-btn-solid" type="submit" disabled={busy}>创建班级</button>
+    </form>
+  </Modal>;
 }
 
 /* ---------- 成员页签 ---------- */
@@ -549,6 +575,14 @@ function MembersPanel({ classroom, onChanged }: { classroom: Classroom; onChange
 function AssignmentsPanel({ classroom, items, onCreated }: { classroom: Classroom; items: Assignment[]; onCreated: () => void }) {
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [publishing, setPublishing] = useState<number | null>(null);
+  async function publish(id: number) {
+    setPublishing(id); setError(""); setNotice("");
+    try { const result = await publishAssignment(id); setNotice(`已发布「${result.title}」。`); onCreated(); }
+    catch (err) { setError(err instanceof Error ? err.message : "发布失败，请重试。"); }
+    finally { setPublishing(null); }
+  }
 
   return (
     <div className="cs-panel-body" aria-label={`作业管理：${classroom.name}`}>
@@ -557,6 +591,7 @@ function AssignmentsPanel({ classroom, items, onCreated }: { classroom: Classroo
         <button type="button" className="mt-btn mt-btn-pill cs-btn-sm" onClick={() => setOpen(true)}>布置作业</button>
       </div>
       {notice && <div className="cs-form-msgs"><Inline kind="ok" text={notice} /></div>}
+      <Inline kind="error" text={error} />
       {items.length === 0
         ? <EmptyState
             title="还没有作业"
@@ -574,7 +609,8 @@ function AssignmentsPanel({ classroom, items, onCreated }: { classroom: Classroo
                     <td>{a.title}</td>
                     <td className="num">{a.problem_count}</td>
                     <td className="num">{fmtDateTime(a.due_at)}</td>
-                    <td><StatusText tone={a.published ? "ok" : "muted"} text={a.published ? "已发布" : "未发布"} /></td>
+                    <td><StatusText tone={a.published ? "ok" : "muted"} text={a.published ? "已发布" : "未发布"} />
+                      {!a.published && <button className="mt-linklike" disabled={publishing !== null} onClick={() => void publish(a.id)}>发布</button>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -597,6 +633,7 @@ function AssignmentsPanel({ classroom, items, onCreated }: { classroom: Classroo
 }
 
 function AssignmentModal({ classroom, onClose, onCreated }: { classroom: Classroom; onClose: () => void; onCreated: (a: Assignment) => void }) {
+  const problems = useLoad(listAllProblems, []);
   const [title, setTitle] = useState("");
   const [picked, setPicked] = useState<number[]>([]);
   const [due, setDue] = useState("");
@@ -644,14 +681,14 @@ function AssignmentModal({ classroom, onClose, onCreated }: { classroom: Classro
         </div>
         <fieldset className="cs-checks">
           <legend>题目（多选，至少一道）</legend>
-          <div className="cs-check-grid">
-            {PROBLEMS.map(p => (
+          <Gate load={problems}>{data => data.results.length === 0
+            ? <EmptyState title="暂无可布置的编程题" hint="请联系题库管理员。" />
+            : <div className="cs-check-grid">{data.results.map(p => (
               <label key={p.id} className="cs-check">
                 <input type="checkbox" checked={picked.includes(p.id)} onChange={() => toggle(p.id)} />
-                <span><code>{p.display_code}</code> {p.title}</span>
+                <span><code>{displayCode(p)}</code> {p.title}</span>
               </label>
-            ))}
-          </div>
+            ))}</div>}</Gate>
         </fieldset>
         <Inline kind="error" text={error} />
         <div className="cs-form-foot">
@@ -668,8 +705,6 @@ function AssignmentModal({ classroom, onClose, onCreated }: { classroom: Classro
 
 /* ---------- 成绩页签 ---------- */
 
-type ResultsData = Awaited<ReturnType<typeof getResults>>;
-
 function ResultsPanel({ assignments }: { assignments: Assignment[] }) {
   const [aid, setAid] = useState<number | null>(null);
   const active = assignments.find(a => a.id === aid) ?? assignments[0];
@@ -683,19 +718,16 @@ function ResultsMatrix({ assignments, active, setAid }: {
   assignments: Assignment[]; active: Assignment; aid: number | null; setAid: (id: number) => void;
 }) {
   const results = useLoad(() => getResults(active.id), [active.id]);
+  const [exportError, setExportError] = useState("");
+  const [exporting, setExporting] = useState(false);
   const pending = results.phase === "ready" && !!results.data?.rows.some(r => r.results.some(c => c.status === "pending"));
-  usePolling(pending, results.refresh, 2000);
+  usePolling(true, results.refresh, pending ? 2000 : 5000);
 
-  function exportCsv(data: ResultsData) {
-    const blob = new Blob([resultsCsv(data)], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `assignment-${data.assignment.id}-results.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  async function exportCsv() {
+    setExportError(""); setExporting(true);
+    try { await downloadResults(active.id); }
+    catch (err) { setExportError(err instanceof Error ? err.message : "下载失败，请重试。"); }
+    finally { setExporting(false); }
   }
 
   return (
@@ -709,9 +741,10 @@ function ResultsMatrix({ assignments, active, setAid }: {
         </div>
         <div className="cta">
           <button type="button" className="mt-btn mt-btn-ghost cs-btn-sm" onClick={() => void results.reload()}>刷新</button>
-          <button type="button" className="mt-btn mt-btn-solid cs-btn-sm" disabled={results.phase !== "ready" || !results.data} onClick={() => { if (results.data) exportCsv(results.data); }}>导出 CSV</button>
+          <button type="button" className="mt-btn mt-btn-solid cs-btn-sm" disabled={results.phase !== "ready" || exporting} onClick={() => void exportCsv()}>导出 CSV</button>
         </div>
       </div>
+      <Inline kind="error" text={exportError} />
       <Gate load={results} rows={4}>
         {data => data.rows.length === 0
           ? <EmptyState title="该班级还没有学生" hint="先在「成员」页签添加学生，再查看成绩。" />
@@ -724,7 +757,7 @@ function ResultsMatrix({ assignments, active, setAid }: {
                     <tr>
                       <th scope="col">学生</th>
                       {data.problems.map(p => (
-                        <th scope="col" key={p.id} title={p.title}>{PROBLEMS.find(x => x.id === p.id)?.display_code ?? `题${p.id}`}</th>
+                        <th scope="col" key={p.id} title={p.title}>{p.title}</th>
                       ))}
                       <th scope="col">通过</th>
                       <th scope="col">总分</th>
@@ -734,7 +767,7 @@ function ResultsMatrix({ assignments, active, setAid }: {
                   <tbody>{data.rows.map(r => <ResultRowView key={r.student_id} row={r} />)}</tbody>
                 </table>
               </div>
-              <p className="mt-foot-note">单元格结论由演示脚本生成，非真实评测；“待核查”表示评测中或服务失败，需人工确认。总分 = 通过题数占比 × 100。</p>
+              <p className="mt-foot-note">“待核查”表示评测中或服务失败，需人工确认。总分 = 通过题数占比 × 100。</p>
             </>}
       </Gate>
     </div>

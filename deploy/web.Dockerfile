@@ -3,7 +3,7 @@ WORKDIR /app/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
-ENV VITE_API_MODE=school
+ENV VITE_API_MODE=mati
 RUN npm run build
 
 FROM nginx:1.28-alpine

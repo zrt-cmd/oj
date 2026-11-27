@@ -8,11 +8,12 @@ const App = lazy(() => import("./App"));
 // 码梯重做版（公开预览层优先），与旧 school 并存，验收后替换。
 const MatiShell = lazy(() => import("./mati/MatiShell"));
 const matiMode = import.meta.env.VITE_API_MODE === "mati";
+const legacySchool = location.pathname === "/school" || location.pathname === "/school/";
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    {matiMode
+    {matiMode && !legacySchool
       ? <Suspense fallback={<p style={{ padding: 24 }}>正在加载知环…</p>}><MatiShell /></Suspense>
-      : schoolMode
+      : schoolMode || (matiMode && legacySchool)
         ? <SchoolShell />
         : <Suspense fallback={<p style={{ padding: 24 }}>正在加载学习界面…</p>}><App /></Suspense>}
   </React.StrictMode>,

@@ -22,7 +22,18 @@ docker compose exec judge-worker python manage.py verify_mvp_problems --pack /tm
 
 Windows PowerShell 也可按根 README 的安全读取方法传入演示密码，不要把真实密码写进共享终端记录。
 
-访问 <http://127.0.0.1:8080/school/>，管理后台 <http://127.0.0.1:8080/admin/>。演示账号 admin、teacher、student；初始密码取本机 `.env`，反复运行 seed 不重置已有账号密码。只有开发模式允许 seed。
+访问 <http://127.0.0.1:8080/> 进入知环双空间，旧工作台在 <http://127.0.0.1:8080/school/>，管理后台在 <http://127.0.0.1:8080/admin/>。本机开发账号为 admin、teacher、student，初始密码取本机 `.env` 的 `DEMO_PASSWORD`，反复运行 seed 不重置已有账号密码。只有开发模式允许 seed。
+
+双空间的真实浏览器回归使用本机 Compose 和上述开发账号，以及内置 A+B 样题。在 PowerShell 中运行：
+
+```powershell
+$env:SPACES_REAL = '1'
+$env:E2E_BASE_URL = 'http://127.0.0.1:8080'
+$env:PLAYWRIGHT_CHANNEL = 'msedge'
+npm.cmd --prefix web run test:e2e -- spaces-real.spec.ts
+```
+
+该用例会在本地开发库创建带“双空间”前缀的班级和作业，并生成若干正式提交。请使用开发数据库。
 
 `init` 自动迁移并收集后台静态资源。Compose 中 API 与两个 worker 共用 PostgreSQL；Redis 使用 AOF。judge 没有主机公开端口，仅 judge-worker 访问。
 

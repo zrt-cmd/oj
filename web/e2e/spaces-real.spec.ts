@@ -1,0 +1,135 @@
+import { expect, test } from '@playwright/test';
+
+test.skip(process.env.SPACES_REAL !== '1', '需要本地双空间及真实判题服务栈');
+
+test('双空间真实作业、运行、提交、完成度和成绩导出', async ({ browser, baseURL }) => {
+  const teacher = await browser.newContext({ baseURL, storageState: 'e2e/.auth/teacher.json' });
+  const student = await browser.newContext({ baseURL, storageState: 'e2e/.auth/student.json', viewport: { width: 390, height: 844 } });
+  const t = await teacher.newPage();
+  const s = await student.newPage();
+  const stamp = Date.now();
+  const name = `双空间联调班 ${stamp}`;
+  const assignment = `双空间作业 ${stamp}`;
+  const correct = 'a, b = map(int, input().split())\nprint(a + b)';
+  try {
+    const guest = await browser.newContext({ baseURL });
+    const visitor = await guest.newPage();
+    await visitor.goto('/#/code');
+    await expect(visitor.getByRole('heading', { name: '云码空间' })).toBeVisible();
+    expect((await guest.request.get('/api/v1/problems/')).status()).toBe(403);
+    await guest.close();
+
+    await t.goto('/#/campus');
+    await t.getByRole('button', { name: '新建班级' }).click();
+    await t.getByLabel('班级名称').fill(name);
+    await t.getByRole('button', { name: '创建班级' }).click();
+    await expect(t.getByRole('heading', { name, exact: true })).toBeVisible();
+    const code = await t.locator('.cs-side-code code').innerText();
+    await s.goto('/#/campus');
+    await s.getByRole('button', { name: '加入班级', exact: true }).first().click();
+    await s.getByLabel('班级码').fill(code);
+    await s.getByRole('dialog').getByRole('button', { name: '加入班级' }).click();
+    await expect(s.getByText(`已加入「${name}」。`)).toBeVisible();
+
+    await t.getByLabel('学生用户名').fill('student');
+    await t.getByRole('button', { name: '添加', exact: true }).click();
+    await expect(t.getByText(/已把 student 加入/)).toBeVisible();
+    t.once('dialog', dialog => void dialog.accept());
+    await t.getByRole('button', { name: '把 student 移出班级' }).click();
+    await expect(t.getByText('已移出 student。')).toBeVisible();
+    await t.getByLabel('学生用户名').fill('student');
+    await t.getByRole('button', { name: '添加', exact: true }).click();
+    await expect(t.getByText(/已把 student 加入/)).toBeVisible();
+
+    await t.getByRole('tab', { name: '作业', exact: true }).click();
+    await t.getByRole('button', { name: '布置作业', exact: true }).first().click();
+    const dialog = t.getByRole('dialog');
+    await dialog.getByLabel('标题', { exact: true }).fill(assignment);
+    await dialog.getByRole('checkbox', { name: /A \+ B/ }).check();
+    await dialog.getByLabel('布置后立即发布').uncheck();
+    await dialog.getByRole('button', { name: '布置作业' }).click();
+    const work = t.getByRole('row').filter({ hasText: assignment });
+    const item = s.locator('article.cs-row').filter({ hasText: assignment });
+    await expect(work.getByText('未发布', { exact: true })).toBeVisible();
+    await s.reload();
+    await expect(s.getByRole('heading', { name: '作业完成度' })).toBeVisible();
+    await expect(item).toHaveCount(0);
+    await work.getByRole('button', { name: '发布', exact: true }).click();
+    await expect(work.getByText('已发布', { exact: true })).toBeVisible();
+    await item.getByRole('link', { name: /去云码空间练习/ }).click({ timeout: 12000 });
+    const editor = s.locator('.cm-content');
+    await expect(editor).toBeVisible();
+    expect(s.url()).toMatch(/#\/code\/\d+\?assignment=\d+$/);
+    const assignmentId = await s.locator('#cl-assignment').inputValue();
+    const problemUrl = s.url();
+    await editor.fill(correct);
+    await s.reload();
+    await expect(editor).toContainText('print(a + b)');
+    const capture = (path: string) => s.waitForResponse(r => r.url().endsWith(path) && r.request().method() === 'POST');
+    const run = capture('/runs/');
+    await s.getByRole('button', { name: '用这段输入运行' }).first().click();
+    const runId = (await (await run).json()).id;
+    await expect(s.getByText('与样例输出一致')).toBeVisible({ timeout: 20000 });
+    await s.getByLabel('自定义输入（stdin）').fill('4 5');
+    const custom = capture('/runs/');
+    await s.getByRole('button', { name: '运行', exact: true }).click();
+    const customId = (await (await custom).json()).id;
+    await expect(s.locator('.cl-result pre').first()).toHaveText('9', { timeout: 20000 });
+    const completion = async () => {
+      const data = await (await student.request.get('/api/v1/assignments/completion/')).json();
+      return data.results.find((row: { assignment_id: number }) => String(row.assignment_id) === assignmentId);
+    };
+    expect((await completion()).passed).toBe(0);
+    await s.locator('#cl-assignment').selectOption('');
+    const free = capture('/submissions/');
+    await s.getByRole('button', { name: '提交评测' }).click();
+    const freeSubmission = await (await free).json();
+    expect(freeSubmission.assignment).toBeNull();
+    const result = s.getByRole('region', { name: '提交结果' });
+    await expect(result.getByText(/AC/)).toBeVisible({ timeout: 20000 });
+    expect((await completion()).passed).toBe(0);
+    await s.goto(problemUrl);
+    await expect(s.locator('#cl-assignment')).toHaveValue(assignmentId);
+
+    await editor.fill('print(-999)');
+    const wrong = capture('/submissions/');
+    await s.getByRole('button', { name: '提交评测' }).click();
+    const wa = (await (await wrong).json()).id;
+    await expect(result.getByText(/WA/)).toBeVisible({ timeout: 20000 });
+    await editor.fill(correct);
+    const right = capture('/submissions/');
+    await s.getByRole('button', { name: '提交评测' }).click();
+    const ac = (await (await right).json()).id;
+    await expect(result.getByText(/AC/)).toBeVisible({ timeout: 20000 });
+    expect((await completion()).state).toBe('done');
+    await s.goto('/#/campus');
+    await expect(item.getByText('已完成', { exact: true })).toBeVisible();
+    expect(await s.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+    await s.goto(problemUrl);
+    await expect(s.getByRole('region', { name: '本题提交历史' }).getByText(/WA/).first()).toBeVisible();
+    expect(await s.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+
+    await t.getByRole('tab', { name: '成绩', exact: true }).click();
+    await expect(t.getByText('100.00', { exact: true })).toBeVisible();
+    const file = t.waitForEvent('download');
+    await t.getByRole('button', { name: '导出 CSV' }).click();
+    const stream = await (await file).createReadStream();
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    const csv = Buffer.concat(chunks).toString('utf8').replace(/^\uFEFF/, '');
+    const csvUrl = `/api/v1/assignments/${assignmentId}/results/?export=csv`;
+    expect(csv).toContain('100.00');
+    expect(csv).toBe((await (await teacher.request.get(csvUrl)).text()).replace(/^\uFEFF/, ''));
+    expect((await student.request.get(csvUrl)).status()).toBe(403);
+    await t.setViewportSize({ width: 390, height: 844 });
+    expect(await t.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+    await s.locator('.mt-user-chip').click();
+    await s.getByRole('menuitem', { name: '退出登录' }).click();
+    await expect(s.getByRole('button', { name: '登录云码空间' })).toBeVisible();
+    expect((await student.request.get('/api/v1/problems/')).status()).toBe(403);
+    console.log(JSON.stringify({ assignmentId, runId, customId, free: freeSubmission.id, wa, ac }));
+  } finally {
+    await teacher.close();
+    await student.close();
+  }
+});

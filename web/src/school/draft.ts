@@ -8,7 +8,7 @@ function read(key: string): string | null {
 }
 
 function write(key: string, value: string) {
-  try { localStorage.setItem(key, value); } catch { /* 隐私模式写不进去，页面会提示 */ }
+  try { localStorage.setItem(key, value); return true; } catch { return false; }
 }
 
 function remove(key: string) {
@@ -20,7 +20,7 @@ export function loadDraft(user: number, problem: number): string | null {
 }
 
 export function saveDraft(user: number, problem: number, code: string) {
-  write(draftKey(user, problem), code);
+  return write(draftKey(user, problem), code);
 }
 
 export function clearDraft(user: number, problem: number) {

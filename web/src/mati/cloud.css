@@ -27,10 +27,10 @@
 .cl-work { min-width: 0; }
 .cl-work > .mt-card, .cl-work > section.mt-card { border-left: none; border-right: none; border-bottom: none; border-radius: 0; } /* 保留 border-top 给分界线 */
 .cl-work > * + * { border-top: 1px solid var(--mt-hair); }
-.cl-rail { display: none; }
+.cl-rail { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (min-width: 1280px) {
   .cl-layout { grid-template-columns: 400px minmax(0, 1fr) 260px; }
-  .cl-rail { display: flex; flex-direction: column; gap: 0; position: sticky; top: 76px; border-left: 1px solid var(--mt-hair); }
+  .cl-rail { display: flex; grid-column: auto; flex-direction: column; gap: 0; position: sticky; top: 76px; border-left: 1px solid var(--mt-hair); }
 }
 @media (min-width: 1800px) {
   .cl-layout { grid-template-columns: 440px minmax(0, 1fr) 300px; }
@@ -191,7 +191,8 @@
 .cl-history td:nth-child(2) { white-space: normal; }
 .cl-history .cl-dot { margin-right: 6px; vertical-align: 1px; }
 .cl-history .mt-linklike { margin-right: 10px; font-size: 12px; }
-.cl-table-scroll { overflow-x: auto; }
+.cl-table-scroll { position: relative; overflow-x: auto; }
+.cl-history details pre { max-inline-size: min(60vw, 32rem); max-block-size: 12rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* <900px 堆叠；历史表恢复被全局窄屏规则收起的列，改横向滚动 */
 @media (max-width: 900px) {
@@ -203,6 +204,7 @@
   .cl-hero-slogan { font-size: 13px; margin: 0; }
   .cl-hero-sub { display: none; }
   .cl-layout { grid-template-columns: 1fr; }
+  .cl-rail { grid-template-columns: minmax(0, 1fr); }
   .cl-list { position: static; }
   .cl-items { max-height: 300px; }
   .cl-sample-io { grid-template-columns: 1fr; }

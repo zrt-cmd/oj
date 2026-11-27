@@ -166,6 +166,17 @@ CSV 首列为用户名、姓名为第二列，随后每题一列，最后三列�
 - `attempted` 为本人有正式提交的不同题目数；样例运行、自由运行不计入。
 - 服务失败、未完成、历史未评记录不计入 `solved`。
 
+## 双空间题库与统计接口
+
+双空间使用以下只读接口，均需 Django 会话。题库列表和详情传 `online=1` 时只返回已发布的 Python 输入输出题。界面以题目 slug 的 P 编号为优先显示编号，否则显示数据库 ID；链接和提交均使用数据库 ID。搜索支持题名、slug、题面和数字 ID。
+
+- `GET /api/v1/problems/random/` 使用题库相同的搜索、难度、标签和本人状态筛选，从全部匹配题中选一题。无匹配时返回 `null`。
+- `GET /api/v1/problems/recommendation/` 优先返回本人尚未提交的在线题。无题时返回 `null`。`GET /api/v1/problems/tag-counts/` 返回标签名到题数的映射。
+- `GET /api/v1/submissions/?mine=1&problem={id}&page={n}` 只返回当前账号的正式提交。
+- `GET /api/v1/assignments/completion/` 是学生本人的已发布作业分页。每条包括 `assignment_id`、`passed`、`total`、`state`（`none/doing/done/late`）和 `problems: [{id,title,passed}]`。只统计同一份作业中正式 `succeeded + AC` 的不同题目。全部通过优先于截止状态。
+- `GET /api/v1/assignments/overview/` 是教师本人教学概览，包含 `classroom_count`、去重的在用 `student_count`、`published_count`、`needs_review_count`。待核查数是已发布作业的成绩矩阵中待核查的“作业×学生”行数。
+- `GET /api/v1/practice-calendar/?month=YYYY-MM` 按 `Asia/Shanghai` 汇总本人正式提交。缺省为当前月，返回 `month`、`today`、`days_in_month`、`timezone` 和 `dates: [{date,count}]`。
+
 ## 助教
 
 - `POST /api/v1/hints/`：自己的 `submission`、`question`、`level`（1/2/3）。

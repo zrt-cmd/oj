@@ -1,29 +1,28 @@
 import { useEffect, useRef, useState } from "react";
+import { ApiError, newId } from "../school/api";
 import CodeEditor from "../school/CodeEditor";
+import Markdown from "../school/Markdown";
 import { usePolling } from "../school/usePoll";
 import { loadDraft, saveDraft, loadLastSubmission, saveLastSubmission } from "../school/draft";
 import { outcome, isRunning, isTerminal, type Tone } from "../school/status";
 import HeroArtwork from "./HeroArtwork";
-import { Skeleton, EmptyState, ErrorState } from "./States";
+import { Skeleton, EmptyState, ErrorState, Forbidden } from "./States";
 import {
-  PROBLEMS, listProblems, getProblem, createSubmission, getSubmission, cancelSubmission,
+  displayCode, problemLink, problemTags, randomProblem, recommendedProblem, getCalendar, listProblems, getProblem, createSubmission, getSubmission, cancelSubmission,
   listSubmissions, createRun, getRun, getProgress, listAssignments,
-  type DemoUser, type Problem, type Submission, type Run, type Assignment, type Page,
-} from "./mockApi";
+  type User, type Problem, type Submission, type Run, type Assignment, type Page,
+} from "./spacesApi";
 import "./cloud.css";
 
 export type Attachment = { kind: string; text: string };
 
 /** 异步资源的三态：loading / error / ready，错误一律显式中文。 */
-type Async<T> = { phase: "loading" } | { phase: "error"; message: string } | { phase: "ready"; data: T };
+type Async<T> = { phase: "loading" } | { phase: "error"; message: string; forbidden?: boolean } | { phase: "ready"; data: T };
 
 const msg = (e: unknown) => (e instanceof Error && e.message ? e.message : "请求失败，请重试。");
-const newId = () => (typeof crypto !== "undefined" && crypto.randomUUID
-  ? crypto.randomUUID()
-  : `demo-${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`);
+const loadError = (e: unknown) => ({ phase: "error" as const, message: msg(e), forbidden: e instanceof ApiError && e.status === 403 });
 
 const DIFF_TEXT: Record<Problem["difficulty"], string> = { easy: "简单", medium: "中等", hard: "困难" };
-const TAG_COUNTS = PROBLEMS.reduce<Record<string, number>>((m, p) => { p.tags.forEach(t => { m[t] = (m[t] ?? 0) + 1; }); return m; }, {});
 const USER_STATUS: Record<NonNullable<Problem["user_status"]>, { tone: Tone; text: string }> = {
   solved: { tone: "ok", text: "已通过" },
   attempted: { tone: "warn", text: "尝试过" },
@@ -35,6 +34,7 @@ const RUN_STATUS: Record<Run["status"], { text: string; tone: Tone }> = {
   running: { text: "运行中", tone: "info" },
   succeeded: { text: "运行完成", tone: "muted" },
   failed: { text: "服务失败", tone: "warn" },
+  cancelled: { text: "已取消", tone: "muted" },
 };
 
 const fmtMs = (v: number | null | undefined) => (v == null ? "不可用" : `${v}ms`);
@@ -50,8 +50,9 @@ function summaryOf(report: Submission["report"]): { passed: number; total: numbe
   return entries.reduce((acc, [p, t]) => ({ passed: acc.passed + p, total: acc.total + t }), { passed: 0, total: 0 });
 }
 
-export default function CloudSpace({ user, onLogin, onAttach }: {
-  user: DemoUser | null;
+export default function CloudSpace({ user, onLogin, onAttach, route }: {
+  user: User | null;
+  route: string;
   onLogin: () => void;
   onAttach: (item: Attachment) => void;
 }) {
@@ -61,10 +62,9 @@ export default function CloudSpace({ user, onLogin, onAttach }: {
         <HeroArtwork />
         <div className="mt-campus-copy">
           <div className="mt-stub-head"><h1>云码空间</h1><span className="mt-tag">需登录</span></div>
-          <p className="mt-cloud-overview">学生个人练习主循环：选题、写 Python、运行样例、提交评测、回看历史。当前为纯前端演示，登录后即可体验完整流程；判题结果是演示脚本，非真实评测。</p>
+          <p className="mt-cloud-overview">学生个人练习主循环：选题、写 Python、运行样例、提交评测、回看历史。请先登录学校账号。</p>
           <div className="mt-cloud-intro">
             <p>选一道题，用 Python 写下解法，运行样例，再查看提交结果。</p>
-            <p className="mt-cloud-demo-note">当前为演示模式，评测结果由脚本模拟。</p>
           </div>
           <div className="cta">
             <a className="mt-btn mt-btn-pill mt-campus-back-desktop" href="#/">返回首页</a>
@@ -75,11 +75,14 @@ export default function CloudSpace({ user, onLogin, onAttach }: {
       </div>
     </section>
   );
+  const [path, search] = route.split("?");
+  const problemId = Number(path.split("/")[2]) || null;
+  const assignment = Number(new URLSearchParams(search).get("assignment")) || null;
   // key 按账号隔离：换账号重挂载，草稿/结果/筛选不带过去
-  return <Workspace key={user.id} user={user} onAttach={onAttach} />;
+  return <Workspace key={user.id} user={user} selectedId={problemId} assignmentId={assignment} onAttach={onAttach} />;
 }
 
-function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attachment) => void }) {
+function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; selectedId: number | null; assignmentId: number | null; onAttach: (item: Attachment) => void }) {
   // ---- 题库列表 ----
   const [qInput, setQInput] = useState("");
   const [q, setQ] = useState("");
@@ -94,7 +97,7 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
     setList({ phase: "loading" });
     listProblems(q, difficulty, statusFilter, pageNum, tag)
       .then(data => { if (alive) setList({ phase: "ready", data }); })
-      .catch(e => { if (alive) setList({ phase: "error", message: msg(e) }); });
+      .catch(e => { if (alive) setList(loadError(e)); });
     return () => { alive = false; };
   }, [q, difficulty, statusFilter, pageNum, listKey, tag]);
   const filtersActive = q !== "" || difficulty !== "" || statusFilter !== "" || tag !== "";
@@ -102,7 +105,6 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
 
 
   // ---- 选题与题面 ----
-  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [problem, setProblem] = useState<Async<Problem>>({ phase: "loading" });
   const [problemKey, setProblemKey] = useState(0);
   useEffect(() => {
@@ -111,18 +113,19 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
     setProblem({ phase: "loading" });
     getProblem(selectedId)
       .then(data => { if (alive) setProblem({ phase: "ready", data }); })
-      .catch(e => { if (alive) setProblem({ phase: "error", message: msg(e) }); });
+      .catch(e => { if (alive) setProblem(loadError(e)); });
     return () => { alive = false; };
   }, [selectedId, problemKey]);
   function selectProblem(id: number) {
-    if (id === selectedId) return;
-    setSelectedId(id);
+    if (id === selectedId && !assignmentId) return;
+    setHistoryCursor({ problem: id, page: 1 });
+    window.location.hash = problemLink(id);
     setProblem({ phase: "loading" });
   }
 
   // ---- 编辑器与草稿（按账号 + 题目隔离） ----
   const [code, setCode] = useState("");
-  const [draftSaved, setDraftSaved] = useState(false);
+  const [draftSaved, setDraftSaved] = useState<boolean | null>(null);
   const [stdin, setStdin] = useState("");
   const loadedFor = useRef<number | null>(null);
   useEffect(() => {
@@ -131,27 +134,24 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
     if (loadedFor.current === p.id) return;
     loadedFor.current = p.id;
     setCode(loadDraft(user.id, p.id) ?? p.starter);
-    setDraftSaved(false);
+    setDraftSaved(null);
     setStdin(""); setSub(null); setRun(null);
-    setSubError(""); setRunError(""); setNotice(""); setAssignmentId(null);
+    setSubError(""); setRunError(""); setNotice("");
     const lastId = loadLastSubmission(user.id, p.id);
     if (lastId) {
       getSubmission(lastId)
         .then(s => { if (loadedFor.current === p.id && s.problem === p.id) setSub(s); })
-        .catch(() => { /* 演示数据刷新后失效，忽略 */ });
+        .catch(e => { if (loadedFor.current === p.id && !(e instanceof ApiError && e.status === 404)) setSubError(msg(e)); });
     }
   }, [problem, user.id]);
-  useEffect(() => {
-    if (problem.phase !== "ready" || loadedFor.current !== problem.data.id) return;
-    const pid = problem.data.id;
-    const timer = window.setTimeout(() => { saveDraft(user.id, pid, code); setDraftSaved(true); }, 400);
-    return () => window.clearTimeout(timer);
-  }, [code, problem, user.id]);
+  function editCode(value: string) {
+    setCode(value);
+    if (selectedId !== null) setDraftSaved(saveDraft(user.id, selectedId, value));
+  }
 
   // ---- 作业下拉（listAssignments 已按身份过滤，只保留含本题的作业） ----
   const [assignments, setAssignments] = useState<Async<Assignment[]>>({ phase: "loading" });
   const [assignKey, setAssignKey] = useState(0);
-  const [assignmentId, setAssignmentId] = useState<number | null>(null);
   useEffect(() => {
     let alive = true;
     setAssignments({ phase: "loading" });
@@ -160,9 +160,9 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
       .catch(e => { if (alive) setAssignments({ phase: "error", message: msg(e) }); });
     return () => { alive = false; };
   }, [assignKey]);
-  const readyProblem = problem.phase === "ready" ? problem.data : null;
-  const assignOptions = assignments.phase === "ready" && readyProblem
-    ? assignments.data.filter(a => a.problems.includes(readyProblem.id))
+  const readyProblem = problem.phase === "ready" && problem.data.id === selectedId ? problem.data : null;
+  const assignOptions = assignments.phase === "ready" && readyProblem && user.role === "student"
+    ? assignments.data.filter(a => a.published && a.problems.includes(readyProblem.id))
     : [];
   const assignTitle = (id: number) =>
     (assignments.phase === "ready" ? assignments.data.find(a => a.id === id)?.title : undefined) ?? `作业 ${id}`;
@@ -176,6 +176,7 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
   const [progressKey, setProgressKey] = useState(0);
   async function submit() {
     if (!readyProblem || submitting) return;
+    if (assignmentId && !assignOptions.some(a => a.id === assignmentId && a.published)) { setSubError("当前作业不可用，请确认作业归属。"); return; }
     if (!code.trim()) { setSubError("代码为空，先写点内容再提交。"); return; }
     // UUID 幂等：同一份代码重试沿用同一编号，避免重复提交
     const key = `${readyProblem.id}|${assignmentId ?? ""}|${code}`;
@@ -183,9 +184,11 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
     setSubmitting(true); setSubError("");
     try {
       const s = await createSubmission({ problem: readyProblem.id, assignment: assignmentId, code, id: submitIdem.current.id });
-      setSub(s);
+      submitIdem.current = null;
+      if (loadedFor.current === s.problem) setSub(s);
       saveLastSubmission(user.id, readyProblem.id, s.id);
       setHistoryKey(k => k + 1); setProgressKey(k => k + 1);
+      if (isTerminal(s.status)) setListKey(k => k + 1);
     } catch (e) { setSubError(msg(e)); }
     finally { setSubmitting(false); }
   }
@@ -193,7 +196,7 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
     if (!sub) return;
     try {
       const next = await cancelSubmission(sub.id);
-      setSub(next);
+      setSub(current => current?.id === next.id ? next : current);
       setHistoryKey(k => k + 1);
     } catch (e) { setSubError(msg(e)); }
   }
@@ -202,7 +205,7 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
     if (!sub) return;
     try {
       const next = await getSubmission(sub.id);
-      setSub(next);
+      setSub(current => current?.id === next.id && !isTerminal(current.status) ? next : current);
       if (isTerminal(next.status)) { setHistoryKey(k => k + 1); setProgressKey(k => k + 1); setListKey(k => k + 1); }
     } catch (e) { setSubError(msg(e)); }
   });
@@ -219,30 +222,34 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
       const r = await createRun(sample
         ? { problem: readyProblem.id, code, sample }
         : { problem: readyProblem.id, code, stdin });
-      setRun(r);
+      if (loadedFor.current === r.problem) setRun(r);
     } catch (e) { setRunError(msg(e)); }
     finally { setRunning(false); }
   }
   const runActive = !!run && isRunning(run.status);
   usePolling(runActive, async () => {
     if (!run) return;
-    try { setRun(await getRun(run.id)); }
+    try { const next = await getRun(run.id); setRun(current => current?.id === next.id ? next : current); }
     catch (e) { setRunError(msg(e)); }
   });
   const runBusy = running || runActive;
   const submitBusy = submitting || subActive;
 
   // ---- 本题提交历史 ----
+  const [historyCursor, setHistoryCursor] = useState({ problem: selectedId, page: 1 });
+  const historyPage = historyCursor.problem === selectedId ? historyCursor.page : 1;
+  const setHistoryPage = (page: number | ((current: number) => number)) =>
+    setHistoryCursor({ problem: selectedId, page: typeof page === "number" ? page : page(historyPage) });
   const [history, setHistory] = useState<Async<Page<Submission>>>({ phase: "loading" });
   useEffect(() => {
     if (selectedId == null) return;
     let alive = true;
     setHistory({ phase: "loading" });
-    listSubmissions({ problem: selectedId })
+    listSubmissions({ problem: selectedId }, historyPage)
       .then(data => { if (alive) setHistory({ phase: "ready", data }); })
       .catch(e => { if (alive) setHistory({ phase: "error", message: msg(e) }); });
     return () => { alive = false; };
-  }, [selectedId, historyKey, user.id]);
+  }, [selectedId, historyKey, historyPage, user.id]);
 
   // ---- 顶部进度 ----
   const [progress, setProgress] = useState<Async<{ total: number; solved: number; attempted: number; unsolved: number }>>({ phase: "loading" });
@@ -285,22 +292,34 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
   const runOutcome = run ? RUN_STATUS[run.status] : null;
   const runSamplePos = run?.sample && readyProblem ? readyProblem.samples.find(s => s.id === run.sample)?.position : undefined;
 
-  // 右 rail：练习日历（提交日期驱动）+ 我的题单
-  const [calDays, setCalDays] = useState<ReadonlySet<string>>(new Set());
-  const [railAssigns, setRailAssigns] = useState<Assignment[]>([]);
+  const [tags, setTags] = useState<Record<string, number>>({});
+  const [calendar, setCalendar] = useState<Awaited<ReturnType<typeof getCalendar>> | null>(null);
+  const [todayPick, setTodayPick] = useState<Problem | null>(null);
+  const [railError, setRailError] = useState("");
+  const [randomBusy, setRandomBusy] = useState(false);
+  const [randomError, setRandomError] = useState("");
   useEffect(() => {
-    let alive = true;
-    listSubmissions({}, 1).then(p => { if (alive) setCalDays(new Set(p.results.map(s => s.created_at.slice(0, 10)))); }).catch(() => { /* rail 降级为空 */ });
-    listAssignments().then(p => { if (alive) setRailAssigns(p.results); }).catch(() => { /* rail 降级为空 */ });
-    return () => { alive = false; };
+    let active = true;
+    Promise.all([problemTags(), getCalendar(), recommendedProblem()])
+      .then(([nextTags, nextCalendar, nextProblem]) => {
+        if (!active) return;
+        setTags(nextTags); setCalendar(nextCalendar); setTodayPick(nextProblem); setRailError("");
+      })
+      .catch(error => { if (active) setRailError(msg(error)); });
+    return () => { active = false; };
   }, [user.id, historyKey]);
-  const pool = list.phase === "ready" ? list.data.results : [];
-  const todayPick = pool.find(p => p.user_status === "untried") ?? pool[0];
-  function randomPick() {
-    const un = pool.filter(p => p.user_status === "untried");
-    const src = un.length ? un : pool;
-    if (src.length) selectProblem(src[Math.floor(Math.random() * src.length)].id);
+  async function randomPick() {
+    setRandomBusy(true); setRandomError("");
+    try {
+      const next = await randomProblem(q, difficulty, statusFilter, tag);
+      if (next) selectProblem(next.id);
+      else setRandomError("没有符合条件的题目。");
+    } catch (error) { setRandomError(msg(error)); }
+    finally { setRandomBusy(false); }
   }
+  const railAssigns = assignments.phase === "ready" && user.role === "student"
+    ? assignments.data.filter(a => a.published) : [];
+  const calDays = new Set(calendar?.dates.map(day => day.date));
 
   return (
     <section className="mt-band cl-band" aria-label="云码空间">
@@ -322,7 +341,7 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
             <div className="cl-stats">
               <span>题库<b className="num">{progress.data.total}</b></span>
               <span>已通过<b className="num cl-ok">{progress.data.solved}</b></span>
-              <span>尝试过<b className="num">{progress.data.attempted}</b></span>
+              <span>尝试过<b className="num">{Math.max(0, progress.data.attempted - progress.data.solved)}</b></span>
               <span>未尝试<b className="num">{progress.data.unsolved}</b></span>
             </div>
             <div className="cl-bar" role="progressbar" aria-label="已通过题目占比"
@@ -335,7 +354,7 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
       <div className="cl-layout">
         <aside className="mt-card cl-list" aria-label="题库列表">
           <div className="cl-tags" role="group" aria-label="按标签筛选">
-            {Object.entries(TAG_COUNTS).map(([t, n]) => (
+            {Object.entries(tags).map(([t, n]) => (
               <button key={t} type="button" className={`cl-tag${tag === t ? " on" : ""}`} aria-pressed={tag === t}
                 onClick={() => { setTag(tag === t ? "" : t); setPageNum(1); }}>{t}<span className="num">{n}</span></button>
             ))}
@@ -358,10 +377,11 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
               <option value="hard">困难</option>
             </select>
             <span className="cl-solved-count num">{progress.phase === "ready" ? `${progress.data.solved}/${progress.data.total}` : "—"} 已解答</span>
-            <button type="button" className="mt-btn mt-btn-pill cl-btn-sm" onClick={randomPick} disabled={!pool.length}>随机一题</button>
+            <button type="button" className="mt-btn mt-btn-pill cl-btn-sm" onClick={randomPick} disabled={randomBusy || list.phase !== "ready" || !list.data.count}>随机一题</button>
           </form>
+          {randomError && <p className="cl-inline-error" role="alert">{randomError}</p>}
           {list.phase === "loading" ? <Skeleton rows={6} />
-            : list.phase === "error" ? <ErrorState message={list.message} onRetry={() => setListKey(k => k + 1)} />
+            : list.phase === "error" ? list.forbidden ? <Forbidden /> : <ErrorState message={list.message} onRetry={() => setListKey(k => k + 1)} />
               : list.data.results.length === 0 ? (
                 <EmptyState title="没有匹配的题目" hint="换个关键词，或清空筛选条件再看看。"
                   action={filtersActive ? <button className="mt-btn mt-btn-pill" onClick={clearFilters}>清空筛选</button> : undefined} />
@@ -374,7 +394,7 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
                         <li key={p.id}>
                           <button className="cl-item" aria-current={selectedId === p.id ? "true" : undefined}
                             onClick={() => selectProblem(p.id)}>
-                            <span className="cl-item-code num">{p.display_code}</span>
+                            <span className="cl-item-code num">{displayCode(p)}</span>
                             <span className="cl-item-title">{p.title}</span>
                             <span className="cl-item-tags">{p.tags.map(t => <span className="mt-chip" key={t}>{t}</span>)}</span>
                             <span className={`cl-diff cl-diff--${p.difficulty}`}>{DIFF_TEXT[p.difficulty]}</span>
@@ -387,10 +407,10 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
                   </ul>
                   <div className="cl-pager">
                     <button className="mt-btn mt-btn-ghost" disabled={list.data.previous == null}
-                      onClick={() => { const n = list.data.previous; if (n != null) setPageNum(n); }}>上一页</button>
+                      onClick={() => { setPageNum(page => page - 1); }}>上一页</button>
                     <span className="num">第 {pageNum} 页 · 共 {list.data.count} 题</span>
                     <button className="mt-btn mt-btn-ghost" disabled={list.data.next == null}
-                      onClick={() => { const n = list.data.next; if (n != null) setPageNum(n); }}>下一页</button>
+                      onClick={() => { setPageNum(page => page + 1); }}>下一页</button>
                   </div>
                 </>
               )}
@@ -401,19 +421,19 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
             <div className="mt-card">
               <EmptyState title="先选一道题" hint="从左侧题库挑一道题，题面、编辑器和运行结果会出现在这里。" />
             </div>
-          ) : problem.phase === "loading" ? (
+          ) : problem.phase === "loading" || (problem.phase === "ready" && !readyProblem) ? (
             <div className="mt-card"><Skeleton rows={8} /></div>
           ) : problem.phase === "error" ? (
-            <div className="mt-card"><ErrorState message={problem.message} onRetry={() => setProblemKey(k => k + 1)} /></div>
+            <div className="mt-card">{problem.forbidden ? <Forbidden /> : <ErrorState message={problem.message} onRetry={() => setProblemKey(k => k + 1)} />}</div>
           ) : (
             <>
               <article className="mt-card cl-problem" aria-label="题面">
                 <div className="cl-problem-head">
-                  <h2><span className="num">{problem.data.display_code}</span> {problem.data.title}</h2>
+                  <h2><span className="num">{displayCode(problem.data)}</span> {problem.data.title}</h2>
                   <span className="mt-diff">{DIFF_TEXT[problem.data.difficulty]}</span>
                   {problem.data.tags.map(t => <span className="mt-chip" key={t}>{t}</span>)}
                 </div>
-                <p className="cl-statement">{problem.data.statement}</p>
+                <Markdown className="cl-statement" text={problem.data.statement} />
                 <dl className="cl-desc">
                   <div><dt>输入</dt><dd>{problem.data.input_description}</dd></div>
                   <div><dt>输出</dt><dd>{problem.data.output_description}</dd></div>
@@ -437,10 +457,10 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
               <section className="mt-card cl-editor" aria-label="代码编辑与运行">
                 <div className="cl-sec-head">
                   <h3>Python 代码</h3>
-                  <span className="cl-draft" role="status">{draftSaved ? "草稿已自动保存" : "草稿自动保存中"}</span>
+                  <span className="cl-draft" role="status">{draftSaved === false ? "无法保存到浏览器，请先备份代码" : draftSaved ? "草稿已自动保存" : "编辑后自动保存草稿"}</span>
                 </div>
                 <div ref={editorBox}>
-                  <CodeEditor value={code} onChange={setCode} label={`Python 代码：${problem.data.title}`} height="min(44dvh, 360px)" />
+                  <CodeEditor value={code} onChange={editCode} label={`Python 代码：${problem.data.title}`} height="min(44dvh, 360px)" />
                 </div>
                 <div className="cl-runrow">
                   <label htmlFor="cl-stdin">自定义输入（stdin）</label>
@@ -451,13 +471,16 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
                     <button className="mt-btn mt-btn-pill" disabled={runBusy} onClick={() => startRun()}>运行</button>
                     <label className="cl-assign-label" htmlFor="cl-assignment">提交到作业</label>
                     <select id="cl-assignment" className="cl-assign-select" value={assignmentId ?? ""}
-                      onChange={e => setAssignmentId(e.target.value ? Number(e.target.value) : null)}>
+                      onChange={e => window.location.hash = problemLink(readyProblem!.id, Number(e.target.value) || null)}>
                       <option value="">不关联作业（自由练习）</option>
                       {assignOptions.map(a => <option key={a.id} value={a.id}>{a.title}（{a.classroom_name}）</option>)}
                     </select>
                     <button className="mt-btn mt-btn-solid" disabled={submitBusy} onClick={submit}>提交评测</button>
                   </div>
                 </div>
+                {assignmentId !== null && assignments.phase === "ready" && !assignOptions.some(a => a.id === assignmentId) && (
+                  <p className="cl-inline-error" role="alert">此作业不可用。<a href={problemLink(problem.data.id)}>切换到自由练习</a></p>
+                )}
                 {assignments.phase === "error" && (
                   <p className="cl-inline-error" role="alert">作业列表加载失败：{assignments.message}{" "}
                     <button className="mt-linklike" onClick={() => setAssignKey(k => k + 1)}>重试</button>（可先自由练习）</p>
@@ -527,6 +550,7 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
                   <h3>本题提交历史</h3>
                   <button className="mt-linklike" onClick={() => setHistoryKey(k => k + 1)}>刷新</button>
                 </div>
+                {history.phase === "ready" && <div className="cl-pager"><button disabled={!history.data.previous} onClick={() => setHistoryPage(page => page - 1)}>上一页</button><span>第 {historyPage} 页</span><button disabled={!history.data.next} onClick={() => setHistoryPage(page => page + 1)}>下一页</button></div>}
                 {history.phase === "loading" ? <Skeleton rows={3} />
                   : history.phase === "error" ? <ErrorState message={history.message} onRetry={() => setHistoryKey(k => k + 1)} />
                     : history.data.results.length === 0 ? (
@@ -548,8 +572,8 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
                                   <td className="num">{sum ? `${sum.passed}/${sum.total}` : "不可用"}</td>
                                   <td>{s.assignment ? assignTitle(s.assignment) : "自由练习"}</td>
                                   <td>
-                                    <button className="mt-linklike" onClick={() => { setSub(s); setSubError(""); }}>查看</button>
-                                    <button className="mt-linklike" onClick={() => setCode(s.code)}>载入代码</button>
+                                    <details><summary>查看源码</summary><pre>{s.code}</pre></details>
+                                    <button className="mt-linklike" onClick={() => editCode(s.code)}>载入代码</button>
                                   </td>
                                 </tr>
                               );
@@ -563,35 +587,38 @@ function Workspace({ user, onAttach }: { user: DemoUser; onAttach: (item: Attach
           )}
         </div>
 
-        <aside className="cl-rail" aria-label="学习助手">
+        <aside className="cl-rail" aria-label="练习侧栏">
+          {railError && <ErrorState message={railError} onRetry={() => setHistoryKey(k => k + 1)} />}
           <div className="mt-card cl-rail-card">
             <h3>今日 1 题</h3>
             {todayPick ? <>
-              <p className="cl-rail-title"><span className="num">{todayPick.display_code}</span> {todayPick.title}</p>
+              <p className="cl-rail-title"><span className="num">{displayCode(todayPick)}</span> {todayPick.title}</p>
               <p className="cl-rail-meta">
                 <span className={`cl-diff cl-diff--${todayPick.difficulty}`}>{DIFF_TEXT[todayPick.difficulty]}</span>
                 {todayPick.tags.map(t => <span className="mt-chip" key={t}>{t}</span>)}
               </p>
               <button className="mt-btn mt-btn-solid cl-btn-sm" onClick={() => selectProblem(todayPick.id)}>去练习</button>
-            </> : <p className="cl-rail-meta">题库加载中…</p>}
+            </> : <p className="cl-rail-meta">暂无推荐题</p>}
           </div>
           <div className="mt-card cl-rail-card">
-            <h3>练习日历 · {new Date().getMonth() + 1} 月</h3>
+            <h3>练习日历 · {calendar?.month ?? ""}</h3>
             <div className="cl-cal" aria-label="本月练习日历">
-              {Array.from({ length: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate() }, (_, i) => {
+              {Array.from({ length: calendar?.days_in_month ?? 0 }, (_, i) => {
                 const d = i + 1;
-                const key = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-                return <span key={d} className={`cl-cal-day${calDays.has(key) ? " done" : ""}${d === new Date().getDate() ? " today" : ""}`}>{d}</span>;
+                const key = calendar?.month + "-" + String(d).padStart(2, "0");
+                return <span key={d} className={`cl-cal-day${calDays.has(key) ? " done" : ""}${key === calendar?.today ? " today" : ""}`}>{d}</span>;
               })}
             </div>
             <p className="cl-rail-meta">蓝点 = 当天有提交</p>
           </div>
           <div className="mt-card cl-rail-card">
             <h3>我的题单</h3>
-            {railAssigns.length === 0
+            {assignments.phase === "loading" ? <Skeleton rows={2} />
+              : assignments.phase === "error" ? <ErrorState message={assignments.message} onRetry={() => setAssignKey(k => k + 1)} />
+              : railAssigns.length === 0
               ? <p className="cl-rail-meta">加入班级后，作业题单会出现在这里。</p>
               : railAssigns.map(a => (
-                <a key={a.id} className="cl-rail-link" href="#/campus">{a.title}<span className="num">{a.problem_count} 题</span></a>
+                <details key={a.id}><summary className="cl-rail-link">{a.title} · {a.problem_count} 题</summary>{a.problems.map((id, i) => <a className="cl-rail-link" key={id} href={problemLink(id, a.id)}>第 {i + 1} 题</a>)}</details>
               ))}
           </div>
         </aside>
