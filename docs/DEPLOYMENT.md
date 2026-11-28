@@ -65,15 +65,15 @@ npm.cmd --prefix web run test:e2e -- judge-languages.spec.ts
 
 ## 模型配置
 
-在不入库的 `.env` 中设置 `AI_PROVIDER=compatible`、`AI_BASE_URL`、`AI_API_KEY`、`AI_MODEL`。`AI_BASE_URL` 应为兼容接口的版本根路径，例如包含 `/v1` 的地址，适配器会附加 `/chat/completions`。只使用你们有权调用的模型服务。
+在不入库的 `.env` 中设置 `AI_PROVIDER=deepseek`、`AI_BASE_URL=https://api.deepseek.com`、`AI_MODEL=deepseek-flash` 与管理员自己的 `AI_API_KEY`。Worker 只允许这个官方模型和地址。Compose 将密钥只注入 AI Worker。更换密钥后重新创建此进程，前端无需重新构建。
 
 修改后重建相关服务环境：
 
 ```bash
-docker compose up -d --force-recreate api ai-worker
+docker compose --profile ai up -d --build init api ai-worker web
 ```
 
-首版没有 RAG、模型微调、语音识别或表情分析，不会用提示词接口冒充完整多模态功能。
+打开首页、高校空间或云码空间右下角的知环折环。访客可以问站点用法，登录后可查询本人的班级、作业及进度，发送选中代码、运行结果、正式评测结论或截图。回复会随模型输出逐步更新。模型配置关闭时业务查询依然可用。一次最多排队两条付费消息，每账号滚动 24 小时最多 100 条。新对话清空当前窗口，服务端保存问题、文本证据与回答；截图暂存至 Worker 领取时即清除。旧的排队任务可由管理员运行 `python manage.py recover_tasks` 处理。语音、课程知识检索与规模压测属于后续阶段。
 
 ## 故障检查
 

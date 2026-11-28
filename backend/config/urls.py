@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.urls import include, path, re_path
 from rest_framework.routers import DefaultRouter
 from school import views
+from school.assistant import AssistantAsk, AssistantResult
 
 router = DefaultRouter()
 for prefix, view in [('classrooms', views.ClassroomViewSet), ('problems', views.ProblemViewSet),
@@ -15,6 +16,8 @@ urlpatterns = [
     path('api/v1/session/', views.SessionView.as_view()), path('api/v1/login/', views.LoginView.as_view()),
     path('api/v1/logout/', views.LogoutView.as_view()), path('api/v1/password/', views.PasswordChangeView.as_view()),
     path('api/v1/progress/', views.ProgressView.as_view()),
+    path('api/v1/assistant/messages/', AssistantAsk.as_view()),
+    path('api/v1/assistant/messages/<uuid:pk>/', AssistantResult.as_view()),
     path('api/v1/practice-calendar/', views.PracticeCalendarView.as_view()),
     path('api/v1/', include(router.urls)),
     path('api/judge/jobs', views.LegacyJobsView.as_view()),

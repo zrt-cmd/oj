@@ -176,7 +176,8 @@ export default function MatiShell() {
           ? <CloudSpace route={route} user={user} onLogin={() => openAuth("login")}
               onAttach={item => { setAttachment(item); setAssistantOpen(true); }} />
           : <Home />}
-        {!isAuth && <GlobalAssistant key={assistantSession} page={isCampus ? "高校空间" : isCode ? "云码空间" : "首页"}
+        {!isAuth && <GlobalAssistant key={assistantSession + ':' + (user?.id ?? 'guest')} signedIn={!!user}
+          problemId={Number(/^#\/code\/(\d+)/.exec(route)?.[1]) || undefined} page={isCampus ? "高校空间" : isCode ? "云码空间" : "首页"}
           open={assistantOpen} setOpen={setAssistantOpen} blocked={false}
           attachment={attachment} clearAttachment={() => setAttachment(null)} />}
       </div>

@@ -1,27 +1,27 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, MouseEvent as ReactMouseEvent } from "react";
-import { ArrowUp, Minus, SquarePen, X } from "lucide-react";
+import { ArrowUp, ImagePlus, Minus, SquarePen, X } from "lucide-react";
+import { askAssistant, screenshotForAssistant } from "./assistantApi";
 import { renderRing } from "./renderRing";
 import type { Attachment } from "./CloudSpace";
 import "./assistant.css";
 
 type Page = "首页" | "高校空间" | "云码空间";
 type Point = { x: number; y: number };
-type Entry = { page: Page; question: string; attachment: Attachment | null; answer: string; link?: [string, string] };
+type Entry = { page: Page; question: string; attachment: Attachment | null; answer: string; link?: [string, string];
+  source?: string; imageAttached?: boolean; turnId?: string };
 const prompts: Record<Page, string[]> = {
   首页: ["想从哪里开始？", "我想在线写代码", "我想了解高校空间"],
   高校空间: ["想了解高校空间的什么？", "这里有哪些功能？", "去哪里练习编程？"],
   云码空间: ["想了解云码空间的什么？", "怎么进入云码空间？", "去哪里浏览题库？"],
 };
-function guide(question: string, page: Page, item: Attachment | null): Pick<Entry, "answer" | "link"> {
-  if (item?.kind === "报错") return { answer: "已附上本次运行结果。你可以回到云码空间查看输出和错误信息。当前提供本地导览，AI 诊断尚未启用。" };
-  if (item?.kind === "代码") return { answer: "选中的代码已附在这条消息里。当前提供本地导览，AI 代码分析尚未接入。" };
+function guide(question: string, page: Page): Pick<Entry, "answer" | "link"> {
+  if (/语言/.test(question)) return { answer: "登录云码空间，选择一道题，在「代码编辑」标题旁切换编程语言。", link: ["打开云码空间", "#/code"] };
   if (/选中|附上/.test(question)) return { answer: "登录云码空间后，在练习编辑框选中几行代码，然后点「附上选中代码」。", link: page === "云码空间" ? undefined : ["打开云码空间", "#/code"] };
-  if (/调试|索引|报错/.test(question)) return { answer: "先检查列表有多少个元素，再检查要读取的是第几个。云码空间的示例可以用来对照。", link: page === "云码空间" ? undefined : ["查看代码示例", "#/code"] };
   if (/代码|编程|云码|练习/.test(question)) return { answer: "用学校账号登录云码空间，可以浏览题库、选择编程语言和查看评测结论。", link: page === "云码空间" ? undefined : ["打开云码空间", "#/code"] };
   if (/高校|班级|课程|作业|成绩|功能/.test(question)) return { answer: "学生可以入班和查看作业进度，教师可以管理班级、发布作业和导出成绩。", link: ["查看高校空间", "#/campus"] };
   if (/题库|题目/.test(question)) return { answer: "登录后进入云码空间即可查看题库和公开样例。", link: ["打开云码空间", "#/code"] };
-  return { answer: "当前是本地导览，AI 服务尚未接入。你可以问我怎么进入高校空间、查看题库，或在云码空间附上代码。" };
+  return { answer: "我可以带你找到高校空间和云码空间。登录后还可以查询自己的学习数据，或向 DeepSeek Flash 提问。", link: ["登录知环", "#/login"] };
 }
 
 function useDrag(start: () => Point, move: (origin: Point, dx: number, dy: number) => void, end?: () => void, tap?: () => void) {
@@ -68,9 +68,9 @@ function position(p: Point | null) {
   return p ? { left: p.x, top: p.y, right: "auto", bottom: "auto" } : undefined;
 }
 
-type Props = { page: Page; open: boolean; setOpen: (open: boolean) => void; blocked: boolean;
+type Props = { page: Page; signedIn: boolean; problemId?: number; open: boolean; setOpen: (open: boolean) => void; blocked: boolean;
   attachment: Attachment | null; clearAttachment: () => void };
-export default function GlobalAssistant({ page, open, setOpen, blocked, attachment, clearAttachment }: Props) {
+export default function GlobalAssistant({ page, signedIn, problemId, open, setOpen, blocked, attachment, clearAttachment }: Props) {
   const orb = useRef<HTMLButtonElement>(null), panel = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null), draftBox = useRef<HTMLTextAreaElement>(null);
   const scroll = useRef<HTMLDivElement>(null), closeBtn = useRef<HTMLButtonElement>(null);
@@ -78,6 +78,11 @@ export default function GlobalAssistant({ page, open, setOpen, blocked, attachme
   const actionTouch = useRef<{ node: HTMLElement; x: number; y: number } | null>(null);
   const [orbPos, setOrbPos] = useState<Point | null>(null), [panelPos, setPanelPos] = useState<Point | null>(null);
   const [draft, setDraft] = useState(""), [entries, setEntries] = useState<Entry[]>([]);
+  const [busy, setBusy] = useState(false), [image, setImage] = useState("");
+  const [imageError, setImageError] = useState(""), [imageLoading, setImageLoading] = useState(false);
+  const upload = useRef<HTMLInputElement>(null), active = useRef<AbortController | null>(null);
+  const imageRevision = useRef(0);
+  useEffect(() => () => { active.current?.abort(); imageRevision.current++; }, []);
 
   const orbDrag = useDrag(() => origin(orb.current), (p, dx, dy) => {
     setOrbPos(fit(orb.current!, p.x + dx, p.y + dy)); setPanelPos(null);
@@ -137,12 +142,50 @@ export default function GlobalAssistant({ page, open, setOpen, blocked, attachme
   }, [open, blocked]);
   useEffect(() => { if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight; }, [entries, open]);
   function close() { setOpen(false); requestAnimationFrame(() => orb.current?.focus({ preventScroll: true })); }
-  function send(preset?: string) {
-    const question = preset ?? draft.trim();
-    if (!question && !attachment) return;
-    setEntries(old => [...old, { page, question, attachment, ...guide(question,page,attachment) }]);
-    if (!preset) setDraft("");
+  function reset() {
+    active.current?.abort(); active.current = null; imageRevision.current++;
+    setEntries([]); setBusy(false); setImage(""); setImageError(""); setImageLoading(false);
+    setDraft(""); clearAttachment(); draftBox.current?.focus();
+  }
+  async function chooseImage(file?: File) {
+    if (!file) return;
+    const revision = ++imageRevision.current;
+    setImageLoading(true); setImageError("");
+    try {
+      const pixels = await screenshotForAssistant(file);
+      if (revision === imageRevision.current) setImage(pixels);
+    } catch (e) {
+      if (revision === imageRevision.current) setImageError(e instanceof Error ? e.message : "截图读取失败");
+    } finally { if (revision === imageRevision.current) setImageLoading(false); }
+  }
+  async function send(preset?: string) {
+    const question = preset ?? (draft.trim() || (image || attachment ? "请根据我附上的内容，给我一个排查方向。" : ""));
+    if (!question || active.current || imageLoading) return;
+    const entry: Entry = { page, question, attachment, imageAttached: !!image, answer: "正在查询…" };
+    setDraft("");
     clearAttachment();
+    setImage(""); setImageError("");
+    if (!signedIn) {
+      setEntries(old => [...old, { ...entry, ...guide(question, page), source: "站内导览" }]);
+      return;
+    }
+    const index = entries.length;
+    const controller = new AbortController();
+    active.current = controller;
+    setBusy(true); setEntries(old => [...old, entry]);
+    function update(fields: Partial<Entry>) {
+      if (!controller.signal.aborted) setEntries(old => old.map((item, i) => i === index ? { ...item, ...fields } : item));
+    }
+    try {
+      await askAssistant({ question, page, problem: attachment?.problem ?? problemId, language: attachment?.language,
+        selection: attachment?.kind === "代码" ? attachment.text : undefined, run: attachment?.runId,
+        image: image || undefined, submission: attachment?.submissionId, parent: entries[index - 1]?.turnId }, controller.signal, result => {
+        update({ answer: result.error || result.answer || (result.status === "queued" ? "等待助教接收…" : "正在分析…"),
+          source: result.source, turnId: result.status === "succeeded" ? result.id : undefined,
+          link: result.link === "code" ? ["打开云码空间", "#/code"] : result.link === "campus" ? ["打开高校空间", "#/campus"] : undefined });
+      });
+    } catch (e) { update({ answer: e instanceof Error ? e.message : "助教暂时无法回答。" }); }
+    finally { if (active.current === controller) { active.current = null; setBusy(false); } }
   }
   const graphic = <canvas ref={canvas} aria-hidden="true" width={open ? 320 : 180} height={open ? 320 : 180} />;
   if (!open) return <button className="zh-orb" ref={orb} style={position(orbPos)} aria-label="打开知环助手"
@@ -165,18 +208,24 @@ export default function GlobalAssistant({ page, open, setOpen, blocked, attachme
       tap.node.click();
     }}>
     <div className="zh-bar"><div className="zh-handle" {...headerDrag}><b>知环</b><small>全站学习助手</small></div>
-      <button aria-label="新对话" title="新对话" onClick={() => {setEntries([]);setDraft("");clearAttachment();draftBox.current?.focus();}}><SquarePen size={17}/></button>
+      <button aria-label="新对话" title="新对话" onClick={reset}><SquarePen size={17}/></button>
       <button ref={closeBtn} aria-label="收起助手" title="收起" onClick={close}><Minus size={18}/></button></div>
     <div className="zh-stage"><button aria-label="让折环加速旋转" {...ringDrag} onClick={spinOnce}>{graphic}</button></div>
     <div className="zh-stream" ref={scroll}>
       {entries.length===0 && <><h2>{prompts[page][0]}</h2>{prompts[page].slice(1).map(q=><button className="zh-suggest" key={q} onClick={()=>send(q)}>{q}<span aria-hidden="true">↗</span></button>)}</>}
-      <div role="log" aria-live="polite">{entries.map((e,i)=><div key={i} className="zh-turn"><div className="zh-mine"><small>{e.page}</small>{e.question}{e.attachment && <pre>{e.attachment.text}</pre>}</div><p>{e.answer}</p>{e.link && <a href={e.link[1]}>{e.link[0]} ↗</a>}</div>)}</div>
+      <div role="log" aria-live="polite">{entries.map((e,i)=><div key={i} className="zh-turn"><div className="zh-mine"><small>{e.page}{e.imageAttached && " · 已附截图"}</small>{e.question}{e.attachment && <pre>{e.attachment.text}</pre>}</div><p>{e.answer}</p>{e.source && <small>{e.source}</small>} {e.link && <a href={e.link[1]}>{e.link[0]} ↗</a>}</div>)}</div>
     </div>
     <form className="zh-compose" onSubmit={e=>{e.preventDefault();send();}}>
       <small>当前页面 · {page}</small>{attachment && <button type="button" className="zh-attachment" aria-label="移除附带内容" onClick={clearAttachment}>已附{attachment.kind} <X size={12}/></button>}
-      <textarea ref={draftBox} rows={2} value={draft} aria-label="给知环发消息" placeholder="问知环…" onChange={e=>setDraft(e.target.value)}
+      {image && <button type="button" className="zh-image" aria-label="移除截图" onClick={()=>setImage("")}><img src={image} alt="待发送截图"/> 移除</button>}
+      {imageError && <small role="alert">{imageError}</small>}
+      {imageLoading && <small role="status">正在准备截图…</small>}
+      <textarea ref={draftBox} rows={2} maxLength={2000} value={draft} aria-label="给知环发消息" placeholder="问知环…" onChange={e=>setDraft(e.target.value)}
         onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing&&e.nativeEvent.keyCode!==229){e.preventDefault();send();}}}/>
-      <div className="zh-tools"><small>本地导览 · AI 未接入</small><button type="submit" aria-label="发送消息" disabled={!draft.trim()&&!attachment}><ArrowUp size={17}/></button></div>
+      <div className="zh-tools"><small>{signedIn ? "提问与所附内容可发送至 DeepSeek Flash" : "访客 · 站内导览"}</small>
+        {signedIn && <><input hidden ref={upload} type="file" accept="image/png,image/jpeg,image/webp" aria-label="选择截图" onChange={e=>{void chooseImage(e.target.files?.[0]); e.target.value="";}}/>
+          <button type="button" aria-label="附上截图" title="附上截图" onClick={()=>upload.current?.click()}><ImagePlus size={16}/></button></>}
+        <button type="submit" aria-label="发送消息" disabled={busy||imageLoading||(!draft.trim()&&!attachment&&!image)}><ArrowUp size={17}/></button></div>
     </form>
   </aside>;
 }

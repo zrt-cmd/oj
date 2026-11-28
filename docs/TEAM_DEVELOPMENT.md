@@ -59,7 +59,7 @@ VITE_API_MODE=mati npm --prefix web run build
 
 `VITE_API_MODE` 三态：`school`（旧门户）、`mati`（知环双空间）、`offline`（原版本机学习）。
 
-知环入口为 `#/`（首页）、`#/campus`（高校空间）和 `#/code`（云码空间）。`#/code/{题目ID}?assignment={作业ID}` 保留作业归属，题库自由练习省略 `assignment`。访客可浏览介绍，登录后按角色访问教务数据。知环助手提供本地页面导览。
+知环入口为 `#/`（首页）、`#/campus`（高校空间）和 `#/code`（云码空间）。`#/code/{题目ID}?assignment={作业ID}` 保留作业归属，题库自由练习省略 `assignment`。访客可浏览介绍并使用助手的站点导览；登录后可使用助手查询本人教学数据。新阶段开启 Compose 的 ai 配置后，可向 DeepSeek Flash 发送文字、代码与截图并继续追问，模型工作进程与判题工作进程独立。配置方法见 DEPLOYMENT.md，跨账号测试见 test_assistant.py。
 
 云码空间和旧工作台支持十门单文件标准输入输出语言，编辑器按账号、题目、语言保存草稿。工具链定义在 `backend/school/judge_languages.py`，语言 ID 同步维护在前端 `web/src/school/languages.ts` 和 [API 文档](API.md)。增改工具链后重建 judge 镜像，并验证样例、自定义运行和正式提交。
 

@@ -16,7 +16,7 @@ import {
 } from "./spacesApi";
 import "./cloud.css";
 
-export type Attachment = { kind: string; text: string };
+export type Attachment = { kind: string; text: string; problem?: number; language?: string; runId?: string; submissionId?: string };
 
 /** 异步资源的三态：loading / error / ready，错误一律显式中文。 */
 type Async<T> = { phase: "loading" } | { phase: "error"; message: string; forbidden?: boolean } | { phase: "ready"; data: T };
@@ -282,7 +282,8 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
     const text = sel?.toString() ?? "";
     const inside = !!sel && sel.rangeCount > 0 && !!editorBox.current?.contains(sel.getRangeAt(0).commonAncestorContainer);
     if (!text.trim() || !inside) { setNotice("先在编辑器里选中要讨论的代码，再点「附上选中代码」。"); return; }
-    onAttach({ kind: "代码", text });
+    if (text.length > 8000) { setNotice("请选取 8000 字符以内的相关代码。"); return; }
+    onAttach({ kind: "代码", text, problem: readyProblem?.id, language });
     setNotice("");
   }
   function attachError() {
@@ -295,7 +296,7 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
         : run.result
           ? `沙箱状态 ${run.result.sandbox_status}，退出码 ${run.result.exit_status ?? "不可用"}。程序输出：\n${run.result.stdout || "（无输出）"}`
           : "运行结束但没有返回结果。";
-    onAttach({ kind: "报错", text });
+    onAttach({ kind: "报错", text: text.slice(0, 1800), problem: run.problem, language: run.language, runId: run.id });
     setNotice("");
   }
 
@@ -501,7 +502,7 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
                 )}
                 <div className="cta cl-attach">
                   <button className="mt-btn mt-btn-ghost" onClick={attachSelection}>附上选中代码</button>
-                  <button className="mt-btn mt-btn-ghost" onClick={attachError}>附上运行报错</button>
+                  <button className="mt-btn mt-btn-ghost" disabled={!run || runBusy} onClick={attachError}>附上运行结果</button>
                 </div>
                 {notice && <p className="cl-notice" role="status">{notice}</p>}
               </section>
@@ -544,6 +545,9 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
                     {sub.status === "queued" && <button className="mt-btn mt-btn-ghost cl-cancel" onClick={cancel}>取消排队</button>}
                   </p>
                   <p className="cl-meta">{languageLabel(sub.language)} · 提交于 {fmtTime(sub.created_at)} · {sub.assignment ? `关联作业：${assignTitle(sub.assignment)}` : "自由练习"}</p>
+                  {sub.status === "succeeded" && <button className="mt-linklike" onClick={() => onAttach({
+                    kind: "评测结论", text: `${languageLabel(sub.language)} · ${sub.verdict}`, problem: sub.problem,
+                    language: sub.language, submissionId: sub.id })}>向知环询问这次评测</button>}
                   {subError && <p className="cl-inline-error" role="alert">{subError}</p>}
                   {sub.error && <p className="cl-inline-error" role="alert">服务失败：{sub.error}</p>}
                   {sub.report && (

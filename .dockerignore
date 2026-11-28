@@ -9,5 +9,8 @@
 web/dist
 workspace
 reports
+web/e2e/.auth
+web/test-results
+web/playwright-report
 .paperleet
 artifacts

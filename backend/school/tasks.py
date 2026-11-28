@@ -1,9 +1,59 @@
 import logging
+import time
 from celery import shared_task
 from django.utils import timezone
-from .models import HintRequest, Run, Submission
+from .models import AssistantTurn, HintRequest, Run, Submission
 
 logger = logging.getLogger(__name__)
+
+
+@shared_task
+def answer_assistant(identifier):
+    from .ai import flash_reply, ModelUnavailable, SchoolLookup
+    turns = AssistantTurn.objects.filter(pk=identifier)
+    if not turns.filter(status='queued').update(status='running', updated_at=timezone.now()):
+        return
+    last_write = 0
+
+    def progress(text):
+        nonlocal last_write
+        now = time.monotonic()
+        if now - last_write > 0.45:
+            turns.filter(status='running').update(answer=text[:12000], updated_at=timezone.now())
+            last_write = now
+
+    try:
+        turn = turns.select_related('parent').get()
+        image = turn.context.pop('image', None)
+        if image:
+            turns.update(context=turn.context)
+        conversation = []
+        parent = turn.parent
+        for _ in range(3):
+            if not parent or parent.owner_id != turn.owner_id:
+                break
+            old_problem = parent.context.get('当前题目', {}).get('编号')
+            new_problem = turn.context.get('当前题目', {}).get('编号')
+            if parent.context.get('当前页面') != turn.context.get('当前页面') or old_problem != new_problem:
+                break
+            conversation.append({'问题': parent.question, '回答': parent.answer[:1600],
+                                 '曾附代码': parent.context.get('手动选中的代码', '')[:1500]})
+            parent = parent.parent
+        answer = flash_reply({'本站入口': {'首页': '公开介绍', '高校空间': '班级、作业与成绩',
+                                       '云码空间': '选题后在代码编辑区选语言、运行样例和提交'},
+                             '此前对话': conversation[::-1], **turn.context, '当前问题': turn.question},
+                             image=image, progress=progress,
+                             allow_lookup=not image and not any(k in turn.context for k in ('当前题目', '本人运行', '本次提交', '手动选中的代码')))
+        fields = {'status': 'succeeded', 'answer': answer}
+    except SchoolLookup as action:
+        # Only keep the tool identifier. Its answer must be read under current permissions.
+        fields = {'status': 'succeeded', 'answer': '', 'context': {**turn.context, 'lookup': action.args[0]}}
+    except ModelUnavailable as exc:
+        fields = {'status': 'failed', 'error': str(exc)}
+    except Exception:
+        logger.exception('Assistant turn %s failed', identifier)
+        fields = {'status': 'failed', 'error': '助教暂时无法处理本次提问，请稍后重试。'}
+    turns.filter(status='running').update(**fields, updated_at=timezone.now())
 
 
 @shared_task

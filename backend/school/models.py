@@ -187,3 +187,20 @@ class HintRequest(models.Model):
     error = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class AssistantTurn(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    parent = models.ForeignKey('self', null=True, on_delete=models.SET_NULL)
+    question = models.TextField()
+    input_hash = models.CharField(max_length=64)
+    context = models.JSONField(default=dict)
+    status = models.CharField(max_length=16, choices=Submission.Status.choices, default='queued')
+    answer = models.TextField(blank=True)
+    error = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['owner', 'created_at']), models.Index(fields=['status', 'updated_at'])]

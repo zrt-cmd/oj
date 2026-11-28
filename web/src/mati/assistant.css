@@ -24,6 +24,10 @@
 .zh-mine { white-space:pre-wrap; margin-left:auto; width:fit-content; max-width:92%; background:#deebfb; padding:7px 12px; border-radius:12px 12px 3px 12px; }
 .zh-mine pre { margin:3px 0; white-space:pre-wrap; font-size:12px; }
 .zh-turn p { margin:10px 0 4px; }.zh-turn a { color:#195991; }
+.zh-turn p { white-space:pre-wrap; overflow-wrap:anywhere; }
+.zh-image img { max-height:48px; max-width:85px; object-fit:contain; vertical-align:middle; }
+.zh-tools small { margin-right:auto; }
+.zh-tools { gap:6px; }
 .zh-compose { margin:0 14px 12px; background:white; border:1px solid #c6d6e7; border-radius:13px; padding:9px 11px; }
 .zh-compose textarea { box-sizing:border-box; display:block; width:100%; padding:6px 0; border:0; outline:0; resize:none; background:transparent; color:inherit; font-family:inherit; font-size:14px; line-height:1.5; }
 .zh-compose .zh-attachment { display:inline-flex; align-items:center; gap:5px; background:#edf4fe; font-size:12px; }

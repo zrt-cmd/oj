@@ -1,5 +1,13 @@
 # 骨架验证记录
 
+## 2026-11-28 知环助手本地功能验收
+
+本机 Compose 使用 PostgreSQL、Redis、独立 AI Worker、原判题队列与 go-judge。真实生成走 DeepSeek 官方 `deepseek-flash`。项目检查通过，91 项后端测试通过；新增覆盖模型禁用、对象权限、工具权限、消息幂等、上下文与失败状态。
+
+Edge 浏览器 4 项用例通过：访客导航、学生查询作业、识别主动上传截图中的数字并连续追问，以及选中代码诊断、读取本人真实运行输出并解释正式 WA。另用自然语言触发模型选择只读班级工具，返回当前账号的高校空间入口。复现时设置 `E2E_BASE_URL=http://127.0.0.1:8080`、`E2E_LIVE_FLASH=1`，在 web 目录执行 `npx playwright test assistant.spec.ts`。真实模型用例会产生调用费用。
+
+本次是本地功能验收。300 人并发、3 秒响应、72 小时稳定性以及教师标注的意图与诊断准确率需另行验证。
+
 ## 2026-11-28 十语言真实判题验收
 
 - 使用本机 Docker Desktop Linux 引擎与 PostgreSQL、Redis、Celery、go-judge 1.14.0 运行 `judge-languages.spec.ts`，12 项全部通过。
