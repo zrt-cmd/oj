@@ -37,6 +37,10 @@ npm.cmd --prefix web run test:e2e -- spaces-real.spec.ts
 
 `init` 自动迁移并收集后台静态资源。Compose 中 API 与两个 worker 共用 PostgreSQL；Redis 使用 AOF。judge 没有主机公开端口，仅 judge-worker 访问。
 
+升级多语言评测时使用 `docker compose up -d --build judge judge-worker api web`，同时更新工具链镜像与调用端。judge 镜像构建需要访问 Debian、npm、Maven Central 和基础镜像仓库。网络受限时，可先单独构建 judge，用 `--build-arg DEBIAN_MIRROR=https://mirrors.huaweicloud.com` 和 `--build-arg MAVEN_REPOSITORY=https://mirrors.huaweicloud.com/repository/maven` 选用镜像源。编译产物缓存在 judge 自身的共享内存中，Compose 为其配置 256 MB，遗留文件十分钟后过期。
+
+语言基线为 Python 3.12、C17、C++20、Java 17、Node.js 22、TypeScript 5.7、Go 1.19、Rust 1.63（2021 版）、C# 12（.NET 8）及 Kotlin 2.1。所有语言读取标准输入并输出到标准输出。Java 入口为 `Main`，Kotlin 使用 `Main.kt` 顶层 `main`，JavaScript 使用 CommonJS，TypeScript 编译为 CommonJS。运行阶段使用题目给定的资源限制，编译阶段单独计时和限制内存。
+
 ## 实际流程验证
 
 1. teacher 登录，确认试点班级和多题作业存在；用 `seed_mvp` 的 `teacher1`/`teacher2` 可核对 10 道题。
@@ -46,9 +50,18 @@ npm.cmd --prefix web run test:e2e -- spaces-real.spec.ts
 5. teacher 打开作业成绩汇总，核对通过题数、两位小数分数和待核查标记，下载 CSV 与页面数值一致。
 6. 请求 AI 提示：默认返回 503，且不创建任务；配置后返回真实模型响应。
 
+使用内置 A+B 题和开发账号重复执行十语言验收。用例会向开发库写入运行及提交记录。
+
+```powershell
+$env:JUDGE_LANGUAGES_REAL = '1'
+$env:E2E_BASE_URL = 'http://127.0.0.1:8080'
+$env:PLAYWRIGHT_CHANNEL = 'msedge'
+npm.cmd --prefix web run test:e2e -- judge-languages.spec.ts
+```
+
 以上流程按 [v1.4 判题文档](MVP版本项目分配（三人真实判题）.md) 的 J1–J8 记录责任人、执行日期、代码提交号、环境、步骤、提交 UUID 和证据位置；未真实执行的项目只能记“未验证”。
 
-沙箱镜像只提供 Python 标准库。若添加 PyTorch 算法题，先建立可信调用/评分协议，再在运行时镜像安装锁定 CPU 依赖。不能把 Django 或模型密钥环境带进沙箱。
+沙箱镜像提供上述语言工具链及其标准库，运行期间不安装第三方依赖。若添加 PyTorch 算法题，先建立可信调用与评分协议。不能把 Django 或模型密钥环境带进沙箱。
 
 ## 模型配置
 

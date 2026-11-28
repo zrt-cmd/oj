@@ -48,7 +48,7 @@ class Tag(models.Model):
 
 class Problem(models.Model):
     class Kind(models.TextChoices):
-        STDIO = 'stdio', 'Python 输入输出'
+        STDIO = 'stdio', '标准输入输出'
         PAPERLEET = 'paperleet', 'PaperLeet 本地练习'
 
     class Difficulty(models.TextChoices):

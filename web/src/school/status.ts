@@ -13,6 +13,7 @@ const VERDICTS: Record<Verdict, { text: string; tone: Tone }> = {
   MLE: { text: '内存超限', tone: 'bad' },
   RE: { text: '运行错误', tone: 'bad' },
   OLE: { text: '输出超限', tone: 'bad' },
+  CE: { text: '编译错误', tone: 'bad' },
 };
 
 const STATUS: Record<SubmissionStatus, { text: string; tone: Tone }> = {

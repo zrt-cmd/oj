@@ -41,9 +41,12 @@ def run_code(identifier):
     run = Run.objects.select_related('problem', 'sample').get(pk=identifier)
     logger.info('Run id=%s claimed', identifier)
     try:
-        from .judging import normalized_output, run_python, sandbox_metrics, validate_sandbox_result
-        result = validate_sandbox_result(
-            run_python(run.code, run.stdin, run.problem.time_limit_ms, run.problem.memory_limit_mb))
+        from .judging import normalized_output, prepare_program, sandbox_metrics, validate_sandbox_result
+        with prepare_program(run.language, run.code) as program:
+            result = program.compile_result
+            if result is None:
+                result = validate_sandbox_result(
+                    program.run(run.stdin, run.problem.time_limit_ms, run.problem.memory_limit_mb))
         sandbox_status = result.get('status')
         metrics = sandbox_metrics(result)
         payload = {
@@ -54,8 +57,8 @@ def run_code(identifier):
             **metrics,
         }
         if run.is_sample and run.sample_id:
-            payload['matched'] = normalized_output(payload['stdout']) == normalized_output(
-                run.sample.expected_stdout)
+            payload['matched'] = (sandbox_status == 'Accepted' and payload['exit_status'] == 0
+                                  and normalized_output(payload['stdout']) == normalized_output(run.sample.expected_stdout))
         completed = Run.objects.filter(pk=identifier, status='running').update(
             status='succeeded', result=payload, error='', updated_at=timezone.now())
         if completed:

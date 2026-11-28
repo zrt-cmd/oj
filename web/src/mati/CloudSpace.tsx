@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError, newId } from "../school/api";
 import CodeEditor from "../school/CodeEditor";
+import LanguageSelect from "../school/LanguageSelect";
+import { editorLabel, isLanguage, languageLabel, starterFor, type Language } from "../school/languages";
 import Markdown from "../school/Markdown";
 import { usePolling } from "../school/usePoll";
-import { loadDraft, saveDraft, loadLastSubmission, saveLastSubmission } from "../school/draft";
+import { loadDraft, saveDraft, loadLanguage, saveLanguage, loadLastSubmission, saveLastSubmission } from "../school/draft";
 import { outcome, isRunning, isTerminal, type Tone } from "../school/status";
 import HeroArtwork from "./HeroArtwork";
 import { Skeleton, EmptyState, ErrorState, Forbidden } from "./States";
@@ -62,9 +64,9 @@ export default function CloudSpace({ user, onLogin, onAttach, route }: {
         <HeroArtwork />
         <div className="mt-campus-copy">
           <div className="mt-stub-head"><h1>云码空间</h1><span className="mt-tag">需登录</span></div>
-          <p className="mt-cloud-overview">学生个人练习主循环：选题、写 Python、运行样例、提交评测、回看历史。请先登录学校账号。</p>
+          <p className="mt-cloud-overview">学生个人练习主循环：选题、编写代码、运行样例、提交评测、回看历史。请先登录学校账号。</p>
           <div className="mt-cloud-intro">
-            <p>选一道题，用 Python 写下解法，运行样例，再查看提交结果。</p>
+            <p>选一道题，选择编程语言写下解法，运行样例，再查看提交结果。</p>
           </div>
           <div className="cta">
             <a className="mt-btn mt-btn-pill mt-campus-back-desktop" href="#/">返回首页</a>
@@ -123,7 +125,8 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
     setProblem({ phase: "loading" });
   }
 
-  // ---- 编辑器与草稿（按账号 + 题目隔离） ----
+  // ---- 编辑器与草稿（按账号、题目与语言隔离） ----
+  const [language, setLanguage] = useState<Language>("python");
   const [code, setCode] = useState("");
   const [draftSaved, setDraftSaved] = useState<boolean | null>(null);
   const [stdin, setStdin] = useState("");
@@ -133,7 +136,9 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
     const p = problem.data;
     if (loadedFor.current === p.id) return;
     loadedFor.current = p.id;
-    setCode(loadDraft(user.id, p.id) ?? p.starter);
+    const savedLanguage = loadLanguage(user.id, p.id);
+    setLanguage(savedLanguage);
+    setCode(loadDraft(user.id, p.id, savedLanguage) ?? starterFor(savedLanguage, p.starter));
     setDraftSaved(null);
     setStdin(""); setSub(null); setRun(null);
     setSubError(""); setRunError(""); setNotice("");
@@ -146,7 +151,7 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
   }, [problem, user.id]);
   function editCode(value: string) {
     setCode(value);
-    if (selectedId !== null) setDraftSaved(saveDraft(user.id, selectedId, value));
+    if (selectedId !== null) setDraftSaved(saveDraft(user.id, selectedId, value, language));
   }
 
   // ---- 作业下拉（listAssignments 已按身份过滤，只保留含本题的作业） ----
@@ -161,6 +166,13 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
     return () => { alive = false; };
   }, [assignKey]);
   const readyProblem = problem.phase === "ready" && problem.data.id === selectedId ? problem.data : null;
+  function selectLanguage(next: Language, source?: string) {
+    if (!readyProblem) return;
+    setLanguage(next);
+    saveLanguage(user.id, readyProblem.id, next);
+    setCode(source ?? loadDraft(user.id, readyProblem.id, next) ?? starterFor(next, readyProblem.starter));
+    setDraftSaved(source === undefined ? null : saveDraft(user.id, readyProblem.id, source, next));
+  }
   const assignOptions = assignments.phase === "ready" && readyProblem && user.role === "student"
     ? assignments.data.filter(a => a.published && a.problems.includes(readyProblem.id))
     : [];
@@ -179,11 +191,11 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
     if (assignmentId && !assignOptions.some(a => a.id === assignmentId && a.published)) { setSubError("当前作业不可用，请确认作业归属。"); return; }
     if (!code.trim()) { setSubError("代码为空，先写点内容再提交。"); return; }
     // UUID 幂等：同一份代码重试沿用同一编号，避免重复提交
-    const key = `${readyProblem.id}|${assignmentId ?? ""}|${code}`;
+    const key = `${readyProblem.id}|${assignmentId ?? ""}|${language}|${code}`;
     if (!submitIdem.current || submitIdem.current.key !== key) submitIdem.current = { key, id: newId() };
     setSubmitting(true); setSubError("");
     try {
-      const s = await createSubmission({ problem: readyProblem.id, assignment: assignmentId, code, id: submitIdem.current.id });
+      const s = await createSubmission({ problem: readyProblem.id, assignment: assignmentId, code, language, id: submitIdem.current.id });
       submitIdem.current = null;
       if (loadedFor.current === s.problem) setSub(s);
       saveLastSubmission(user.id, readyProblem.id, s.id);
@@ -220,8 +232,8 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
     setRunning(true); setRunError("");
     try {
       const r = await createRun(sample
-        ? { problem: readyProblem.id, code, sample }
-        : { problem: readyProblem.id, code, stdin });
+        ? { problem: readyProblem.id, code, language, sample }
+        : { problem: readyProblem.id, code, language, stdin });
       if (loadedFor.current === r.problem) setRun(r);
     } catch (e) { setRunError(msg(e)); }
     finally { setRunning(false); }
@@ -289,7 +301,8 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
 
   const subOutcome = sub ? outcome(sub) : null;
   const subSummary = sub ? summaryOf(sub.report) : null;
-  const runOutcome = run ? RUN_STATUS[run.status] : null;
+  const compileError = run?.result?.sandbox_status === "Compile Error";
+  const runOutcome = compileError ? { text: "编译错误", tone: "bad" } : run ? RUN_STATUS[run.status] : null;
   const runSamplePos = run?.sample && readyProblem ? readyProblem.samples.find(s => s.id === run.sample)?.position : undefined;
 
   const [tags, setTags] = useState<Record<string, number>>({});
@@ -456,11 +469,12 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
 
               <section className="mt-card cl-editor" aria-label="代码编辑与运行">
                 <div className="cl-sec-head">
-                  <h3>Python 代码</h3>
+                  <h3>代码编辑</h3>
+                  <LanguageSelect value={language} onChange={selectLanguage} />
                   <span className="cl-draft" role="status">{draftSaved === false ? "无法保存到浏览器，请先备份代码" : draftSaved ? "草稿已自动保存" : "编辑后自动保存草稿"}</span>
                 </div>
                 <div ref={editorBox}>
-                  <CodeEditor value={code} onChange={editCode} label={`Python 代码：${problem.data.title}`} height="min(44dvh, 360px)" />
+                  <CodeEditor value={code} onChange={editCode} language={language} label={`${editorLabel(language)}：${problem.data.title}`} height="min(44dvh, 360px)" />
                 </div>
                 <div className="cl-runrow">
                   <label htmlFor="cl-stdin">自定义输入（stdin）</label>
@@ -495,13 +509,13 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
               {run && runOutcome && (
                 <section className="mt-card cl-result" aria-label="运行结果" aria-live="polite">
                   <div className="cl-sec-head">
-                    <h3>运行结果{runSamplePos ? ` · 样例 ${runSamplePos}` : run.is_sample ? "" : " · 自定义输入"}</h3>
+                    <h3>运行结果{runSamplePos ? ` · 样例 ${runSamplePos}` : run.is_sample ? "" : " · 自定义输入"} · {languageLabel(run.language)}</h3>
                               </div>
                   <p className="cl-verdict">
                     <span className="cl-dot" data-tone={runOutcome.tone} aria-hidden="true" />
                     <b>{runOutcome.text}</b>
                     {run.result?.matched === true && <span className="cl-ok-text">与样例输出一致</span>}
-                    {run.result?.matched === false && <span className="cl-bad-text">与样例输出不一致</span>}
+                    {!compileError && run.result?.matched === false && <span className="cl-bad-text">与样例输出不一致</span>}
                   </p>
                   {runError && <p className="cl-inline-error" role="alert">{runError}</p>}
                   {run.error && <p className="cl-inline-error" role="alert">服务失败：{run.error}</p>}
@@ -529,7 +543,7 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
                     {subSummary && <span className="cl-meta-inline num">通过 {subSummary.passed}/{subSummary.total} 组</span>}
                     {sub.status === "queued" && <button className="mt-btn mt-btn-ghost cl-cancel" onClick={cancel}>取消排队</button>}
                   </p>
-                  <p className="cl-meta">提交于 {fmtTime(sub.created_at)} · {sub.assignment ? `关联作业：${assignTitle(sub.assignment)}` : "自由练习"}</p>
+                  <p className="cl-meta">{languageLabel(sub.language)} · 提交于 {fmtTime(sub.created_at)} · {sub.assignment ? `关联作业：${assignTitle(sub.assignment)}` : "自由练习"}</p>
                   {subError && <p className="cl-inline-error" role="alert">{subError}</p>}
                   {sub.error && <p className="cl-inline-error" role="alert">服务失败：{sub.error}</p>}
                   {sub.report && (
@@ -559,7 +573,7 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
                       <div className="cl-table-scroll">
                         <table>
                           <thead>
-                            <tr><th>时间</th><th>结论</th><th>通过组数</th><th>作业</th><th><span className="sr-only">操作</span></th></tr>
+                            <tr><th>时间</th><th>语言</th><th>结论</th><th>通过组数</th><th>作业</th><th><span className="sr-only">操作</span></th></tr>
                           </thead>
                           <tbody>
                             {history.data.results.map(s => {
@@ -568,12 +582,15 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
                               return (
                                 <tr key={s.id}>
                                   <td className="num">{fmtTime(s.created_at)}</td>
+                                  <td>{languageLabel(s.language)}</td>
                                   <td><span className="cl-dot" data-tone={o.tone} aria-hidden="true" />{o.text}{o.code && `（${o.code}）`}</td>
                                   <td className="num">{sum ? `${sum.passed}/${sum.total}` : "不可用"}</td>
                                   <td>{s.assignment ? assignTitle(s.assignment) : "自由练习"}</td>
                                   <td>
                                     <details><summary>查看源码</summary><pre>{s.code}</pre></details>
-                                    <button className="mt-linklike" onClick={() => editCode(s.code)}>载入代码</button>
+                                    {isLanguage(s.language) && <button className="mt-linklike" onClick={() => {
+                                      if (isLanguage(s.language)) selectLanguage(s.language, s.code);
+                                    }}>载入代码</button>}
                                   </td>
                                 </tr>
                               );

@@ -63,7 +63,7 @@ class JudgeWorkerBoundaryTests(TestCase):
         run = Run.objects.create(owner=self.student, problem=self.problem,
                                  code='pass', stdin='')
 
-        def fail_after_recovery(*_):
+        def fail_after_recovery(*_, **__):
             Run.objects.filter(pk=run.pk).update(status='failed')
             raise RuntimeError('sandbox disconnected')
 

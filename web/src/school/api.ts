@@ -13,7 +13,7 @@ export type ClassroomMember = { id: number; username: string; first_name: string
 
 // succeeded 只表示评测完成；是否正确看 verdict。两者不能混为一谈。
 export type SubmissionStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
-export type Verdict = 'AC' | 'WA' | 'TLE' | 'MLE' | 'RE' | 'OLE';
+export type Verdict = 'AC' | 'WA' | 'TLE' | 'MLE' | 'RE' | 'OLE' | 'CE';
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export type ProblemState = 'solved' | 'attempted' | 'untried';
 

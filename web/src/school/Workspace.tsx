@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Assignment, Page, Problem, Run, Submission, User } from './api';
 import { ApiError, api, newId, query } from './api';
-import { clearLastSubmission, loadDraft, loadLastSubmission, saveDraft, saveLastSubmission } from './draft';
+import { clearLastSubmission, loadDraft, loadLanguage, loadLastSubmission, saveDraft, saveLanguage, saveLastSubmission } from './draft';
 import { bytes, difficultyLabel, duration, dueState, memory } from './format';
 import Markdown from './Markdown';
 import { navigate } from './router';
 import CodeEditor from './CodeEditor';
+import LanguageSelect from './LanguageSelect';
+import { languageLabel, starterFor, type Language } from './languages';
 import { caseSummary, isRunning, outcome } from './status';
 import { usePolling } from './usePoll';
 
@@ -17,6 +19,7 @@ export default function Workspace({ problemId, assignmentId, user }: Props) {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [assignment, setAssignment] = useState<Assignment | null>(null);
   const [code, setCode] = useState('');
+  const [language, setLanguage] = useState<Language>('python');
   const [draftAt, setDraftAt] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -30,13 +33,15 @@ export default function Workspace({ problemId, assignmentId, user }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   // 网络失败或 5xx 时保留同一提交编号，重试不会重复计数。
-  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [pending, setPending] = useState<{ key: string; id: string } | null>(null);
   const [recent, setRecent] = useState<Submission[]>([]);
 
   const teacher = user.role === 'teacher';
   // 提前算好“是否有任务在评测中”：提交/运行/快捷键都要用它做互斥，
   // 放在下方会导致快捷键在加载态下读到未初始化的绑定。
   const active = !!submission && isRunning(submission.status);
+  const submitKey = JSON.stringify([problemId, assignmentId, language, code]);
+  const pendingId = pending?.key === submitKey ? pending.id : null;
 
   useEffect(() => {
     let active = true;
@@ -44,13 +49,16 @@ export default function Workspace({ problemId, assignmentId, user }: Props) {
     setError('');
     setRun(null);
     setSubmission(null);
-    setPendingId(null);
+    setPending(null);
     setRecent([]);
     api<Problem>(`/api/v1/problems/${problemId}/`)
       .then(value => {
         if (!active) return;
         setProblem(value);
-        setCode(loadDraft(user.id, problemId) ?? value.starter ?? '');
+        const savedLanguage = loadLanguage(user.id, problemId);
+        setLanguage(savedLanguage);
+        setCode(loadDraft(user.id, problemId, savedLanguage) ?? starterFor(savedLanguage, value.starter));
+        setDraftAt('');
       })
       .catch(failure => { if (active) setError((failure as Error).message); })
       .finally(() => { if (active) setLoading(false); });
@@ -83,8 +91,16 @@ export default function Workspace({ problemId, assignmentId, user }: Props) {
 
   function edit(next: string) {
     setCode(next);
-    saveDraft(user.id, problemId, next);
+    saveDraft(user.id, problemId, next, language);
     setDraftAt(new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }));
+  }
+
+  function selectLanguage(next: Language) {
+    if (!problem) return;
+    setLanguage(next);
+    saveLanguage(user.id, problemId, next);
+    setCode(loadDraft(user.id, problemId, next) ?? starterFor(next, problem.starter));
+    setDraftAt('');
   }
 
   // 轮询只读取 ref 里的最新任务编号，避免把副作用塞进 setState 更新函数。
@@ -117,7 +133,7 @@ export default function Workspace({ problemId, assignmentId, user }: Props) {
     try {
       const value = await api<Run>('/api/v1/runs/', {
         method: 'POST',
-        body: JSON.stringify({ problem: problem.id, language: 'python', code, ...payload }),
+        body: JSON.stringify({ problem: problem.id, language, code, ...payload }),
       });
       setRun(value);
       if (payload.sample === undefined) setRunNotice('自定义输入运行结果仅供参考，不产生官方成绩。');
@@ -137,16 +153,16 @@ export default function Workspace({ problemId, assignmentId, user }: Props) {
     try {
       const value = await api<Submission>('/api/v1/submissions/', {
         method: 'POST',
-        body: JSON.stringify({ id, problem: problem.id, assignment: assignmentId, language: 'python', code }),
+        body: JSON.stringify({ id, problem: problem.id, assignment: assignmentId, language, code }),
       });
-      setPendingId(null);
+      setPending(null);
       setSubmission(value);
       saveLastSubmission(user.id, problem.id, value.id);
       setRecent(previous => [value, ...previous.filter(row => row.id !== value.id)].slice(0, 5));
     } catch (failure) {
       const reason = failure as ApiError;
       // 服务端明确拒绝（4xx）时换编号没有意义；只有网络/5xx 才保留编号等待重试。
-      if (reason.status === 0 || reason.status >= 500) setPendingId(id);
+      if (reason.status === 0 || reason.status >= 500) setPending({ key: submitKey, id });
       setError(reason.message);
     } finally {
       setSubmitting(false);
@@ -241,19 +257,20 @@ export default function Workspace({ problemId, assignmentId, user }: Props) {
 
       <div className="school-workspace-pane">
         <div className="school-editor-head">
-          <h2>你的 Python 代码</h2>
+          <h2>代码编辑</h2>
           {draftAt && <span className="school-help" role="status">草稿已保存 {draftAt}</span>}
         </div>
         {teacher
           ? <p className="school-help">教师视图只显示题面与代码区；提交由学生完成。</p>
           : <>
-              <CodeEditor value={code} onChange={edit} />
+              <div className="school-editor-tools"><LanguageSelect value={language} onChange={selectLanguage} /></div>
+              <CodeEditor value={code} onChange={edit} language={language} />
               <div className="school-editor-tools">
                 <button type="button" onClick={() => {
                   if (code.trim() && !window.confirm('用题目模板覆盖当前代码？')) return;
-                  edit(problem.starter ?? '');
+                  edit(starterFor(language, problem.starter));
                 }}>载入题目模板</button>
-                <span className="school-help">草稿按账号与题目分别保存，只存在当前浏览器。</span>
+                <span className="school-help">草稿按账号、题目与语言分别保存，只存在当前浏览器。</span>
               </div>
 
               <div className="school-run-row">
@@ -290,6 +307,7 @@ export default function Workspace({ problemId, assignmentId, user }: Props) {
           const value = outcome(item);
           return <li key={item.id}>
             <span className={`school-status school-status-${value.tone}`}>{value.text}</span>
+            <span>{languageLabel(item.language)}</span>
             <time>{new Date(item.created_at).toLocaleString('zh-CN', { hour12: false })}</time>
             <button type="button" onClick={() => setSubmission(item)}>查看结果</button>
           </li>;
@@ -304,18 +322,18 @@ function RunPanel({ run, notice }: { run: Run; notice: string }) {
   return <div className="school-panel" aria-live="polite">
     <div className="school-panel-head">
       <h3>运行结果</h3>
-      <span className="school-help">{run.is_sample ? '公开样例运行' : '自定义输入运行'} · 不产生成绩</span>
+      <span className="school-help">{languageLabel(run.language)} · {run.is_sample ? '公开样例运行' : '自定义输入运行'} · 不产生成绩</span>
     </div>
     {isRunning(run.status) && <p>正在运行…</p>}
     {run.status === 'failed' && <p className="school-error" role="alert">{run.error || '运行服务暂不可用。'}</p>}
     {run.status === 'cancelled' && <p className="school-help">本次运行已取消。</p>}
     {value && <>
       <p className="school-meta">
-        <span>沙箱状态 {value.sandbox_status}</span>
+        <span>{value.sandbox_status === 'Compile Error' ? '编译错误' : `沙箱状态 ${value.sandbox_status}`}</span>
         <span>用时 {duration(value.time_ms)}</span>
         <span>内存 {memory(value.memory_kb)}</span>
         <span>退出码 {value.exit_status ?? '不可用'}</span>
-        {typeof value.matched === 'boolean' && <span className={value.matched ? 'school-status school-status-ok' : 'school-status school-status-bad'}>
+        {value.sandbox_status !== 'Compile Error' && typeof value.matched === 'boolean' && <span className={value.matched ? 'school-status school-status-ok' : 'school-status school-status-bad'}>
           {value.matched ? '与样例输出一致' : '与样例输出不一致'}
         </span>}
       </p>
@@ -345,7 +363,7 @@ function SubmissionPanel({ submission, cancelling, onCancel }: {
         <span className={`school-status school-status-${value.tone}`}>{value.text}{value.code ? `（${value.code}）` : ''}</span>
       </h3>
       <span className="school-help">
-        提交编号 <code title={submission.id}>{submission.id.slice(0, 8)}</code>
+        {languageLabel(submission.language)} · 提交编号 <code title={submission.id}>{submission.id.slice(0, 8)}</code>
         {' · '}
         <time>{new Date(submission.created_at).toLocaleString('zh-CN', { hour12: false })}</time>
       </span>

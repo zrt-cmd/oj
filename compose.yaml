@@ -73,7 +73,8 @@ services:
       dockerfile: deploy/judge.Dockerfile
     # go-judge needs namespaces/cgroups. This trusted service gets no app/DB/model secrets.
     privileged: true
-    command: ['-http-addr=0.0.0.0:5050', '-auth-token=${JUDGE_TOKEN:?Run scripts/init_env.py first}', '-no-fallback', '-parallelism=2']
+    shm_size: 256m
+    command: ['-http-addr=0.0.0.0:5050', '-auth-token=${JUDGE_TOKEN:?Run scripts/init_env.py first}', '-no-fallback', '-parallelism=2', '-file-timeout=10m']
     networks: [judge_net]
     restart: unless-stopped
   judge-worker:

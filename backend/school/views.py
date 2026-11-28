@@ -18,6 +18,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
+from .judge_languages import VERDICTS
 from .models import Assignment, Classroom, Enrollment, HintRequest, Problem, Run, Submission, TestCase, User
 from .permissions import IsSuperUser, TeacherWrites, is_teacher
 from .reports import assignment_results, assignment_results_csv
@@ -27,9 +28,6 @@ from .serializers import (AssignmentSerializer, ClassroomSerializer, HintInputSe
                           UserAdminSerializer, UserSerializer, password_errors)
 from .services import (annotate_user_status, create_hint, create_run, create_submission, user_progress,
                        visible_assignments, visible_problems, visible_submissions)
-
-VERDICTS = {'AC', 'WA', 'TLE', 'MLE', 'RE', 'OLE'}
-
 
 class SessionView(APIView):
     permission_classes = [AllowAny]

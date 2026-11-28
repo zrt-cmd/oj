@@ -18,7 +18,7 @@ function guide(question: string, page: Page, item: Attachment | null): Pick<Entr
   if (item?.kind === "代码") return { answer: "选中的代码已附在这条消息里。当前提供本地导览，AI 代码分析尚未接入。" };
   if (/选中|附上/.test(question)) return { answer: "登录云码空间后，在练习编辑框选中几行代码，然后点「附上选中代码」。", link: page === "云码空间" ? undefined : ["打开云码空间", "#/code"] };
   if (/调试|索引|报错/.test(question)) return { answer: "先检查列表有多少个元素，再检查要读取的是第几个。云码空间的示例可以用来对照。", link: page === "云码空间" ? undefined : ["查看代码示例", "#/code"] };
-  if (/代码|编程|云码|练习/.test(question)) return { answer: "用学校账号登录云码空间，可以浏览题库、编写 Python 代码和查看评测结论。", link: page === "云码空间" ? undefined : ["打开云码空间", "#/code"] };
+  if (/代码|编程|云码|练习/.test(question)) return { answer: "用学校账号登录云码空间，可以浏览题库、选择编程语言和查看评测结论。", link: page === "云码空间" ? undefined : ["打开云码空间", "#/code"] };
   if (/高校|班级|课程|作业|成绩|功能/.test(question)) return { answer: "学生可以入班和查看作业进度，教师可以管理班级、发布作业和导出成绩。", link: ["查看高校空间", "#/campus"] };
   if (/题库|题目/.test(question)) return { answer: "登录后进入云码空间即可查看题库和公开样例。", link: ["打开云码空间", "#/code"] };
   return { answer: "当前是本地导览，AI 服务尚未接入。你可以问我怎么进入高校空间、查看题库，或在云码空间附上代码。" };

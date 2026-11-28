@@ -1,4 +1,5 @@
 import { api, download, query } from "../school/api";
+import type { Language } from "../school/languages";
 import type { Assignment, AssignmentResults, Classroom, ClassroomMember, Page, Problem, Progress, Run, Submission } from "../school/api";
 
 export type { Assignment, Classroom, ClassroomMember as Member, Page, Problem, ResultRow, Run, Submission, User } from "../school/api";
@@ -38,14 +39,14 @@ export const getProblem = (id: number) => api<Problem>(`/api/v1/problems/${id}/?
 export const displayCode = (problem: Pick<Problem, "id" | "slug">) =>
   problem.slug.match(/^p(\d+)(?:-|$)/i)?.[0].replace(/-$/, "").toUpperCase() ?? `#${problem.id}`;
 
-export const createSubmission = (input: { problem: number; assignment: number | null; code: string; id: string }) =>
-  post<Submission>("/api/v1/submissions/", { ...input, language: "python" });
+export const createSubmission = (input: { problem: number; assignment: number | null; code: string; id: string; language: Language }) =>
+  post<Submission>("/api/v1/submissions/", input);
 export const getSubmission = (id: string) => api<Submission>(`/api/v1/submissions/${id}/`);
 export const cancelSubmission = (id: string) => post<Submission>(`/api/v1/submissions/${id}/cancel/`, {});
 export const listSubmissions = (filters: { problem?: number; assignment?: number }, page = 1) =>
   api<Page<Submission>>("/api/v1/submissions/" + query({ ...filters, page, mine: 1 }));
-export const createRun = (input: { problem: number; code: string; stdin?: string; sample?: number }) =>
-  post<Run>("/api/v1/runs/", { ...input, language: "python" });
+export const createRun = (input: { problem: number; code: string; language: Language; stdin?: string; sample?: number }) =>
+  post<Run>("/api/v1/runs/", input);
 export const getRun = (id: string) => api<Run>(`/api/v1/runs/${id}/`);
 export const getProgress = () => api<Progress>("/api/v1/progress/");
 export const getCalendar = () => api<Calendar>("/api/v1/practice-calendar/");

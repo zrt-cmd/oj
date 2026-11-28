@@ -119,7 +119,7 @@ CSV 首列为用户名、姓名为第二列，随后每题一列，最后三列�
 {"problem": 1, "language": "python", "code": "print(3)", "sample": 1}
 ```
 
-- 运行不写入正式提交历史、个人进度或作业成绩；没有正式 `verdict`，不产生 AC。
+- 运行不写入正式提交历史、个人进度或作业成绩；没有正式 `verdict`，不产生 AC。编译错误返回 `status=succeeded`、`result.sandbox_status=Compile Error`，诊断在 `result.stderr`。公开样例仅在执行正常退出且输出一致时返回 `matched=true`。
 - 公开样例运行结果的 `result.matched` 表示输出与公开期望输出一致；自定义输入不返回 `matched`，只返回真实输出、沙箱状态与资源数据。
 - `GET /api/v1/runs/{uuid}/`：仅本人可见。状态 `queued/running/succeeded/failed`。
 - `result` 可能包含：`sandbox_status`、`stdout`、`stderr`、`exit_status`、`time_ms`、`memory_kb`，样例运行另有 `matched`。不包含私有测试数据或内部路径。
@@ -137,13 +137,13 @@ CSV 首列为用户名、姓名为第二列，随后每题一列，最后三列�
 - `assignment` 可为 null；`id` 可省略但建议客户端生成以支持请求重连后的去重。
 - 同一 UUID 同题目、同代码、同语言、同作业重试返回原记录（200），即使作业随后截止；同 UUID 不同内容返回 400。主动再次提交应生成新 UUID。
 - 已确认接收的记录先持久化，再在事务提交后投递 Celery `judge` 队列；Redis 不可用时记录标记为 `failed`，不会伪造 AC/WA。
-- 校验：仅 `language=python`；源码不超过 128 KB；题目支持 stdio；作业可见、包含该题、未截止且提交者是本班学生；每题最多 50 组测试。
+- 运行和提交的 `language` 都接受 `python`、`c`、`cpp`、`java`、`javascript`、`typescript`、`go`、`rust`、`csharp`、`kotlin`，省略时默认 `python`。源码不超过 128 KB，仅支持单文件 stdio。关联作业需可见、包含该题、未截止且提交者属于本班；每题最多 50 组测试。
 - 限流：默认每用户 20 次提交/分钟；未完成（`queued`/`running`）正式提交默认最多 5 个（`MAX_UNFINISHED_SUBMISSIONS`），超过返回 429。重试同一 UUID 不受额度阻断。
 
 `GET /api/v1/submissions/{uuid}/` 读取状态：
 
 - `status`：`queued`、`running`、`succeeded`、`failed`、`cancelled`。
-- `succeeded` 时 `verdict`：`AC`、`WA`、`TLE`、`MLE`、`RE`、`OLE`。
+- `succeeded` 时 `verdict` 为 `AC`、`WA`、`TLE`、`MLE`、`RE`、`OLE` 或 `CE`（编译错误）。`CE` 的正式报告没有逐例结果，编译诊断可用运行接口查看。
 - `failed` 是服务故障/沙箱未知状态，不伪装为 WA 或 AC；未知沙箱状态、内部错误、格式异常都归为 `failed`。
 - `report` 只含安全摘要：题目 slug、语言、源码 hash、题目版本、限制、逐例通过状态/结论/耗时/内存，不含私有输入、期望输出、原始 stdout/stderr、内部路径。
 
@@ -168,7 +168,7 @@ CSV 首列为用户名、姓名为第二列，随后每题一列，最后三列�
 
 ## 双空间题库与统计接口
 
-双空间使用以下只读接口，均需 Django 会话。题库列表和详情传 `online=1` 时只返回已发布的 Python 输入输出题。界面以题目 slug 的 P 编号为优先显示编号，否则显示数据库 ID；链接和提交均使用数据库 ID。搜索支持题名、slug、题面和数字 ID。
+双空间使用以下只读接口，均需 Django 会话。题库列表和详情传 `online=1` 时只返回已发布的标准输入输出题。界面以题目 slug 的 P 编号为优先显示编号，否则显示数据库 ID；链接和提交均使用数据库 ID。搜索支持题名、slug、题面和数字 ID。
 
 - `GET /api/v1/problems/random/` 使用题库相同的搜索、难度、标签和本人状态筛选，从全部匹配题中选一题。无匹配时返回 `null`。
 - `GET /api/v1/problems/recommendation/` 优先返回本人尚未提交的在线题。无题时返回 `null`。`GET /api/v1/problems/tag-counts/` 返回标签名到题数的映射。

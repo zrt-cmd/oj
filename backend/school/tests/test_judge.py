@@ -133,3 +133,45 @@ class JudgeAdapterTests(SimpleTestCase):
     def test_submission_passes_remaining_wall_budget_to_executor(self, run, clock):
         self.assertEqual(grade_submission(self.submission())[0], 'AC')
         self.assertEqual(run.call_args.kwargs['timeout_seconds'], 25)
+
+    @patch('school.judging._remove_artifact')
+    @patch('school.judging._run_command')
+    def test_compiles_once_and_reuses_artifact_without_leaking_private_data(self, run, cleanup):
+        submission = self.submission()
+        submission.snapshot['language'] = 'cpp'
+        submission.snapshot['cases'] *= 2
+        compiled = {'status': 'Accepted', 'exitStatus': 0, 'files': {'stdout': ''},
+                    'fileIds': {'program': 'cached-binary'}}
+        executed = {'status': 'Accepted', 'exitStatus': 0, 'files': {'stdout': '42\n'}}
+        run.side_effect = [compiled, executed, executed]
+        verdict, report = grade_submission(submission)
+        self.assertEqual((verdict, report['summary']['T1']), ('AC', [2, 2]))
+        commands = [call.args[0] for call in run.call_args_list]
+        self.assertEqual(commands[0]['files'][0]['content'], '')
+        self.assertEqual(commands[0]['copyOutCached'], ['program?'])
+        self.assertTrue(all(command['copyIn'] == {'program': {'fileId': 'cached-binary'}}
+                            for command in commands[1:]))
+        self.assertNotIn('private input', str(report))
+        cleanup.assert_called_once_with('cached-binary')
+
+    @patch('school.judging._run_command', return_value={
+        'status': 'Nonzero Exit Status', 'exitStatus': 1, 'files': {'stdout': '', 'stderr': 'compiler output'},
+    })
+    def test_compile_failure_returns_ce_without_running_cases(self, run):
+        submission = self.submission()
+        submission.snapshot['language'] = 'java'
+        verdict, report = grade_submission(submission)
+        self.assertEqual(verdict, 'CE')
+        self.assertEqual(report['tests'], [])
+        self.assertNotIn('compiler output', str(report))
+        run.assert_called_once()
+
+    @patch('school.judging._run_command', return_value={
+        'status': 'Accepted', 'exitStatus': 0, 'files': {'stdout': ''},
+    })
+    def test_missing_compiled_artifact_is_service_failure(self, run):
+        submission = self.submission()
+        submission.snapshot['language'] = 'c'
+        with self.assertRaises(SandboxUnavailable):
+            grade_submission(submission)
+        run.assert_called_once()

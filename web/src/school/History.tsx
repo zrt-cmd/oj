@@ -4,13 +4,14 @@ import { api, query } from './api';
 import { dateTime } from './format';
 import { emptyHistory, navigate } from './router';
 import type { HistoryFilters } from './router';
-import { saveDraft } from './draft';
+import { saveDraft, saveLanguage } from './draft';
+import { isLanguage, languageLabel } from './languages';
 import Skeleton from './Skeleton';
 import { caseSummary, isRunning, outcome } from './status';
 
 type Props = { user: User; filters: HistoryFilters; problems: Problem[]; assignments: Assignment[] };
 
-const VERDICT_OPTIONS = ['AC', 'WA', 'TLE', 'MLE', 'RE', 'OLE'];
+const VERDICT_OPTIONS = ['AC', 'WA', 'TLE', 'MLE', 'RE', 'OLE', 'CE'];
 
 // A-04 提交历史：按题目、结论、作业筛选并分页；详情只读，可把旧代码载回编辑器。
 export default function History({ user, filters, problems, assignments }: Props) {
@@ -124,7 +125,9 @@ export default function History({ user, filters, problems, assignments }: Props)
       assignment={assignments.find(entry => entry.id === selected.assignment)}
       onClose={() => setSelected(null)}
       onLoad={() => {
-        saveDraft(user.id, selected.problem, selected.code);
+        if (!isLanguage(selected.language)) return;
+        saveDraft(user.id, selected.problem, selected.code, selected.language);
+        saveLanguage(user.id, selected.problem, selected.language);
         navigate({ view: 'problem', id: selected.problem, assignment: selected.assignment });
       }}
     />}
@@ -147,6 +150,7 @@ function SubmissionDetail({ submission, assignment, onClose, onLoad }: {
     <p className="school-meta">
       <span className={`school-status school-status-${value.tone}`}>{value.text}{value.code ? `（${value.code}）` : ''}</span>
       <span>{assignment?.title ?? '自由练习'}</span>
+      <span>{languageLabel(submission.language)}</span>
       <span>{dateTime(submission.created_at)}</span>
       <span>提交编号 <code title={submission.id}>{submission.id.slice(0, 8)}</code></span>
       {submission.report && <span>题目版本 v{submission.report.problem_version}</span>}
@@ -156,8 +160,8 @@ function SubmissionDetail({ submission, assignment, onClose, onLoad }: {
     {isRunning(submission.status) && <p className="school-help">这次提交仍在评测队列中，稍后刷新可看到结论。</p>}
     <pre className="school-code-view">{submission.code}</pre>
     <div className="school-detail-actions">
-      <button onClick={onLoad}>把这段代码载入编辑器</button>
-      <span className="school-help">载入只会覆盖当前浏览器里该题的草稿。</span>
+      <button onClick={onLoad} disabled={!isLanguage(submission.language)}>把这段代码载入编辑器</button>
+      <span className="school-help">载入会覆盖当前浏览器里该题对应语言的草稿。</span>
     </div>
   </article>;
 }

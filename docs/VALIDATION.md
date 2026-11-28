@@ -1,5 +1,12 @@
 # 骨架验证记录
 
+## 2026-11-28 十语言真实判题验收
+
+- 使用本机 Docker Desktop Linux 引擎与 PostgreSQL、Redis、Celery、go-judge 1.14.0 运行 `judge-languages.spec.ts`，12 项全部通过。
+- Python 3、C、C++、Java、JavaScript、TypeScript、Go、Rust、C#、Kotlin 逐门验证公开样例、自定义输入和正式提交。内置 A+B 题的每份正确提交均获得 AC，正式报告包含逐例摘要，未返回私有输入、期望输出或原始错误输出。
+- 补验 CE、WA、RE、TLE、MLE、OLE 与未知语言拒绝。浏览器确认十语言下拉、草稿切换与刷新恢复、C++ 正式提交和历史语言展示。
+- 项目检查通过，包括 84 项后端测试、迁移检查及前端构建。此次验收范围是本地单文件标准输入输出判题。
+
 ## 2026-11-27 知环双空间本地联调
 
 集成代码 `1becc65`。环境为 Windows Docker Desktop Linux 引擎、PostgreSQL 17、Redis 7.4、Celery、go-judge 1.14.0、Nginx 同源入口 `http://127.0.0.1:8080/`。本机开发库用了内置 A+B 题及 Django 开发账号。浏览器走真实 API，评测由 go-judge 执行。AI provider 为 disabled。本轮未导入外部题包。构建时因 Docker Hub 连通性和 Windows 中文路径问题，在英文路径编译容器镜像，使用镜像站的同版本基础镜像及本地编译的前端产物。

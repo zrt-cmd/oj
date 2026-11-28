@@ -1,6 +1,7 @@
 from django.contrib.auth.password_validation import validate_password as django_validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
+from .judge_languages import LANGUAGES
 from .models import Assignment, Classroom, HintRequest, Problem, Run, Submission, Tag, TestCase, User
 
 MAX_CODE_BYTES = 128 * 1024
@@ -45,13 +46,13 @@ class SubmissionInputSerializer(serializers.Serializer):
     problem = serializers.IntegerField(min_value=1)
     assignment = serializers.IntegerField(min_value=1, required=False, allow_null=True)
     code = serializers.CharField(trim_whitespace=False, max_length=MAX_CODE_BYTES)
-    language = serializers.ChoiceField(choices=['python'], default='python')
+    language = serializers.ChoiceField(choices=tuple(LANGUAGES), default='python')
 
 
 class RunInputSerializer(serializers.Serializer):
     problem = serializers.IntegerField(min_value=1)
     code = serializers.CharField(trim_whitespace=False, max_length=MAX_CODE_BYTES)
-    language = serializers.ChoiceField(choices=['python'], default='python')
+    language = serializers.ChoiceField(choices=tuple(LANGUAGES), default='python')
     stdin = serializers.CharField(trim_whitespace=False, allow_blank=True, required=False,
                                   max_length=MAX_STDIN_CHARS)
     sample = serializers.IntegerField(min_value=1, required=False)

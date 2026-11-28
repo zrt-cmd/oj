@@ -13,7 +13,7 @@ interface Service {
 }
 
 const services: Service[] = [
-  { id: "code", name: "代码", title: "写下解法，用样例验证想法", description: "在云码空间选一道题，用 Python 写下解法。把实际输出和样例放在一起比较，再回看提交记录，看看哪次修改解决了问题。",
+  { id: "code", name: "代码", title: "写下解法，用样例验证想法", description: "在云码空间选一道题，选择编程语言写下解法。把实际输出和样例放在一起比较，再回看提交记录，看看哪次修改解决了问题。",
     status: "登录后可在线练习", link: { text: "进入云码空间", href: "#/code" } },
   { id: "tutor", name: "助教", title: "陪学生走过卡住的那一步", description: "和高校教师一起，把课堂里反复遇到的难点做成提问线索。学生遇到错题时，可以沿着提示再试一次。",
     status: "教学空间已开放 · AI 辅导规划中", link: { text: "进入高校空间", href: "#/campus" } },

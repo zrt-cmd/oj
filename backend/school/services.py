@@ -8,6 +8,7 @@ from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 from rest_framework.exceptions import NotFound, PermissionDenied, Throttled, ValidationError
 from .exceptions import ServiceUnavailable
+from .judge_languages import LANGUAGES
 from .models import Assignment, HintRequest, Problem, Run, Submission
 from .permissions import is_teacher
 
@@ -73,7 +74,7 @@ def _problem_for(user, identifier):
     if not problem:
         raise NotFound('题目不存在或没有访问权限。')
     if problem.kind != Problem.Kind.STDIO:
-        raise ValidationError({'problem': '这是一道 PaperLeet 本地学习题。可信在线评测适配器尚未启用，请先使用教学工作台中的 Python 输入输出题。'})
+        raise ValidationError({'problem': '这是一道 PaperLeet 本地学习题。在线评测仅适用于标准输入输出题。'})
     return problem
 
 
@@ -101,8 +102,8 @@ def create_submission(user, data):
     code = data.get('code')
     _validate_code(code)
     language = data.get('language', 'python')
-    if language != 'python':
-        raise ValidationError({'language': '首版在线判题支持 Python；其他语言通过判题适配器扩展。'})
+    if not isinstance(language, str) or language not in LANGUAGES:
+        raise ValidationError({'language': '评测暂不支持该语言。'})
     assignment = _assignment_for(user, data, problem)
     digest = hashlib.sha256(code.encode()).hexdigest()
 
@@ -163,8 +164,8 @@ def create_run(user, data):
     code = data.get('code')
     _validate_code(code)
     language = data.get('language', 'python')
-    if language != 'python':
-        raise ValidationError({'language': '首版仅支持 Python。'})
+    if not isinstance(language, str) or language not in LANGUAGES:
+        raise ValidationError({'language': '评测暂不支持该语言。'})
     sample = None
     stdin = data.get('stdin') or ''
     is_sample = False

@@ -168,6 +168,7 @@ class SchoolAPItests(TestCase):
         self.assertEqual(again.data['id'], identifier)
         self.assertEqual(task.call_count, 0)
         self.assertEqual(self.submit(id=identifier, code='print(0)')[0].status_code, 400)
+        self.assertEqual(self.submit(id=identifier, language='cpp')[0].status_code, 400)
         self.assertEqual(self.submit()[0].status_code, 400)
 
     @override_settings(MAX_UNFINISHED_SUBMISSIONS=1)
