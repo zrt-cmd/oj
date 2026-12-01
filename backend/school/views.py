@@ -137,6 +137,14 @@ class ClassroomViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(teacher=self.request.user)
 
+    @action(detail=True, methods=['get'], url_path='tutor-summary')
+    def tutor_summary(self, request, pk=None):
+        from .tutor_summary import classroom_summary
+        if not is_teacher(request.user):
+            raise PermissionDenied('只有任课教师可以查看班级助教概览。')
+        classroom = get_object_or_404(Classroom, pk=pk, teacher=request.user)
+        return Response(classroom_summary(classroom))
+
     @action(detail=True, methods=['post'])
     def enroll(self, request, pk=None):
         classroom = self.get_object()

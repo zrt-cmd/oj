@@ -147,7 +147,7 @@ export async function api<T>(path: string, init: RequestInit = {}, fetcher: type
     response = await fetcher(path, {
       ...init, credentials: 'same-origin', redirect: 'error', cache: 'no-store',
       headers: {
-        'Content-Type': 'application/json',
+        ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
         ...(!['GET', 'HEAD', 'OPTIONS'].includes(method) ? { 'X-CSRFToken': csrfToken } : {}),
         ...init.headers,
       },

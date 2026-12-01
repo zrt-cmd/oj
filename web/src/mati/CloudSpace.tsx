@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError, newId } from "../school/api";
+import { EditorView } from "@codemirror/view";
+import { exposeEditor, sourceRevision, type PracticeEvent } from "./tutorEvidence";
 import CodeEditor from "../school/CodeEditor";
 import LanguageSelect from "../school/LanguageSelect";
 import { editorLabel, isLanguage, languageLabel, starterFor, type Language } from "../school/languages";
@@ -16,7 +18,7 @@ import {
 } from "./spacesApi";
 import "./cloud.css";
 
-export type Attachment = { kind: string; text: string; problem?: number; language?: string; runId?: string; submissionId?: string };
+export type Attachment = { kind: string; text: string; problem?: number; language?: string; runId?: string; submissionId?: string; selection_line?: number; attached_revision?: string };
 
 /** 异步资源的三态：loading / error / ready，错误一律显式中文。 */
 type Async<T> = { phase: "loading" } | { phase: "error"; message: string; forbidden?: boolean } | { phase: "ready"; data: T };
@@ -149,7 +151,18 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
         .catch(e => { if (loadedFor.current === p.id && !(e instanceof ApiError && e.status === 404)) setSubError(msg(e)); });
     }
   }, [problem, user.id]);
+  const trace = useRef<{ problem: number; language: string; kind: PracticeEvent["kind"]; time: string; hash: ReturnType<typeof sourceRevision> }[]>([]);
+  function record(kind: PracticeEvent["kind"], source: string) {
+    if (!selectedId) return;
+    const last = trace.current.at(-1);
+    // Coalesce a burst of typing; retain the last revision of that burst.
+    if (kind === "edit" && last?.kind === kind && last.problem === selectedId && last.language === language
+        && Date.now() - Date.parse(last.time) < 1200) trace.current.pop();
+    trace.current.push({ problem: selectedId, language, kind, time: new Date().toISOString(), hash: sourceRevision(source) });
+    if (trace.current.length > 12) trace.current.shift();
+  }
   function editCode(value: string) {
+    record("edit", value);
     setCode(value);
     if (selectedId !== null) setDraftSaved(saveDraft(user.id, selectedId, value, language));
   }
@@ -193,6 +206,7 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
     // UUID 幂等：同一份代码重试沿用同一编号，避免重复提交
     const key = `${readyProblem.id}|${assignmentId ?? ""}|${language}|${code}`;
     if (!submitIdem.current || submitIdem.current.key !== key) submitIdem.current = { key, id: newId() };
+    record("submit", code);
     setSubmitting(true); setSubError("");
     try {
       const s = await createSubmission({ problem: readyProblem.id, assignment: assignmentId, code, language, id: submitIdem.current.id });
@@ -229,6 +243,7 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
   async function startRun(sample?: number) {
     if (!readyProblem || running) return;
     if (!code.trim()) { setRunError("代码为空，先写点内容再运行。"); return; }
+    record("run", code);
     setRunning(true); setRunError("");
     try {
       const r = await createRun(sample
@@ -246,6 +261,20 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
   });
   const runBusy = running || runActive;
   const submitBusy = submitting || subActive;
+  useEffect(() => {
+    if (run && run.problem === selectedId && !isRunning(run.status))
+      window.dispatchEvent(new Event("zhihuan:run-complete"));
+  }, [run, selectedId]);
+  useEffect(() => {
+    if (!readyProblem) return;
+    return exposeEditor(readyProblem.id, async includeRun => {
+      const events = await Promise.all(trace.current.filter(e => e.problem === readyProblem.id && e.language === language)
+        .map(async e => ({ kind: e.kind, time: e.time, version: await e.hash })));
+      return { code_revision: await sourceRevision(code), language, assignment: assignmentId ?? undefined,
+        events: events.filter((e): e is PracticeEvent => !!e.version),
+        run: includeRun && run?.problem === readyProblem.id && !isRunning(run.status) ? run.id : undefined };
+    });
+  }, [readyProblem, assignmentId, code, language, run]);
 
   // ---- 本题提交历史 ----
   const [historyCursor, setHistoryCursor] = useState({ problem: selectedId, page: 1 });
@@ -277,13 +306,18 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
   // ---- 附上选中代码 / 附上运行报错 → 知环助手 ----
   const editorBox = useRef<HTMLDivElement>(null);
   const [notice, setNotice] = useState("");
-  function attachSelection() {
+  async function attachSelection() {
     const sel = window.getSelection();
     const text = sel?.toString() ?? "";
     const inside = !!sel && sel.rangeCount > 0 && !!editorBox.current?.contains(sel.getRangeAt(0).commonAncestorContainer);
     if (!text.trim() || !inside) { setNotice("先在编辑器里选中要讨论的代码，再点「附上选中代码」。"); return; }
     if (text.length > 8000) { setNotice("请选取 8000 字符以内的相关代码。"); return; }
-    onAttach({ kind: "代码", text, problem: readyProblem?.id, language });
+    const content = editorBox.current?.querySelector<HTMLElement>(".cm-content");
+    const view = content && EditorView.findFromDOM(content);
+    const selectionLine = view ? view.state.doc.lineAt(view.state.selection.main.from).number : undefined;
+    const attachedRevision = await sourceRevision(code);
+    if (loadedFor.current !== readyProblem?.id) return;
+    onAttach({ kind: "代码", text, problem: readyProblem?.id, language, selection_line: selectionLine, attached_revision: attachedRevision });
     setNotice("");
   }
   function attachError() {

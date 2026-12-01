@@ -204,3 +204,49 @@ class AssistantTurn(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=['owner', 'created_at']), models.Index(fields=['status', 'updated_at'])]
+
+
+class AIBudget(models.Model):
+    """One persistent application-wide pool, denominated in millionths of one yuan."""
+    id = models.PositiveSmallIntegerField(primary_key=True)
+    reserved_or_spent = models.PositiveBigIntegerField(default=0)
+
+
+class CourseKnowledgeCard(models.Model):
+    """Editable teacher draft; inference reads only published content snapshots."""
+    classroom = models.ForeignKey(Classroom, on_delete=models.PROTECT, verbose_name='适用班级')
+    author = models.ForeignKey(User, on_delete=models.PROTECT, verbose_name='作者')
+    title = models.CharField('标题', max_length=120)
+    keywords = models.CharField('检索词', max_length=240, help_text='使用空格、逗号或顿号分隔，例如 边界、下标、越界。')
+    body = models.TextField('知识卡正文', max_length=800)
+    updated_at = models.DateTimeField('更新于', auto_now=True)
+
+    class Meta:
+        verbose_name = verbose_name_plural = '课程知识卡草稿'
+        permissions = [('publish_courseknowledgecard', '可审核并发布所授班级知识卡')]
+
+    def __str__(self):
+        return self.title
+
+
+class CourseKnowledgeEdition(models.Model):
+    card = models.ForeignKey(CourseKnowledgeCard, related_name='editions', on_delete=models.PROTECT, verbose_name='知识卡')
+    classroom = models.ForeignKey(Classroom, on_delete=models.PROTECT, verbose_name='班级快照')
+    version = models.PositiveIntegerField('版本')
+    title = models.CharField('标题快照', max_length=120)
+    keywords = models.CharField('检索词快照', max_length=240)
+    body = models.TextField('正文快照', max_length=800)
+    reviewer = models.ForeignKey(User, on_delete=models.PROTECT, verbose_name='审核教师')
+    published_at = models.DateTimeField('发布于', auto_now_add=True)
+
+    class Meta:
+        verbose_name = verbose_name_plural = '已审核课程知识卡版本'
+        constraints = [models.UniqueConstraint(fields=['card', 'version'], name='unique_course_card_version')]
+
+    def __str__(self):
+        return f'{self.title} · v{self.version}'
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError('已发布版本已冻结，请修改草稿后重新审核。')
+        super().save(*args, **kwargs)

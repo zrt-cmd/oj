@@ -3,6 +3,9 @@ import base64
 import binascii
 import hashlib
 import json
+from uuid import uuid4
+
+import redis
 from datetime import timedelta
 
 from django.conf import settings
@@ -19,9 +22,16 @@ from rest_framework.views import APIView
 from .ai import LOOKUPS
 from .exceptions import ServiceUnavailable
 from .judge_languages import LANGUAGES
+from .media_store import exchange
 from .models import AssistantTurn, Classroom, Run, Submission, User
 from .services import publish, user_progress, visible_assignments, visible_problems
 from .tasks import answer_assistant
+
+
+class PracticeEvent(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=['edit', 'run', 'submit'])
+    time = serializers.DateTimeField()
+    version = serializers.RegexField('^[0-9a-f]{64}$')
 
 
 class Question(serializers.Serializer):
@@ -36,6 +46,16 @@ class Question(serializers.Serializer):
     submission = serializers.UUIDField(required=False)
     image = serializers.CharField(max_length=750000, required=False)
 
+    code_revision = serializers.RegexField('^[0-9a-f]{64}$', required=False)
+    attached_revision = serializers.RegexField('^[0-9a-f]{64}$', required=False)
+    selection_line = serializers.IntegerField(min_value=1, max_value=1000000, required=False)
+    events = PracticeEvent(many=True, max_length=12, required=False)
+    image_source = serializers.ChoiceField(choices=['screen', 'upload'], required=False)
+    image_revision = serializers.RegexField(r'^(unknown|previous|current|[0-9a-f]{64})$', required=False)
+    hint_level = serializers.IntegerField(min_value=1, max_value=3, required=False)
+    voice_confirmed = serializers.BooleanField(required=False)
+    assignment = serializers.IntegerField(min_value=1, required=False)
+
     def validate_image(self, value):
         prefix = 'data:image/png;base64,'
         try:
@@ -46,9 +66,31 @@ class Question(serializers.Serializer):
                 raise ValueError()
             if not all(1 <= int.from_bytes(raw[i:i+4], 'big') <= 1600 for i in (16, 20)):
                 raise ValueError()
+            # Canvas strips document metadata; enforce the same boundary for direct API uploads.
+            image = bytearray(raw[:8])
+            pos, seen_data = 8, False
+            while pos + 12 <= len(raw):
+                length = int.from_bytes(raw[pos:pos+4], 'big')
+                kind = raw[pos+4:pos+8]
+                end = pos + 12 + length
+                if end > len(raw) or binascii.crc32(raw[pos+4:end-4]) != int.from_bytes(raw[end-4:end], 'big'):
+                    raise ValueError()
+                if kind == b'IHDR' and (pos != 8 or length != 13):
+                    raise ValueError()
+                if kind in (b'IHDR', b'PLTE', b'tRNS', b'IDAT', b'IEND'):
+                    image.extend(raw[pos:end])
+                elif not (kind[0] & 0x20):
+                    raise ValueError()
+                seen_data |= kind == b'IDAT' and length > 0
+                if kind == b'IEND':
+                    if length or not seen_data:
+                        raise ValueError()
+                    # Ignore all bytes after IEND. Only transfer chunks required to display the pixels.
+                    return prefix + base64.b64encode(image).decode('ascii')
+                pos = end
+            raise ValueError()
         except (ValueError, binascii.Error):
             raise serializers.ValidationError('请重新选择一张有效的截图。')
-        return value
 
 
 def reply(answer, link):
@@ -105,21 +147,61 @@ def school_lookup(user, question):
 def evidence_for(user, data):
     evidence = {'当前页面': data['page']}
     problem_id = data.get('problem')
+    revision = data.get('code_revision')
+    assignment_id = data.get('assignment')
+    conflicts = []
+    if revision:
+        evidence['当前代码版本'] = revision
+    if data.get('hint_level'):
+        evidence['hint_level'] = data['hint_level']
+    if data.get('voice_confirmed'):
+        evidence['语音已确认'] = True
+    if data.get('events') and problem_id:
+        evidence['学习操作'] = [{**item, 'time': item['time'].isoformat()} for item in data['events']]
+    if data.get('selection'):
+        if data.get('selection_line'):
+            evidence['选区起始行'] = data['selection_line']
+        if revision and data.get('attached_revision') and revision != data['attached_revision']:
+            conflicts.append('所选代码来自先前的编辑版本，请重新选择对应代码。')
+    if data.get('image'):
+        evidence['截图来源'] = '学生共享画面' if data.get('image_source') == 'screen' else '学生上传'
+        version = data.get('image_revision', 'unknown')
+        evidence['截图版本'] = version
+        if version == 'previous' or (revision and len(version) == 64 and version != revision):
+            conflicts.append('截图来自旧版本，请重新运行当前代码并附上新的结果。')
     if data.get('run'):
         run = get_object_or_404(Run, pk=data['run'], owner=user)
         if data.get('problem', run.problem_id) != run.problem_id:
             raise ValidationError('本次运行与当前题目不匹配。')
-        evidence['本人运行'] = {'语言': run.language, '状态': run.status, '程序输出': str(run.result.get('stdout', ''))[:1800],
-                            '诊断': str(run.result.get('stderr', ''))[:1800], '执行结论': run.result.get('sandbox_status'),
-                            '公开样例匹配': run.result.get('matched')}
+        evidence['本人运行'] = {'语言': run.language, '状态': run.status, '程序输出': str((run.result or {}).get('stdout', ''))[:1800],
+                            '诊断': str((run.result or {}).get('stderr', ''))[:1800], '执行结论': (run.result or {}).get('sandbox_status'),
+                            '公开样例匹配': (run.result or {}).get('matched')}
+        run_revision = hashlib.sha256(run.code.encode()).hexdigest()
+        evidence['本人运行'].update({'编号': str(run.id), '代码版本': run_revision})
+        if revision and (run_revision != revision or data.get('language', run.language) != run.language):
+            conflicts.append('所附运行记录与当前编辑器版本不同，请重新运行当前代码。')
         problem_id = run.problem_id
     if data.get('submission'):
         submission = get_object_or_404(Submission, pk=data['submission'], owner=user)
         if problem_id and problem_id != submission.problem_id:
             raise ValidationError('本次提交与当前题目不匹配。')
         problem_id = submission.problem_id
+        if submission.assignment_id:
+            if assignment_id and assignment_id != submission.assignment_id:
+                raise ValidationError('所附评测与当前作业不匹配。')
+            if visible_assignments(user).filter(pk=submission.assignment_id, problems=problem_id).exists():
+                assignment_id = submission.assignment_id
         evidence['本次提交'] = {'语言': submission.language, '状态': submission.status,
                             '结论': submission.verdict, '题面版本': submission.snapshot.get('version')}
+        evidence['本次提交']['编号'] = str(submission.id)
+        if revision and ((submission.source_sha256 or hashlib.sha256(submission.code.encode()).hexdigest()) != revision
+                         or data.get('language', submission.language) != submission.language):
+            conflicts.append('所附评测属于另一份代码，请确认要讨论的版本。')
+    if assignment_id:
+        assignment = get_object_or_404(visible_assignments(user), pk=assignment_id, problems=problem_id)
+        evidence['assignment_id'] = assignment.id
+    if conflicts:
+        evidence['材料冲突'] = conflicts
     if problem_id:
         problem = get_object_or_404(visible_problems(user), pk=problem_id)
         evidence['当前题目'] = {'编号': problem.pk, '标题': problem.title, '题面': problem.statement[:5000],
@@ -137,7 +219,8 @@ def public_turn(turn):
     if turn.status == 'succeeded' and lookup in LOOKUPS:
         return {**school_lookup(turn.owner, LOOKUPS[lookup]), 'id': str(turn.id)}
     return {'id': str(turn.id), 'status': turn.status, 'answer': turn.answer, 'error': turn.error,
-            'source': 'DeepSeek Flash'}
+            'source': '材料核对' if turn.context.get('材料冲突') else 'DeepSeek Flash',
+            'diagnosis': turn.context.get('diagnosis') if turn.status == 'succeeded' else None}
 
 
 class AssistantAsk(APIView):
@@ -172,13 +255,24 @@ class AssistantAsk(APIView):
             parent = get_object_or_404(AssistantTurn, pk=data['parent'], owner=user, status='succeeded') if data.get('parent') else None
             evidence = evidence_for(user, data)
             if data.get('image'):
-                evidence['image'] = data['image']
+                # Use a per-attempt ID so a rolled-back transaction can't overwrite another turn's frame.
+                media_key = 'frame:' + uuid4().hex
+                try:
+                    with exchange() as store:
+                        store.setex(media_key, 120, data['image'])
+                except (redis.RedisError, OSError, RuntimeError) as exc:
+                    raise ServiceUnavailable('临时画面服务不可用，请稍后重试或移除图片。') from exc
+                evidence['frame_key'] = media_key
             turn = AssistantTurn.objects.create(id=data['id'], owner=user, parent=parent, input_hash=digest,
                                                 question=data['question'], context=evidence)
             def enqueue():
                 publish(turn, answer_assistant, 'ai')
-                if turn.status == 'failed' and 'image' in evidence:
-                    AssistantTurn.objects.filter(pk=turn.pk).update(context={k: v for k, v in evidence.items() if k != 'image'})
+                if turn.status == 'failed' and 'frame_key' in evidence:
+                    try:
+                        with exchange() as store:
+                            store.delete(evidence['frame_key'])
+                    except (redis.RedisError, OSError, RuntimeError):
+                        pass  # The temporary store independently expires the frame.
             transaction.on_commit(enqueue)
         return Response(public_turn(turn), status=202)
 

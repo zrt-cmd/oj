@@ -198,3 +198,5 @@ CSV 首列为用户名、姓名为第二列，随后每题一列，最后三列�
 登录用户向 `POST /api/v1/assistant/messages/` 发送 `id`（客户端 UUID）、`question` 和 `page`（首页、高校空间或云码空间）。可选字段有本人上一条成功消息 `parent`、可见题目 `problem`、`language`、手动选中的 `selection`、本人运行 `run`、本人正式提交 `submission` 以及浏览器转换的 PNG 数据 `image`。截图限 750000 字符，两边分别限制 1600 像素，不接受远程图片地址。正式提交只读取语言、状态、题面版本和评测结论。
 
 即时查询返回 200，包含 `status/source/answer/link`；模型任务返回 202 和消息 UUID。使用 `GET /api/v1/assistant/messages/{uuid}/` 读取本人结果，运行中可显示已有部分回答。相同 UUID 和内容复用任务，冲突内容返回 400。由模型选择的教务工具也使用服务端会话授权；再次读取按当前成员关系重新查询。站内动作只支持高校或云码入口。未登录用户在浏览器使用公开导航。
+
+登录用户向 `POST /api/v1/assistant/transcribe/` 提交 multipart `file` 字段（16 位 PCM WAV、最多 30 秒及 1,000,000 字节），成功排队返回 202 和 `{id,status:"queued"}`。使用 `GET /api/v1/assistant/transcribe/{uuid}/` 轮询本人转写，返回 `queued`、`running` 或 `succeeded`，成功时含 `text`。不可读或过期的任务返回 404，排队超时为 504，识别服务不可用为 503，额度不足为 429。最终结果临时保留 45 秒，允许网络中断后重试。

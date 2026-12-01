@@ -81,6 +81,7 @@ REST_FRAMEWORK = {
                                'run': '30/min', 'hint': '10/min'},
 }
 REDIS_URL = os.getenv('REDIS_URL', 'redis://127.0.0.1:6379/0')
+ASSISTANT_MEDIA_REDIS_URL = os.getenv('ASSISTANT_MEDIA_REDIS_URL', '')
 CELERY_BROKER_URL = REDIS_URL
 CELERY_TASK_ROUTES = {'school.tasks.judge_submission': {'queue': 'judge'}, 'school.tasks.run_code': {'queue': 'judge'},
                       'school.tasks.generate_hint': {'queue': 'ai'}, 'school.tasks.answer_assistant': {'queue': 'ai'}}

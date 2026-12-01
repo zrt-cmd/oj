@@ -1,3 +1,4 @@
+import hashlib
 from uuid import uuid4
 from unittest.mock import patch
 
@@ -72,6 +73,59 @@ class AssistantTests(TestCase):
         self.assertEqual(self.ask(image='https://example.org/file').status_code, 400)
         self.client.force_authenticate(None)
         self.assertEqual(self.ask().status_code, 403)
+
+    def test_editor_and_run_versions_are_checked_without_sending_full_source(self):
+        run = Run.objects.create(owner=self.student, problem=self.problem, code='print(3)', status='succeeded',
+                                 result={'stdout': '3'})
+        sha = hashlib.sha256(run.code.encode()).hexdigest()
+        data = dict(problem=self.problem.pk, run=str(run.pk), assignment=self.work.pk, hint_level=2,
+                    events=[{'kind': 'run', 'time': '2026-12-01T09:10:11Z', 'version': sha}])
+        match = self.ask(code_revision=sha, **data)
+        evidence = AssistantTurn.objects.get(pk=match.data['id']).context
+        self.assertNotIn('材料冲突', evidence)
+        self.assertNotIn(run.code, str(evidence))
+        self.assertEqual(evidence['本人运行']['代码版本'], sha)
+        self.assertEqual(evidence['学习操作'][0]['kind'], 'run')
+        stale = self.ask(code_revision='0' * 64, **data)
+        with patch('school.ai.flash_reply') as model:
+            answer_assistant(stale.data['id'])
+            model.assert_not_called()
+        self.assertEqual(self.client.get(URL + stale.data['id'] + '/').data['diagnosis']['status'], 'needs_evidence')
+
+    def test_unpublished_or_foreign_assignment_cannot_attribute_a_turn(self):
+        classroom = Classroom.objects.create(teacher=self.problem.owner, name='其他班')
+        work = Assignment.objects.create(classroom=classroom, title='其他作业', published=True)
+        work.problems.add(self.problem)
+        self.assertEqual(self.ask(problem=self.problem.pk, assignment=work.pk).status_code, 404)
+        self.work.published = False
+        self.work.save()
+        self.assertEqual(self.ask(problem=self.problem.pk, assignment=self.work.pk).status_code, 404)
+        self.assertFalse(AssistantTurn.objects.exists())
+
+    def test_frame_only_lives_in_expiring_cache(self):
+        import base64
+        import zlib
+        def chunk(kind, payload):
+            return len(payload).to_bytes(4, 'big') + kind + payload + zlib.crc32(kind + payload).to_bytes(4, 'big')
+        header = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', (1).to_bytes(4, 'big') * 2 + bytes([8, 6, 0, 0, 0]))
+        pixels = chunk(b'IDAT', zlib.compress(bytes(5))) + chunk(b'IEND', b'')
+        prefix = 'data:image/png;base64,'
+        clean = prefix + base64.b64encode(header + pixels).decode()
+        image = prefix + base64.b64encode(header + chunk(b'tEXt', b'Comment\x00private-note')
+                                          + pixels + b'private-trailer').decode()
+        with patch('school.assistant.exchange') as api_store:
+            created = self.ask(problem=self.problem.pk, image=image, image_source='screen')
+            self.assertEqual(created.status_code, 202)
+            context = AssistantTurn.objects.get(pk=created.data['id']).context
+            api_store.return_value.__enter__.return_value.setex.assert_called_once_with(context['frame_key'], 120, clean)
+            self.assertNotIn(image, str(context))
+        with patch('school.media_store.exchange') as worker_store, patch('school.ai.flash_reply') as model:
+            worker_store.return_value.__enter__.return_value.getdel.return_value = None
+            answer_assistant(created.data['id'])
+            model.assert_not_called()
+        turn = AssistantTurn.objects.get(pk=created.data['id'])
+        self.assertEqual(turn.status, 'failed')
+        self.assertIn('过期', turn.error)
 
     def test_model_failure_is_visible(self):
         created = self.ask()

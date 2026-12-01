@@ -1,0 +1,4 @@
+{"sample_id":"EX-001","pair_id":"PY-BOUND","variant":"multimodal","modality":"code+run","language":"python","intent":"debug","expected_status":"diagnosed","accepted_concepts":["boundary"],"annotation_rationale":"合成示例。选区与运行表明末尾下标越界。"}
+{"sample_id":"EX-002","modality":"speech+submission","language":"java","intent":"interpret","expected_status":"needs_evidence","accepted_concepts":[],"annotation_rationale":"合成示例。仅确认 WA，原因未知。"}
+{"sample_id":"EX-003","modality":"image+code","language":"cpp","intent":"debug","expected_status":"diagnosed","accepted_concepts":["type","io"],"annotation_rationale":"合成示例。教师认可两个可接受的概念。"}
+{"sample_id":"EX-004","pair_id":"PY-BOUND","variant":"text","modality":"text","language":"python","intent":"debug","expected_status":"needs_evidence","accepted_concepts":[],"annotation_rationale":"EX-001 的纯文字条件，仅有学生报告的程序错误，未提供代码与运行。"}

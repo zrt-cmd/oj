@@ -1,0 +1,4 @@
+{"sample_id":"EX-001","diagnosis":{"status":"diagnosed","concept":"boundary","intent":"debug","evidence":["选中代码","本人运行结果"],"next_step":"用最后一项输入重跑，检查下标与长度。"}}
+{"sample_id":"EX-002","diagnosis":{"status":"diagnosed","concept":"syntax","intent":"interpret","evidence":["正式评测结论"],"next_step":"核对语法。"}}
+{"sample_id":"EX-003","diagnosis":{"status":"needs_evidence","concept":"unknown","intent":"debug","evidence":["选中代码"],"next_step":"请补充输出。"}}
+{"sample_id":"EX-004","diagnosis":{"status":"needs_evidence","concept":"unknown","intent":"debug","evidence":["本次提问"],"next_step":"请提供相关循环及错误行。"}}

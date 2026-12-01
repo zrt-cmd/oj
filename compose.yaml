@@ -53,6 +53,13 @@ services:
       timeout: 3s
       retries: 15
     restart: unless-stopped
+  media-cache:
+    image: redis:7.4-alpine
+    profiles: ['ai']
+    command: ['redis-server', '--save', '', '--appendonly', 'no', '--maxmemory', '96mb', '--maxmemory-policy', 'noeviction']
+    tmpfs: [/data]
+    networks: [media_net]
+    restart: unless-stopped
   init:
     <<: *backend
     restart: 'no'
@@ -60,6 +67,10 @@ services:
     volumes: [static_data:/app/backend/staticfiles]
   api:
     <<: *backend
+    environment:
+      <<: *backend-env
+      ASSISTANT_MEDIA_REDIS_URL: redis://media-cache:6379/0
+    networks: [default, media_net]
     depends_on:
       init: {condition: service_completed_successfully}
     healthcheck:
@@ -97,6 +108,8 @@ services:
       AI_BASE_URL: ${AI_BASE_URL:-https://api.deepseek.com}
       AI_API_KEY: ${AI_API_KEY:-}
       AI_MODEL: ${AI_MODEL:-deepseek-flash}
+      ASSISTANT_MEDIA_REDIS_URL: redis://media-cache:6379/0
+    networks: [default, media_net]
     command: ['celery', '-A', 'config', 'worker', '-Q', 'ai', '--concurrency=2', '--loglevel=INFO']
     depends_on:
       init: {condition: service_completed_successfully}
@@ -115,5 +128,7 @@ volumes:
   redis_data:
   static_data:
 networks:
+  media_net:
+    internal: true
   judge_net:
     internal: true

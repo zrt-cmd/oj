@@ -5,7 +5,7 @@ import {
   getResults, myAssignmentCompletion, teacherOverview, downloadResults,
   type Assignment, type Classroom, type User, type Member, type ResultRow,
 } from "./spacesApi";
-import { ApiError } from "../school/api";
+import { api, ApiError } from "../school/api";
 import { EmptyState, ErrorState, Forbidden, Skeleton } from "./States";
 import { cell, type Tone } from "../school/status";
 import { usePolling } from "../school/usePoll";
@@ -380,6 +380,7 @@ const TABS = [
   { key: "members", label: "成员" },
   { key: "assignments", label: "作业" },
   { key: "results", label: "成绩" },
+  { key: "tutor", label: "助教学情" },
 ] as const;
 type TabKey = typeof TABS[number]["key"];
 
@@ -466,6 +467,7 @@ function TeacherView({ me }: { me: User }) {
                     {data => <ResultsPanel key={active.id} assignments={data.results.filter(a => a.classroom === active.id)} />}
                   </Gate>
                 )}
+                {tab === "tutor" && <TutorSummary key={active.id} classroomId={active.id} />}
               </div>
             </>}
       </div>
@@ -499,6 +501,31 @@ function CreateClassroomModal({ onClose, onCreated }: { onClose: () => void; onC
 }
 
 /* ---------- 成员页签 ---------- */
+
+type TutorMetrics = {
+  turns: number; learners: number; window_days: number; needs_evidence: number;
+  diagnosed: number; unavailable: number; concepts: { label: string; count: number; practice: string }[];
+  levels: { level: number; count: number }[];
+};
+
+function TutorSummary({ classroomId }: { classroomId: number }) {
+  const summary = useLoad(() => api<TutorMetrics>(`/api/v1/classrooms/${classroomId}/tutor-summary/`), [classroomId]);
+  return <section aria-label="班级助教学情">
+    <div className="mt-sec-h"><h3>作业求助情况</h3>
+      <button className="mt-linklike" onClick={() => void summary.reload()}>刷新</button></div>
+    <Gate load={summary}>
+      {data => data.turns === 0
+        ? <EmptyState title="近 30 天还没有作业求助记录" hint="学生从本班作业进入云码空间并获得教学反馈后，这里会显示班级汇总。" />
+        : <><p>近 {data.window_days} 天，{data.learners} 名学生在本班作业中求助 {data.turns} 次。已有 {data.diagnosed} 次获得知识点提示，{data.needs_evidence} 次需补充材料，{data.unavailable} 次未形成结构化诊断。</p>
+          <p>提示深度　{data.levels.map(l => `${["概念点拨", "排查方法", "局部定位"][l.level - 1]} ${l.count} 次`).join(" · ")}</p>
+          {data.concepts.length > 0 && <div className="cs-scroll"><table className="cs-table">
+            <caption>知识点与课堂练习建议</caption>
+            <thead><tr><th scope="col">知识点</th><th scope="col">求助次数</th><th scope="col">课堂练习</th></tr></thead>
+            <tbody>{data.concepts.map(c => <tr key={c.label}><td>{c.label}</td><td>{c.count}</td><td>{c.practice || "结合本周教学安排复核。"}</td></tr>)}</tbody>
+          </table></div>}</>}
+    </Gate>
+  </section>;
+}
 
 function MembersPanel({ classroom, onChanged }: { classroom: Classroom; onChanged: () => void }) {
   const members = useLoad(() => listMembers(classroom.id), [classroom.id]);

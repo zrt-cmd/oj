@@ -3,6 +3,7 @@ import json
 
 import httpx
 from django.conf import settings
+from .budget import FLASH_HOLD, OUTPUT_LIMIT, ModelUnavailable, complete_usage, reserve, settle_flash
 
 
 MODEL = 'deepseek-flash'
@@ -14,10 +15,6 @@ SYSTEM = (
     '学习题采用分级提示，首先点拨概念，追问时给排查方法或局部定位。避免直接给整题解答。'
     '不臆造隐藏测试、作业、成绩或平台已上线功能。代码选区可能不完整。优先简洁自然地回答。'
 )
-
-
-class ModelUnavailable(Exception):
-    """Only display messages we wrote, never raw provider output."""
 
 
 class SchoolLookup(Exception):
@@ -32,23 +29,35 @@ TOOL = {'type': 'function', 'function': {'name': 'school_lookup',
                        'required': ['topic'], 'additionalProperties': False}}}
 
 
-def flash_reply(context, image=None, progress=None, allow_lookup=False):
+def provider_headers():
     if (settings.AI_PROVIDER != 'deepseek' or not settings.AI_API_KEY
             or settings.AI_BASE_URL.rstrip('/') != BASE_URL or settings.AI_MODEL != MODEL):
         raise ModelUnavailable('DeepSeek Flash 尚未配置，请联系管理员。')
+    return {'Authorization': f'Bearer {settings.AI_API_KEY}'}
+
+
+def flash_reply(context, image=None, progress=None, allow_lookup=False, structured_tutor=False):
+    headers = provider_headers()
     content = json.dumps(context, ensure_ascii=False)
     if image:
         content = [{'type': 'text', 'text': content}, {'type': 'image_url', 'image_url': {'url': image}}]
-    payload = {'model': MODEL, 'thinking': {'type': 'disabled'}, 'max_tokens': 650,
+    system = SYSTEM
+    if structured_tutor:
+        from .tutoring import SCHEMA_PROMPT
+        system += SCHEMA_PROMPT
+    payload = {'model': MODEL, 'thinking': {'type': 'disabled'}, 'max_tokens': OUTPUT_LIMIT,
                'stream': bool(progress),
-               'messages': [{'role': 'system', 'content': SYSTEM},
+               'messages': [{'role': 'system', 'content': system},
                             {'role': 'user', 'content': content}]}
     if allow_lookup:
         payload['tools'] = [TOOL]
+    if progress:
+        payload['stream_options'] = {'include_usage': True}
+    reserve(FLASH_HOLD)
     try:
         with httpx.Client(timeout=httpx.Timeout(32, connect=8), trust_env=False) as client:
             with client.stream('POST', BASE_URL + '/chat/completions', json=payload,
-                               headers={'Authorization': f'Bearer {settings.AI_API_KEY}'}) as response:
+                               headers=headers) as response:
                 if response.status_code == 402:
                     raise ModelUnavailable('DeepSeek 账户余额不足，请联系管理员。')
                 if response.status_code == 429:
@@ -57,14 +66,25 @@ def flash_reply(context, image=None, progress=None, allow_lookup=False):
                 if progress:
                     answer = ''
                     finished = False
+                    stream_closed = False
+                    topic = None
+                    usage = None
                     tool_name = tool_args = ''
                     for line in response.iter_lines():
                         if not line.startswith('data:'):
                             continue
                         data = line[5:].strip()
                         if data == '[DONE]':
+                            stream_closed = True
                             break
-                        for choice in json.loads(data).get('choices', []):
+                        chunk = json.loads(data)
+                        if complete_usage(chunk.get('usage')):
+                            usage = chunk['usage']
+                        elif any(choice.get('delta', {}).get('content') or choice.get('delta', {}).get('tool_calls')
+                                 for choice in chunk.get('choices', [])):
+                            # A partial cumulative total cannot price subsequently streamed tokens.
+                            usage = None
+                        for choice in chunk.get('choices', []):
                             delta = choice.get('delta', {})
                             for tool in delta.get('tool_calls', []):
                                 if not allow_lookup or tool.get('index', 0) != 0:
@@ -76,16 +96,21 @@ def flash_reply(context, image=None, progress=None, allow_lookup=False):
                                 topic = json.loads(tool_args).get('topic')
                                 if tool_name != 'school_lookup' or topic not in LOOKUPS:
                                     raise ModelUnavailable('无法识别本次查询，请说明要查作业、班级还是进度。')
-                                raise SchoolLookup(topic)
+                                finished = True
                             answer += delta.get('content') or ''
                             finished = finished or choice.get('finish_reason') in ('stop', 'length')
                             if answer:
                                 progress(answer)
-                    if not finished:
+                    if not finished or not stream_closed:
                         raise ModelUnavailable('模型回复中断，请重新提问。')
+                    settle_flash(usage)
+                    if topic:
+                        raise SchoolLookup(topic)
                 else:
                     response.read()
-                    answer = response.json()['choices'][0]['message']['content']
+                    result = response.json()
+                    settle_flash(result.get('usage'))
+                    answer = result['choices'][0]['message']['content']
         if not isinstance(answer, str) or not answer.strip():
             raise ValueError('empty answer')
         return answer.strip()[:12000]

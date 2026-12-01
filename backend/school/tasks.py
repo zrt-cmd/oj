@@ -8,8 +8,17 @@ logger = logging.getLogger(__name__)
 
 
 @shared_task
+def transcribe_recording(identifier):
+    from .transcription import process_recording
+    process_recording(identifier)
+
+
+@shared_task
 def answer_assistant(identifier):
     from .ai import flash_reply, ModelUnavailable, SchoolLookup
+    from .tutoring import evidence_sources, parse_tutor_reply, teaching_history, teaching_spec, version_conflict, visible_answer
+    from .knowledge import retrieve_cards
+    from .media_store import exchange
     turns = AssistantTurn.objects.filter(pk=identifier)
     if not turns.filter(status='queued').update(status='running', updated_at=timezone.now()):
         return
@@ -17,6 +26,8 @@ def answer_assistant(identifier):
 
     def progress(text):
         nonlocal last_write
+        if teaching:
+            text = visible_answer(text)
         now = time.monotonic()
         if now - last_write > 0.45:
             turns.filter(status='running').update(answer=text[:12000], updated_at=timezone.now())
@@ -25,26 +36,45 @@ def answer_assistant(identifier):
     try:
         turn = turns.select_related('parent').get()
         image = turn.context.pop('image', None)
-        if image:
+        key = turn.context.pop('frame_key', None)
+        if key or image:
             turns.update(context=turn.context)
-        conversation = []
-        parent = turn.parent
-        for _ in range(3):
-            if not parent or parent.owner_id != turn.owner_id:
-                break
-            old_problem = parent.context.get('当前题目', {}).get('编号')
-            new_problem = turn.context.get('当前题目', {}).get('编号')
-            if parent.context.get('当前页面') != turn.context.get('当前页面') or old_problem != new_problem:
-                break
-            conversation.append({'问题': parent.question, '回答': parent.answer[:1600],
-                                 '曾附代码': parent.context.get('手动选中的代码', '')[:1500]})
-            parent = parent.parent
+        if key:
+            with exchange() as store:
+                raw_frame = store.getdel(key)
+            if raw_frame is None:
+                raise ModelUnavailable('本次画面已过期，请重新附上画面再提问。')
+            image = raw_frame.decode('ascii')
+        sources = evidence_sources(turn.context, bool(image))
+        conversation, level = teaching_history(turn)
+        if any(entry.get('曾附代码') for entry in conversation):
+            sources['prior_code'] = '同版本的前轮代码选区'
+        teaching = turn.context.get('当前页面') == '云码空间' or len(sources) > 1
+        if teaching:
+            turn.context['hint_level'] = level
+        if turn.context.get('材料冲突'):
+            answer, diagnosis = version_conflict(turn.context, sources)
+            turns.filter(status='running').update(status='succeeded', answer=answer,
+                context={**turn.context, 'diagnosis': diagnosis}, updated_at=timezone.now())
+            return
+        model_data = {k: v for k, v in turn.context.items() if k not in ('assignment_id', 'diagnosis')}
+        if teaching:
+            model_data['本轮教学协议'] = teaching_spec(turn.context, sources)
+            cards = retrieve_cards(turn)
+            if cards:
+                model_data['教师已审核课程卡'] = cards
         answer = flash_reply({'本站入口': {'首页': '公开介绍', '高校空间': '班级、作业与成绩',
                                        '云码空间': '选题后在代码编辑区选语言、运行样例和提交'},
-                             '此前对话': conversation[::-1], **turn.context, '当前问题': turn.question},
+                             '此前对话': conversation, **model_data, '当前问题': turn.question},
                              image=image, progress=progress,
+                             structured_tutor=teaching,
                              allow_lookup=not image and not any(k in turn.context for k in ('当前题目', '本人运行', '本次提交', '手动选中的代码')))
         fields = {'status': 'succeeded', 'answer': answer}
+        if teaching:
+            fields['answer'], diagnosis = parse_tutor_reply(answer, sources, level, cards)
+            for card in diagnosis.get('course_cards', []):
+                fields['answer'] += f'\n\n课程知识卡《{card["title"]}》 v{card["version"]}\n{card["body"]}'
+            fields['context'] = {**turn.context, 'diagnosis': diagnosis}
     except SchoolLookup as action:
         # Only keep the tool identifier. Its answer must be read under current permissions.
         fields = {'status': 'succeeded', 'answer': '', 'context': {**turn.context, 'lookup': action.args[0]}}

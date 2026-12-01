@@ -36,3 +36,23 @@
 .zh-code { box-sizing:border-box; width:100%; min-height:135px; resize:vertical; border-radius:8px; background:#142d48; color:#e1edff; padding:16px; font:15px/1.7 Consolas,monospace; }
 @media(max-width:700px){.zh-orb{right:16px;bottom:16px}.zh-panel{right:8px;bottom:8px;width:calc(100% - 16px);height:min(510px,calc(100dvh - 68px))}}
 @media(max-height:560px){.zh-stage{flex-basis:80px}.zh-compose textarea{height:33px}}
+
+.zh-stage[hidden] { display:none; }
+.zh-compose { position:relative; max-height:70%; overflow:auto; }
+.zh-compose .zh-media-row,.zh-compose .zh-media-notice,.zh-sharing { margin:6px 0; padding:6px 8px; background:#f2f6fb; border-radius:8px; font-size:12px; }
+.zh-media-row,.zh-sharing { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.zh-media-row button,.zh-media-notice button,.zh-crop button,.zh-sharing button { color:#184c88; font-weight:600; padding:4px; }
+.zh-sharing video { width:96px; height:54px; object-fit:contain; background:#e0e7f2; border-radius:6px; }
+.zh-hint-level { float:right; font-size:12px; margin-top:-19px; }
+.zh-compose select { max-width:135px; color:inherit; background:white; border:1px solid #c6d6e7; border-radius:5px; font:inherit; }
+.zh-crop { margin-top:6px; font-size:12px; }
+.zh-crop-source { width:fit-content; position:relative; line-height:0; touch-action:none; user-select:none; }
+.zh-crop-source img { max-width:100%; max-height:120px; }
+.zh-crop-source span { pointer-events:none; position:absolute; border:1px solid white; box-shadow:0 0 0 1px #17539b; }
+
+.zh-run-frame { width:100%; display:flex; align-items:center; gap:6px; }
+.zh-run-frame img { max-width:60px; max-height:38px; }
+
+.zh-diagnosis { font-size:12px; margin:6px 0; color:#385674; }
+.zh-diagnosis summary { width:fit-content; color:#174d8b; cursor:pointer; }
+.zh-diagnosis div { margin:3px 0; }
