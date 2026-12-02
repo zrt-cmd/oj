@@ -149,6 +149,7 @@ def evidence_for(user, data):
     problem_id = data.get('problem')
     revision = data.get('code_revision')
     assignment_id = data.get('assignment')
+    submission_assignment_id = None
     conflicts = []
     if revision:
         evidence['当前代码版本'] = revision
@@ -186,24 +187,26 @@ def evidence_for(user, data):
         if problem_id and problem_id != submission.problem_id:
             raise ValidationError('本次提交与当前题目不匹配。')
         problem_id = submission.problem_id
-        if submission.assignment_id:
-            if assignment_id and assignment_id != submission.assignment_id:
-                raise ValidationError('所附评测与当前作业不匹配。')
-            if visible_assignments(user).filter(pk=submission.assignment_id, problems=problem_id).exists():
-                assignment_id = submission.assignment_id
+        submission_assignment_id = submission.assignment_id
         evidence['本次提交'] = {'语言': submission.language, '状态': submission.status,
                             '结论': submission.verdict, '题面版本': submission.snapshot.get('version')}
         evidence['本次提交']['编号'] = str(submission.id)
         if revision and ((submission.source_sha256 or hashlib.sha256(submission.code.encode()).hexdigest()) != revision
                          or data.get('language', submission.language) != submission.language):
             conflicts.append('所附评测属于另一份代码，请确认要讨论的版本。')
-    if assignment_id:
-        assignment = get_object_or_404(visible_assignments(user), pk=assignment_id, problems=problem_id)
-        evidence['assignment_id'] = assignment.id
     if conflicts:
         evidence['材料冲突'] = conflicts
     if problem_id:
-        problem = get_object_or_404(visible_problems(user), pk=problem_id)
+        problem = visible_problems(user).filter(pk=problem_id).first()
+        if problem is None:
+            raise NotFound('当前题目不可用，请重新选择题目。')
+        # The URL can outlive classroom membership, publication, or assignment contents.
+        # An invalid assignment hint leaves the question scoped to this visible problem.
+        context_assignment_id = assignment_id or submission_assignment_id
+        if context_assignment_id and visible_assignments(user).filter(pk=context_assignment_id, problems=problem_id).exists():
+            if submission_assignment_id and context_assignment_id != submission_assignment_id:
+                raise ValidationError('所附评测与当前作业不匹配。')
+            evidence['assignment_id'] = context_assignment_id
         evidence['当前题目'] = {'编号': problem.pk, '标题': problem.title, '题面': problem.statement[:5000],
                             '公开样例': [{'输入': c.stdin[:600], '输出': c.expected_stdout[:600]}
                                      for c in problem.cases.filter(is_public=True).order_by('position')[:2]]}
