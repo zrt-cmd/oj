@@ -1,0 +1,35 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+  &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">在线教学</a>
+  &rsaquo; <a href="{% url 'admin:school_problem_changelist' %}">Problems</a>
+  &rsaquo; 导入题目
+</div>
+{% endblock %}
+
+{% block content %}
+  <p>上传 UTF-8 JSON 文件，每批最多 {{ max_problems }} 道题，每题最多 {{ max_cases }} 组用例，文件不超过 {{ max_file_kib }} KiB。</p>
+  <p><a href="{% url 'admin:school_problem_import' %}?template=1">下载两题示例模板</a></p>
+  <p>题目默认保存为草稿。若要直接发布，请在文件中设置 <code>published</code> 为 <code>true</code>，并提供至少一组私有测试。</p>
+  <p>如果某道题格式有误或题目标识重复，整批不会写入。</p>
+
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <fieldset class="module aligned">
+      <div class="form-row">
+        {{ form.problem_file.errors }}
+        <div class="flex-container">
+          {{ form.problem_file.label_tag }}
+          {{ form.problem_file }}
+        </div>
+      </div>
+    </fieldset>
+    <div class="submit-row">
+      <input type="submit" class="default" value="导入题目">
+      <a href="{% url 'admin:school_problem_changelist' %}" class="closelink">取消</a>
+    </div>
+  </form>
+{% endblock %}

@@ -63,6 +63,16 @@ VITE_API_MODE=mati npm --prefix web run build
 
 云码空间和旧工作台支持十门单文件标准输入输出语言，编辑器按账号、题目、语言保存草稿。工具链定义在 `backend/school/judge_languages.py`，语言 ID 同步维护在前端 `web/src/school/languages.ts` 和 [API 文档](API.md)。增改工具链后重建 judge 镜像，并验证样例、自定义运行和正式提交。
 
+## 批量导入在线题库
+
+超级管理员在「管理后台 → 在线教学 → Problems → 导入题目」上传 UTF-8 JSON，入口为 `/admin/school/problem/import/`。页面提供可直接使用的两题示例模板。每份文件最多 900 KiB、100 道题，每题最多 50 组用例。
+
+文件顶层只有 `problems` 数组。每道题填写唯一的 `slug`、`title`、`statement`，其余题面字段和限制沿用 [题库 API](API.md#题库)。用 `test_cases` 数组填写用例，每组必须提供字符串 `stdin` 和 `expected_stdout`。省略 `position` 时按文件顺序排列，省略 `is_public` 时作为私有测试。所有导入题均为标准输入输出题，拥有者是上传者。
+
+题目默认保存为草稿。只有设置 `published: true` 且存在至少一组私有测试时才会直接发布。格式错误、校验失败和重复题目标识都会拒绝整批，其余题不会先写入。含实际私有测试的文件保存在仓库外。试点题包和 Excel 资料总表使用各自的交接流程。
+
+导入草稿后，可在 Problems 列表里直接点对应行的「发布」。该操作只对有权修改这道题的账号开放，发布前检查私有测试。右侧的 published 选项只用来筛选列表。
+
 ## 试点数据与判题验证
 
 ```bash

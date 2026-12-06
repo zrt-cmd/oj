@@ -1,0 +1,8 @@
+{% extends "admin/change_list.html" %}
+
+{% block object-tools-items %}
+  {% if request.user.is_superuser %}
+    <li><a href="{% url 'admin:school_problem_import' %}">导入题目</a></li>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}
