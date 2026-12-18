@@ -191,9 +191,10 @@ class ProblemViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = visible_problems(self.request.user).prefetch_related('tags')
-        if not is_teacher(self.request.user) or self.action in ('random_problem', 'recommendation', 'tag_counts') or (
+        if self.action in ('list', 'retrieve', 'tag_counts') and self.request.query_params.get('catalog') == '1':
+            qs = qs.filter(published=True, kind__in=[Problem.Kind.STDIO, Problem.Kind.PREVIEW])
+        elif not is_teacher(self.request.user) or self.action in ('random_problem', 'recommendation', 'tag_counts') or (
                 self.action in ('list', 'retrieve') and self.request.query_params.get('online') == '1'):
-            # The online problem bank only exposes published, formally judgeable tasks.
             qs = qs.filter(published=True, kind=Problem.Kind.STDIO)
         if self.action in ('update', 'partial_update') and not self.request.user.is_superuser:
             qs = qs.filter(owner=self.request.user)
@@ -254,6 +255,8 @@ class ProblemViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['get'])
     def samples(self, request, pk=None):
         problem = self.get_object()
+        if problem.kind == Problem.Kind.PREVIEW:
+            return Response([])
         cases = problem.cases.filter(is_public=True)
         return Response(PublicTestCaseSerializer(cases, many=True).data)
 
@@ -477,7 +480,10 @@ class RunViewSet(viewsets.ReadOnlyModelViewSet):
 
 class ProgressView(APIView):
     def get(self, request):
-        return Response(user_progress(request.user))
+        progress = user_progress(request.user)
+        if request.query_params.get('catalog') == '1':
+            progress['preview'] = Problem.objects.filter(published=True, kind=Problem.Kind.PREVIEW).count()
+        return Response(progress)
 
 
 class PracticeCalendarView(APIView):

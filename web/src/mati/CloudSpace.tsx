@@ -27,6 +27,12 @@ const msg = (e: unknown) => (e instanceof Error && e.message ? e.message : "请�
 const loadError = (e: unknown) => ({ phase: "error" as const, message: msg(e), forbidden: e instanceof ApiError && e.status === 403 });
 
 const DIFF_TEXT: Record<Problem["difficulty"], string> = { easy: "简单", medium: "中等", hard: "困难" };
+const CLASSROOM_EXAMPLE_TAG = "课堂示例";
+
+function isClassroomExample(problem: Problem): boolean {
+  return problem.kind === "preview" && problem.tags.includes(CLASSROOM_EXAMPLE_TAG);
+}
+
 const USER_STATUS: Record<NonNullable<Problem["user_status"]>, { tone: Tone; text: string }> = {
   solved: { tone: "ok", text: "已通过" },
   attempted: { tone: "warn", text: "尝试过" },
@@ -267,12 +273,18 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
   }, [run, selectedId]);
   useEffect(() => {
     if (!readyProblem) return;
-    return exposeEditor(readyProblem.id, async includeRun => {
+    return exposeEditor(readyProblem.id, async runContext => {
       const events = await Promise.all(trace.current.filter(e => e.problem === readyProblem.id && e.language === language)
         .map(async e => ({ kind: e.kind, time: e.time, version: await e.hash })));
+      // Automatically attached results describe the current draft. Explicitly selected records
+      // still go through the assistant's version check, even if the user has since edited the code.
+      const completedRun = run?.problem === readyProblem.id && !isRunning(run.status) ? run : null;
+      const runId = completedRun && (runContext === 'last' ||
+        (runContext === 'current' && completedRun.language === language && completedRun.code === code))
+        ? completedRun.id : undefined;
       return { code_revision: await sourceRevision(code), language, assignment: assignmentId ?? undefined,
         events: events.filter((e): e is PracticeEvent => !!e.version),
-        run: includeRun && run?.problem === readyProblem.id && !isRunning(run.status) ? run.id : undefined };
+        run: runId };
     });
   }, [readyProblem, assignmentId, code, language, run]);
 
@@ -293,11 +305,11 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
   }, [selectedId, historyKey, historyPage, user.id]);
 
   // ---- 顶部进度 ----
-  const [progress, setProgress] = useState<Async<{ total: number; solved: number; attempted: number; unsolved: number }>>({ phase: "loading" });
+  const [progress, setProgress] = useState<Async<Awaited<ReturnType<typeof getProgress>>>>({ phase: "loading" });
   useEffect(() => {
     let alive = true;
     setProgress({ phase: "loading" });
-    getProgress()
+    getProgress(true)
       .then(data => { if (alive) setProgress({ phase: "ready", data }); })
       .catch(e => { if (alive) setProgress({ phase: "error", message: msg(e) }); });
     return () => { alive = false; };
@@ -368,6 +380,9 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
   const railAssigns = assignments.phase === "ready" && user.role === "student"
     ? assignments.data.filter(a => a.published) : [];
   const calDays = new Set(calendar?.dates.map(day => day.date));
+  const previewCount = progress.phase === "ready" ? progress.data.preview ?? 0 : 0;
+  const classroomExampleCount = Math.min(tags[CLASSROOM_EXAMPLE_TAG] ?? 0, previewCount);
+  const reviewCount = previewCount - classroomExampleCount;
 
   return (
     <section className="mt-band cl-band" aria-label="云码空间">
@@ -387,7 +402,9 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
         ) : (
           <div className="cl-progress">
             <div className="cl-stats">
-              <span>题库<b className="num">{progress.data.total}</b></span>
+              <span>题库<b className="num">{progress.data.total + previewCount}</b></span>
+              {classroomExampleCount > 0 && <span>课堂示例<b className="num">{classroomExampleCount}</b></span>}
+              {reviewCount > 0 && <span>待复核<b className="num">{reviewCount}</b></span>}
               <span>已通过<b className="num cl-ok">{progress.data.solved}</b></span>
               <span>尝试过<b className="num">{Math.max(0, progress.data.attempted - progress.data.solved)}</b></span>
               <span>未尝试<b className="num">{progress.data.unsolved}</b></span>
@@ -438,16 +455,18 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
                   <ul className="cl-items">
                     {list.data.results.map(p => {
                       const st = USER_STATUS[p.user_status ?? "untried"];
+                      const classroomExample = isClassroomExample(p);
                       return (
                         <li key={p.id}>
                           <button className="cl-item" aria-current={selectedId === p.id ? "true" : undefined}
                             onClick={() => selectProblem(p.id)}>
                             <span className="cl-item-code num">{displayCode(p)}</span>
                             <span className="cl-item-title">{p.title}</span>
-                            <span className="cl-item-tags">{p.tags.map(t => <span className="mt-chip" key={t}>{t}</span>)}</span>
-                            <span className={`cl-diff cl-diff--${p.difficulty}`}>{DIFF_TEXT[p.difficulty]}</span>
-                            <span className="cl-dot" data-tone={st.tone} aria-hidden="true" />
-                            <span className="sr-only">{st.text}</span>
+                            <span className="cl-item-tags">{p.tags.filter(t => !classroomExample || t !== CLASSROOM_EXAMPLE_TAG).map(t => <span className="mt-chip" key={t}>{t}</span>)}</span>
+                            {p.kind === "preview" ? <span className="cl-diff cl-diff--medium">{classroomExample ? CLASSROOM_EXAMPLE_TAG : "待复核"}</span> :
+                            <span className={`cl-diff cl-diff--${p.difficulty}`}>{DIFF_TEXT[p.difficulty]}</span>}
+                            {p.kind !== "preview" && <span className="cl-dot" data-tone={st.tone} aria-hidden="true" />}
+                            <span className="sr-only">{p.kind === "preview" ? "" : st.text}</span>
                           </button>
                         </li>
                       );
@@ -478,8 +497,8 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
               <article className="mt-card cl-problem" aria-label="题面">
                 <div className="cl-problem-head">
                   <h2><span className="num">{displayCode(problem.data)}</span> {problem.data.title}</h2>
-                  <span className="mt-diff">{DIFF_TEXT[problem.data.difficulty]}</span>
-                  {problem.data.tags.map(t => <span className="mt-chip" key={t}>{t}</span>)}
+                  <span className="mt-diff">{isClassroomExample(problem.data) ? CLASSROOM_EXAMPLE_TAG : problem.data.kind === "preview" ? "待复核" : DIFF_TEXT[problem.data.difficulty]}</span>
+                  {problem.data.tags.filter(t => !isClassroomExample(problem.data) || t !== CLASSROOM_EXAMPLE_TAG).map(t => <span className="mt-chip" key={t}>{t}</span>)}
                 </div>
                 <Markdown className="cl-statement" text={problem.data.statement} />
                 <dl className="cl-desc">
@@ -487,8 +506,11 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
                   <div><dt>输出</dt><dd>{problem.data.output_description}</dd></div>
                   <div><dt>约束</dt><dd>{problem.data.constraints}</dd></div>
                 </dl>
-                <h3>公开样例</h3>
-                {problem.data.samples.map(s => (
+                {problem.data.kind === "preview" && <p>{isClassroomExample(problem.data)
+                  ? "此题供课堂阅读。"
+                  : "题面或测试数据正在复核，暂未开放运行与提交。"}</p>}
+                {problem.data.online_judge_available && <h3>公开样例</h3>}
+                {problem.data.online_judge_available && problem.data.samples.map(s => (
                   <div className="cl-sample" key={s.id}>
                     <div className="cl-sample-h">
                       <span>样例 {s.position}</span>
@@ -502,142 +524,144 @@ function Workspace({ user, selectedId, assignmentId, onAttach }: { user: User; s
                 ))}
               </article>
 
-              <section className="mt-card cl-editor" aria-label="代码编辑与运行">
-                <div className="cl-sec-head">
-                  <h3>代码编辑</h3>
-                  <LanguageSelect value={language} onChange={selectLanguage} />
-                  <span className="cl-draft" role="status">{draftSaved === false ? "无法保存到浏览器，请先备份代码" : draftSaved ? "草稿已自动保存" : "编辑后自动保存草稿"}</span>
-                </div>
-                <div ref={editorBox}>
-                  <CodeEditor value={code} onChange={editCode} language={language} label={`${editorLabel(language)}：${problem.data.title}`} height="min(44dvh, 360px)" />
-                </div>
-                <div className="cl-runrow">
-                  <label htmlFor="cl-stdin">自定义输入（stdin）</label>
-                  <textarea id="cl-stdin" className="cl-stdin" rows={3} value={stdin} spellCheck={false}
-                    onChange={e => setStdin(e.target.value)}
-                    placeholder="点「运行」时传给程序的内容；点样例上的按钮则改用样例输入。" />
-                  <div className="cl-actions">
-                    <button className="mt-btn mt-btn-pill" disabled={runBusy} onClick={() => startRun()}>运行</button>
-                    <label className="cl-assign-label" htmlFor="cl-assignment">提交到作业</label>
-                    <select id="cl-assignment" className="cl-assign-select" value={assignmentId ?? ""}
-                      onChange={e => window.location.hash = problemLink(readyProblem!.id, Number(e.target.value) || null)}>
-                      <option value="">不关联作业（自由练习）</option>
-                      {assignOptions.map(a => <option key={a.id} value={a.id}>{a.title}（{a.classroom_name}）</option>)}
-                    </select>
-                    <button className="mt-btn mt-btn-solid" disabled={submitBusy} onClick={submit}>提交评测</button>
+              {problem.data.online_judge_available && <>
+                <section className="mt-card cl-editor" aria-label="代码编辑与运行">
+                  <div className="cl-sec-head">
+                    <h3>代码编辑</h3>
+                    <LanguageSelect value={language} onChange={selectLanguage} />
+                    <span className="cl-draft" role="status">{draftSaved === false ? "无法保存到浏览器，请先备份代码" : draftSaved ? "草稿已自动保存" : "编辑后自动保存草稿"}</span>
                   </div>
-                </div>
-                {assignmentId !== null && assignments.phase === "ready" && !assignOptions.some(a => a.id === assignmentId) && (
-                  <p className="cl-inline-error" role="alert">此作业不可用。<a href={problemLink(problem.data.id)}>切换到自由练习</a></p>
-                )}
-                {assignments.phase === "error" && (
-                  <p className="cl-inline-error" role="alert">作业列表加载失败：{assignments.message}{" "}
-                    <button className="mt-linklike" onClick={() => setAssignKey(k => k + 1)}>重试</button>（可先自由练习）</p>
-                )}
-                <div className="cta cl-attach">
-                  <button className="mt-btn mt-btn-ghost" onClick={attachSelection}>附上选中代码</button>
-                  <button className="mt-btn mt-btn-ghost" disabled={!run || runBusy} onClick={attachError}>附上运行结果</button>
-                </div>
-                {notice && <p className="cl-notice" role="status">{notice}</p>}
-              </section>
-
-              {run && runOutcome && (
-                <section className="mt-card cl-result" aria-label="运行结果" aria-live="polite">
-                  <div className="cl-sec-head">
-                    <h3>运行结果{runSamplePos ? ` · 样例 ${runSamplePos}` : run.is_sample ? "" : " · 自定义输入"} · {languageLabel(run.language)}</h3>
-                              </div>
-                  <p className="cl-verdict">
-                    <span className="cl-dot" data-tone={runOutcome.tone} aria-hidden="true" />
-                    <b>{runOutcome.text}</b>
-                    {run.result?.matched === true && <span className="cl-ok-text">与样例输出一致</span>}
-                    {!compileError && run.result?.matched === false && <span className="cl-bad-text">与样例输出不一致</span>}
-                  </p>
-                  {runError && <p className="cl-inline-error" role="alert">{runError}</p>}
-                  {run.error && <p className="cl-inline-error" role="alert">服务失败：{run.error}</p>}
-                  {run.result && (
-                    <>
-                      <div className="cl-sample-io">
-                        <div><span className="cl-io-label">输出 stdout</span><pre>{run.result.stdout || "（无输出）"}</pre></div>
-                        <div><span className="cl-io-label">错误 stderr</span><pre className={run.result.stderr ? "cl-stderr" : undefined}>{run.result.stderr || "（无）"}</pre></div>
-                      </div>
-                      <p className="cl-meta num">退出码 {run.result.exit_status ?? "不可用"} · 耗时 {fmtMs(run.result.time_ms)} · 内存 {fmtKb(run.result.memory_kb)}</p>
-                    </>
+                  <div ref={editorBox}>
+                    <CodeEditor value={code} onChange={editCode} language={language} label={`${editorLabel(language)}：${problem.data.title}`} height="min(44dvh, 360px)" />
+                  </div>
+                  <div className="cl-runrow">
+                    <label htmlFor="cl-stdin">自定义输入（stdin）</label>
+                    <textarea id="cl-stdin" className="cl-stdin" rows={3} value={stdin} spellCheck={false}
+                      onChange={e => setStdin(e.target.value)}
+                      placeholder="点「运行」时传给程序的内容；点样例上的按钮则改用样例输入。" />
+                    <div className="cl-actions">
+                      <button className="mt-btn mt-btn-pill" disabled={runBusy} onClick={() => startRun()}>运行</button>
+                      <label className="cl-assign-label" htmlFor="cl-assignment">提交到作业</label>
+                      <select id="cl-assignment" className="cl-assign-select" value={assignmentId ?? ""}
+                        onChange={e => window.location.hash = problemLink(readyProblem!.id, Number(e.target.value) || null)}>
+                        <option value="">不关联作业（自由练习）</option>
+                        {assignOptions.map(a => <option key={a.id} value={a.id}>{a.title}（{a.classroom_name}）</option>)}
+                      </select>
+                      <button className="mt-btn mt-btn-solid" disabled={submitBusy} onClick={submit}>提交评测</button>
+                    </div>
+                  </div>
+                  {assignmentId !== null && assignments.phase === "ready" && !assignOptions.some(a => a.id === assignmentId) && (
+                    <p className="cl-inline-error" role="alert">此作业不可用。<a href={problemLink(problem.data.id)}>切换到自由练习</a></p>
                   )}
-                </section>
-              )}
-
-              {sub && subOutcome && (
-                <section className="mt-card cl-result" aria-label="提交结果" aria-live="polite">
-                  <div className="cl-sec-head">
-                    <h3>提交结果</h3>
-                              </div>
-                  <p className="cl-verdict">
-                    <span className="cl-dot" data-tone={subOutcome.tone} aria-hidden="true" />
-                    <b>{subOutcome.text}</b>
-                    {subOutcome.code && <span className="cl-verdict-code num">{subOutcome.code}</span>}
-                    {subSummary && <span className="cl-meta-inline num">通过 {subSummary.passed}/{subSummary.total} 组</span>}
-                    {sub.status === "queued" && <button className="mt-btn mt-btn-ghost cl-cancel" onClick={cancel}>取消排队</button>}
-                  </p>
-                  <p className="cl-meta">{languageLabel(sub.language)} · 提交于 {fmtTime(sub.created_at)} · {sub.assignment ? `关联作业：${assignTitle(sub.assignment)}` : "自由练习"}</p>
-                  {sub.status === "succeeded" && <button className="mt-linklike" onClick={() => onAttach({
-                    kind: "评测结论", text: `${languageLabel(sub.language)} · ${sub.verdict}`, problem: sub.problem,
-                    language: sub.language, submissionId: sub.id })}>向知环询问这次评测</button>}
-                  {subError && <p className="cl-inline-error" role="alert">{subError}</p>}
-                  {sub.error && <p className="cl-inline-error" role="alert">服务失败：{sub.error}</p>}
-                  {sub.report && (
-                    <ul className="cl-cases" aria-label="逐组结果">
-                      {sub.report.tests.map(t => (
-                        <li key={t.id} className="cl-case" data-tone={t.passed ? "ok" : "bad"}>
-                          {t.id} {t.passed ? "通过" : "未通过"}
-                          <span className="cl-case-meta num">{fmtMs(t.time_ms)} · {fmtKb(t.memory_kb)}</span>
-                        </li>
-                      ))}
-                    </ul>
+                  {assignments.phase === "error" && (
+                    <p className="cl-inline-error" role="alert">作业列表加载失败：{assignments.message}{" "}
+                      <button className="mt-linklike" onClick={() => setAssignKey(k => k + 1)}>重试</button>（可先自由练习）</p>
                   )}
+                  <div className="cta cl-attach">
+                    <button className="mt-btn mt-btn-ghost" onClick={attachSelection}>附上选中代码</button>
+                    <button className="mt-btn mt-btn-ghost" disabled={!run || runBusy} onClick={attachError}>附上运行结果</button>
+                  </div>
+                  {notice && <p className="cl-notice" role="status">{notice}</p>}
                 </section>
-              )}
 
-              <section className="mt-card cl-history" aria-label="本题提交历史">
-                <div className="cl-sec-head cl-history-head">
-                  <h3>本题提交历史</h3>
-                  <button className="mt-linklike" onClick={() => setHistoryKey(k => k + 1)}>刷新</button>
-                </div>
-                {history.phase === "ready" && <div className="cl-pager"><button disabled={!history.data.previous} onClick={() => setHistoryPage(page => page - 1)}>上一页</button><span>第 {historyPage} 页</span><button disabled={!history.data.next} onClick={() => setHistoryPage(page => page + 1)}>下一页</button></div>}
-                {history.phase === "loading" ? <Skeleton rows={3} />
-                  : history.phase === "error" ? <ErrorState message={history.message} onRetry={() => setHistoryKey(k => k + 1)} />
-                    : history.data.results.length === 0 ? (
-                      <EmptyState title="还没有提交记录" hint="写好代码后点「提交评测」，记录会出现在这里。" />
-                    ) : (
-                      <div className="cl-table-scroll">
-                        <table>
-                          <thead>
-                            <tr><th>时间</th><th>语言</th><th>结论</th><th>通过组数</th><th>作业</th><th><span className="sr-only">操作</span></th></tr>
-                          </thead>
-                          <tbody>
-                            {history.data.results.map(s => {
-                              const o = outcome(s);
-                              const sum = summaryOf(s.report);
-                              return (
-                                <tr key={s.id}>
-                                  <td className="num">{fmtTime(s.created_at)}</td>
-                                  <td>{languageLabel(s.language)}</td>
-                                  <td><span className="cl-dot" data-tone={o.tone} aria-hidden="true" />{o.text}{o.code && `（${o.code}）`}</td>
-                                  <td className="num">{sum ? `${sum.passed}/${sum.total}` : "不可用"}</td>
-                                  <td>{s.assignment ? assignTitle(s.assignment) : "自由练习"}</td>
-                                  <td>
-                                    <details><summary>查看源码</summary><pre>{s.code}</pre></details>
-                                    {isLanguage(s.language) && <button className="mt-linklike" onClick={() => {
-                                      if (isLanguage(s.language)) selectLanguage(s.language, s.code);
-                                    }}>载入代码</button>}
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
+                {run && runOutcome && (
+                  <section className="mt-card cl-result" aria-label="运行结果" aria-live="polite">
+                    <div className="cl-sec-head">
+                      <h3>运行结果{runSamplePos ? ` · 样例 ${runSamplePos}` : run.is_sample ? "" : " · 自定义输入"} · {languageLabel(run.language)}</h3>
+                                </div>
+                    <p className="cl-verdict">
+                      <span className="cl-dot" data-tone={runOutcome.tone} aria-hidden="true" />
+                      <b>{runOutcome.text}</b>
+                      {run.result?.matched === true && <span className="cl-ok-text">与样例输出一致</span>}
+                      {!compileError && run.result?.matched === false && <span className="cl-bad-text">与样例输出不一致</span>}
+                    </p>
+                    {runError && <p className="cl-inline-error" role="alert">{runError}</p>}
+                    {run.error && <p className="cl-inline-error" role="alert">服务失败：{run.error}</p>}
+                    {run.result && (
+                      <>
+                        <div className="cl-sample-io">
+                          <div><span className="cl-io-label">输出 stdout</span><pre>{run.result.stdout || "（无输出）"}</pre></div>
+                          <div><span className="cl-io-label">错误 stderr</span><pre className={run.result.stderr ? "cl-stderr" : undefined}>{run.result.stderr || "（无）"}</pre></div>
+                        </div>
+                        <p className="cl-meta num">退出码 {run.result.exit_status ?? "不可用"} · 耗时 {fmtMs(run.result.time_ms)} · 内存 {fmtKb(run.result.memory_kb)}</p>
+                      </>
                     )}
-              </section>
+                  </section>
+                )}
+
+                {sub && subOutcome && (
+                  <section className="mt-card cl-result" aria-label="提交结果" aria-live="polite">
+                    <div className="cl-sec-head">
+                      <h3>提交结果</h3>
+                                </div>
+                    <p className="cl-verdict">
+                      <span className="cl-dot" data-tone={subOutcome.tone} aria-hidden="true" />
+                      <b>{subOutcome.text}</b>
+                      {subOutcome.code && <span className="cl-verdict-code num">{subOutcome.code}</span>}
+                      {subSummary && <span className="cl-meta-inline num">通过 {subSummary.passed}/{subSummary.total} 组</span>}
+                      {sub.status === "queued" && <button className="mt-btn mt-btn-ghost cl-cancel" onClick={cancel}>取消排队</button>}
+                    </p>
+                    <p className="cl-meta">{languageLabel(sub.language)} · 提交于 {fmtTime(sub.created_at)} · {sub.assignment ? `关联作业：${assignTitle(sub.assignment)}` : "自由练习"}</p>
+                    {sub.status === "succeeded" && <button className="mt-linklike" onClick={() => onAttach({
+                      kind: "评测结论", text: `${languageLabel(sub.language)} · ${sub.verdict}`, problem: sub.problem,
+                      language: sub.language, submissionId: sub.id })}>向知环询问这次评测</button>}
+                    {subError && <p className="cl-inline-error" role="alert">{subError}</p>}
+                    {sub.error && <p className="cl-inline-error" role="alert">服务失败：{sub.error}</p>}
+                    {sub.report && (
+                      <ul className="cl-cases" aria-label="逐组结果">
+                        {sub.report.tests.map(t => (
+                          <li key={t.id} className="cl-case" data-tone={t.passed ? "ok" : "bad"}>
+                            {t.id} {t.passed ? "通过" : "未通过"}
+                            <span className="cl-case-meta num">{fmtMs(t.time_ms)} · {fmtKb(t.memory_kb)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                )}
+
+                <section className="mt-card cl-history" aria-label="本题提交历史">
+                  <div className="cl-sec-head cl-history-head">
+                    <h3>本题提交历史</h3>
+                    <button className="mt-linklike" onClick={() => setHistoryKey(k => k + 1)}>刷新</button>
+                  </div>
+                  {history.phase === "ready" && <div className="cl-pager"><button disabled={!history.data.previous} onClick={() => setHistoryPage(page => page - 1)}>上一页</button><span>第 {historyPage} 页</span><button disabled={!history.data.next} onClick={() => setHistoryPage(page => page + 1)}>下一页</button></div>}
+                  {history.phase === "loading" ? <Skeleton rows={3} />
+                    : history.phase === "error" ? <ErrorState message={history.message} onRetry={() => setHistoryKey(k => k + 1)} />
+                      : history.data.results.length === 0 ? (
+                        <EmptyState title="还没有提交记录" hint="写好代码后点「提交评测」，记录会出现在这里。" />
+                      ) : (
+                        <div className="cl-table-scroll">
+                          <table>
+                            <thead>
+                              <tr><th>时间</th><th>语言</th><th>结论</th><th>通过组数</th><th>作业</th><th><span className="sr-only">操作</span></th></tr>
+                            </thead>
+                            <tbody>
+                              {history.data.results.map(s => {
+                                const o = outcome(s);
+                                const sum = summaryOf(s.report);
+                                return (
+                                  <tr key={s.id}>
+                                    <td className="num">{fmtTime(s.created_at)}</td>
+                                    <td>{languageLabel(s.language)}</td>
+                                    <td><span className="cl-dot" data-tone={o.tone} aria-hidden="true" />{o.text}{o.code && `（${o.code}）`}</td>
+                                    <td className="num">{sum ? `${sum.passed}/${sum.total}` : "不可用"}</td>
+                                    <td>{s.assignment ? assignTitle(s.assignment) : "自由练习"}</td>
+                                    <td>
+                                      <details><summary>查看源码</summary><pre>{s.code}</pre></details>
+                                      {isLanguage(s.language) && <button className="mt-linklike" onClick={() => {
+                                        if (isLanguage(s.language)) selectLanguage(s.language, s.code);
+                                      }}>载入代码</button>}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                </section>
+              </>}
             </>
           )}
         </div>

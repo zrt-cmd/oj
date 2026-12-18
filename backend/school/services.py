@@ -73,6 +73,8 @@ def _problem_for(user, identifier):
     problem = visible_problems(user).filter(pk=identifier).first()
     if not problem:
         raise NotFound('题目不存在或没有访问权限。')
+    if problem.kind == Problem.Kind.PREVIEW:
+        raise ValidationError({'problem': '题目待复核，目前可以浏览题面。'})
     if problem.kind != Problem.Kind.STDIO:
         raise ValidationError({'problem': '这是一道 PaperLeet 本地学习题。在线评测仅适用于标准输入输出题。'})
     return problem

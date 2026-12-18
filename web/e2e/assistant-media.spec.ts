@@ -43,8 +43,13 @@ test('共享只在确认发送时取最新帧，停止后不再附带画面', as
     } });
   });
   const messages = await openAssistant(page);
+  const shareEffect = page.locator('.zh-share-viewport');
+  await expect(shareEffect).toHaveCount(0);
   await startShare(page);
   await expect(page.getByLabel('共享画面预览')).toBeVisible();
+  await expect(shareEffect).toBeVisible();
+  await expect(shareEffect).toHaveCSS('position', 'fixed');
+  await expect(shareEffect).toHaveCSS('pointer-events', 'none');
   expect(messages).toHaveLength(0);
   for (const word of ['第一帧', '再看一下']) {
     if (word === '再看一下') {
@@ -70,14 +75,18 @@ test('共享只在确认发送时取最新帧，停止后不再附带画面', as
   expect(messages[2].image).toBe(runFrame);
   await page.getByRole('button', { name: '停止共享' }).click();
   await expect(page.getByLabel('共享画面预览')).toHaveCount(0);
+  await expect(shareEffect).toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as { mediaTestTrack: MediaStreamTrack }).mediaTestTrack.readyState)).toBe('ended');
   await page.getByLabel('给知环发消息').fill('纯文字');
   await page.getByLabel('发送消息').click();
   await expect.poll(() => messages.length).toBe(4);
   expect(messages[3]).not.toHaveProperty('image');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await startShare(page);
-  await expect(page.getByLabel('共享画面预览')).toBeVisible();
+  await expect(shareEffect).toBeVisible();
+  expect(await shareEffect.evaluate(node => getComputedStyle(node, '::after').animationName)).toBe('none');
   await page.getByLabel('收起助手').click();
+  await expect(shareEffect).toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as { mediaTestTrack: MediaStreamTrack }).mediaTestTrack.readyState)).toBe('ended');
 });
 test('共享取消时可继续打字，访客不提供采集入口', async ({ page }) => {
@@ -87,6 +96,7 @@ test('共享取消时可继续打字，访客不提供采集入口', async ({ pa
   const messages = await openAssistant(page);
   await startShare(page);
   await expect(page.getByRole('alert')).toContainText('未获得屏幕共享权限');
+  await expect(page.locator('.zh-share-viewport')).toHaveCount(0);
   await page.getByLabel('给知环发消息').fill('循环边界');
   await page.getByLabel('发送消息').click();
   await expect.poll(() => messages.length).toBe(1);

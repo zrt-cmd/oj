@@ -157,9 +157,13 @@ class ProblemSerializer(serializers.ModelSerializer):
         return obj.kind == Problem.Kind.STDIO
 
     def get_samples(self, obj):
+        if obj.kind == Problem.Kind.PREVIEW:
+            return []
         return PublicTestCaseSerializer(obj.cases.filter(is_public=True), many=True).data
 
     def get_sample_count(self, obj):
+        if obj.kind == Problem.Kind.PREVIEW:
+            return 0
         return obj.cases.filter(is_public=True).count()
 
     def get_private_test_count(self, obj):
@@ -199,7 +203,7 @@ class ProblemSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         published = attrs.get('published', self.instance.published if self.instance else False)
-        if published:
+        if published and (self.instance is None or self.instance.kind == Problem.Kind.STDIO):
             if self.instance is None:
                 raise serializers.ValidationError({'published': '请先保存题目并添加私有测试后再发布。'})
             if not self.instance.cases.filter(is_public=False).exists():

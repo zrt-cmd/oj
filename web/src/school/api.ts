@@ -22,7 +22,7 @@ export type Sample = { id: number; stdin: string; expected_stdout: string; posit
 export type Problem = {
   id: number; slug: string; title: string; statement: string;
   input_description: string; output_description: string; constraints: string;
-  starter: string; kind: 'stdio' | 'paperleet'; difficulty: Difficulty;
+  starter: string; kind: 'stdio' | 'paperleet' | 'preview'; difficulty: Difficulty;
   tags: string[]; source: string; upstream_id: string; version: number;
   time_limit_ms: number; memory_limit_mb: number; published: boolean; owner: number;
   online_judge_available: boolean;
@@ -86,7 +86,7 @@ export type AssignmentResults = {
   generated_at: string;
 };
 
-export type Progress = { total: number; solved: number; attempted: number; unsolved: number };
+export type Progress = { total: number; solved: number; attempted: number; unsolved: number; preview?: number };
 
 export type Health = { ok: boolean; mode: string; version: string; auth_required: boolean; judge: { ready: boolean }; ai: { configured: boolean } };
 

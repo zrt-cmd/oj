@@ -50,6 +50,7 @@ class Problem(models.Model):
     class Kind(models.TextChoices):
         STDIO = 'stdio', '标准输入输出'
         PAPERLEET = 'paperleet', 'PaperLeet 本地练习'
+        PREVIEW = 'preview', '云码待复核'
 
     class Difficulty(models.TextChoices):
         EASY = 'easy', '简单'
@@ -96,7 +97,7 @@ class Problem(models.Model):
     def clean(self):
         super().clean()
         # Publishing is only meaningful once the server has a hidden test.
-        if self.published and self.pk and not self.cases.filter(is_public=False).exists():
+        if self.published and self.kind == self.Kind.STDIO and self.pk and not self.cases.filter(is_public=False).exists():
             raise ValidationError({'published': '已发布题目至少需要一组私有测试。'})
 
 

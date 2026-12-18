@@ -110,7 +110,7 @@ export default function GlobalAssistant({ page, signedIn, problemId, open, setOp
         if (version !== epoch) return;
         try {
           const pixels = media.capture();
-          const evidence = await editorEvidence(problemId, true);
+          const evidence = await editorEvidence(problemId, 'last');
           if (version === epoch) { setRunFrame({ image: pixels, run: evidence.run }); setUseRunFrame(false); }
         } catch { if (version === epoch) setRunFrame(null); }
       });
@@ -241,7 +241,7 @@ export default function GlobalAssistant({ page, signedIn, problemId, open, setOp
     }
     try {
       const problem = attachment?.problem ?? problemId;
-      const evidence = await editorEvidence(problem, shared);
+      const evidence = await editorEvidence(problem, shared ? 'current' : 'none');
       if (controller.signal.aborted) return;
       await askAssistant({ ...evidence, question, page, problem, language: attachment?.language ?? evidence.language,
         selection: attachment?.kind === "代码" ? attachment.text : undefined, run: attachment?.runId ?? (shared && useRunFrame ? runFrame?.run : evidence.run),
@@ -260,7 +260,10 @@ export default function GlobalAssistant({ page, signedIn, problemId, open, setOp
   const graphic = <canvas ref={canvas} aria-hidden="true" width={open ? 320 : 180} height={open ? 320 : 180} />;
   if (!open) return <button className="zh-orb" ref={orb} style={position(orbPos)} aria-label="打开知环助手"
     {...orbDrag} onClick={() => setOpen(true)}>{graphic}</button>;
-  return <aside className="zh-panel" ref={panel} style={position(panelPos)} aria-label="知环助手"
+  const sharing = media.screen === 'active';
+  return <>
+    {sharing && <div aria-hidden="true" className="zh-share-viewport" />}
+    <aside className={sharing ? "zh-panel zh-panel-sharing" : "zh-panel"} ref={panel} style={position(panelPos)} aria-label="知环助手"
     onTouchStart={e => {
       const node = (e.target as Element).closest<HTMLElement>("button, a[href]");
       const t = e.touches[0];
@@ -280,7 +283,7 @@ export default function GlobalAssistant({ page, signedIn, problemId, open, setOp
     <div className="zh-bar"><div className="zh-handle" {...headerDrag}><b>知环</b><small>全站学习助手</small></div>
       <button aria-label="新对话" title="新对话" onClick={reset}><SquarePen size={17}/></button>
       <button ref={closeBtn} aria-label="收起助手" title="收起" onClick={close}><Minus size={18}/></button></div>
-    <div className="zh-stage" hidden={media.screen === 'active' || cropping}><button aria-label="让折环加速旋转" {...ringDrag} onClick={spinOnce}>{graphic}</button></div>
+    <div className="zh-stage" hidden={sharing || cropping}><button aria-label="让折环加速旋转" {...ringDrag} onClick={spinOnce}>{graphic}</button></div>
     <div className="zh-stream" ref={scroll}>
       {entries.length===0 && <><h2>{prompts[page][0]}</h2>{prompts[page].slice(1).map(q=><button className="zh-suggest" key={q} onClick={()=>send(q)}>{q}<span aria-hidden="true">↗</span></button>)}</>}
       <div role="log" aria-live="polite">{entries.map((e,i)=><div key={i} className="zh-turn"><div className="zh-mine"><small>{e.page}{e.screenAttached ? " · 共享画面" : e.imageAttached && " · 已附截图"}</small>{e.question}{e.attachment && <pre>{e.attachment.text}</pre>}</div><p>{e.answer}</p>{e.diagnosis && e.diagnosis.status !== 'unavailable' && <details className="zh-diagnosis">
@@ -312,7 +315,7 @@ export default function GlobalAssistant({ page, signedIn, problemId, open, setOp
       {media.screen === 'requesting' && <div className="zh-media-row" role="status">正在选择共享画面 <button type="button" onClick={media.stopScreen}>取消共享</button></div>}
       {media.preview && <div className="zh-sharing">
         <video aria-label="共享画面预览" ref={el => { if (el && el.srcObject !== media.preview) el.srcObject = media.preview; }} muted autoPlay playsInline/>
-        <div><strong>正在共享屏幕</strong><small>{useRunFrame ? '发送时附上运行结束画面' : '发送问题时附上此刻画面'}</small>
+        <div><strong className="zh-sharing-status" role="status">正在共享屏幕</strong><small>{useRunFrame ? '发送时附上运行结束画面' : '发送问题时附上此刻画面'}</small>
         <button type="button" onClick={media.stopScreen}>停止共享</button></div>
         {runFrame && <label className="zh-run-frame"><input type="checkbox" checked={useRunFrame} onChange={e => setUseRunFrame(e.target.checked)}/>
           <img src={runFrame.image} alt="最近运行结束画面"/> 附上运行结束时的画面</label>}</div>}
@@ -333,5 +336,6 @@ export default function GlobalAssistant({ page, signedIn, problemId, open, setOp
           <button type="button" aria-label="附上截图" title="附上截图" disabled={media.screen !== 'idle'} onClick={()=>upload.current?.click()}><ImagePlus size={16}/></button></>}
         <button type="submit" aria-label="发送消息" disabled={busy || imageLoading || cropping || media.voice !== 'idle' || media.screen === 'requesting' || (!draft.trim() && !attachment && !image && media.screen !== 'active')}><ArrowUp size={17}/></button></div>
     </form>
-  </aside>;
+    </aside>
+  </>;
 }

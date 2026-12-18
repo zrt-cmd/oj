@@ -84,7 +84,7 @@ class ProblemAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         if not change:
             obj.owner = request.user
-        if obj.published and (not change or not obj.cases.filter(is_public=False).exists()):
+        if obj.published and obj.kind == Problem.Kind.STDIO and (not change or not obj.cases.filter(is_public=False).exists()):
             obj.published = False
             self.message_user(request, '题目至少需要一组私有测试才能发布，已保存为未发布。',
                               level=messages.WARNING)
@@ -93,7 +93,7 @@ class ProblemAdmin(admin.ModelAdmin):
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)
         problem = form.instance
-        if problem.published and not problem.cases.filter(is_public=False).exists():
+        if problem.published and problem.kind == Problem.Kind.STDIO and not problem.cases.filter(is_public=False).exists():
             Problem.objects.filter(pk=problem.pk).update(published=False)
             form.instance.published = False
             self.message_user(request, '删除了最后一组私有测试，题目已自动下架。', level=messages.WARNING)

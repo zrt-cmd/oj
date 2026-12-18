@@ -54,6 +54,24 @@ class ProblemBankTests(TestCase):
         self.assertIn('hidden', [row['slug'] for row in teacher_results])
         self.assertIn('local', [row['slug'] for row in teacher_results])
 
+    def test_cloud_catalog_can_show_preview_without_enabling_assessment(self):
+        preview = Problem.objects.create(slug='preview', title='待复核题', statement='题面',
+                                         owner=self.teacher, published=True, kind=Problem.Kind.PREVIEW)
+        JudgeCase.objects.create(problem=preview, stdin='sample', expected_stdout='unreviewed', is_public=True)
+        listing = self.client.get('/api/v1/problems/?catalog=1')
+        self.assertEqual(listing.status_code, 200)
+        self.assertEqual(listing.data['count'], 2)
+        data = self.client.get(f'/api/v1/problems/{preview.pk}/?catalog=1').data
+        self.assertEqual(data['kind'], 'preview')
+        self.assertFalse(data['online_judge_available'])
+        self.assertEqual(data['samples'], [])
+        self.assertIsNone(data['private_test_count'])
+        self.assertEqual(self.client.get('/api/v1/problems/?online=1').data['count'], 1)
+        self.assertEqual(self.client.get('/api/v1/progress/?catalog=1').data['preview'], 1)
+        for route in ('runs', 'submissions'):
+            response = self.client.post(f'/api/v1/{route}/', {'problem': preview.pk, 'code': 'print(1)'}, format='json')
+            self.assertEqual(response.status_code, 400)
+
     def test_search_difficulty_tag_and_status_filters(self):
         Submission.objects.create(owner=self.student, problem=self.problem, code='x', source_sha256='a' * 64,
                                   status='succeeded', verdict='AC', language='python')

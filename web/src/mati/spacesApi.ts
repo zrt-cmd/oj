@@ -29,13 +29,13 @@ async function allPages<T>(getPage: (page: number) => Promise<Page<T>>) {
 const problemFilters = (q = "", difficulty = "", status = "", page = 1, tag = "") =>
   query({ q, difficulty, status, page, tag, online: 1 });
 export const listProblems = (...args: Parameters<typeof problemFilters>) =>
-  api<Page<Problem>>("/api/v1/problems/" + problemFilters(...args));
-export const listAllProblems = () => allPages(page => listProblems("", "", "", page));
+  api<Page<Problem>>("/api/v1/problems/" + problemFilters(...args) + "&catalog=1");
+export const listAllProblems = () => allPages(page => api<Page<Problem>>("/api/v1/problems/" + problemFilters("", "", "", page)));
 export const randomProblem = (q: string, difficulty: string, status: string, tag: string) =>
   api<Problem | null>("/api/v1/problems/random/" + problemFilters(q, difficulty, status, 1, tag));
 export const recommendedProblem = () => api<Problem | null>("/api/v1/problems/recommendation/");
-export const problemTags = () => api<Record<string, number>>("/api/v1/problems/tag-counts/");
-export const getProblem = (id: number) => api<Problem>(`/api/v1/problems/${id}/?online=1`);
+export const problemTags = () => api<Record<string, number>>("/api/v1/problems/tag-counts/?catalog=1");
+export const getProblem = (id: number) => api<Problem>(`/api/v1/problems/${id}/?catalog=1`);
 export const displayCode = (problem: Pick<Problem, "id" | "slug">) =>
   problem.slug.match(/^p(\d+)(?:-|$)/i)?.[0].replace(/-$/, "").toUpperCase() ?? `#${problem.id}`;
 
@@ -48,7 +48,7 @@ export const listSubmissions = (filters: { problem?: number; assignment?: number
 export const createRun = (input: { problem: number; code: string; language: Language; stdin?: string; sample?: number }) =>
   post<Run>("/api/v1/runs/", input);
 export const getRun = (id: string) => api<Run>(`/api/v1/runs/${id}/`);
-export const getProgress = () => api<Progress>("/api/v1/progress/");
+export const getProgress = (catalog = false) => api<Progress>("/api/v1/progress/" + query({ catalog: catalog ? 1 : null }));
 export const getCalendar = () => api<Calendar>("/api/v1/practice-calendar/");
 
 export const listClassrooms = () => allPages(page => api<Page<Classroom>>(`/api/v1/classrooms/?page=${page}`));
