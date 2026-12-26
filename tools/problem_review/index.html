@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>广州理工 OJ · 独立题库审核工作台</title>
+  <style>
+    :root {
+      --blue-900: #0e3477; --blue-700: #16467c; --blue-500: #0f4b8e;
+      --blue-300: #5b82a8; --blue-100: #e4e9ef; --hair: #d9d9d9;
+      --bg: #f5f7fa; --surface: #ffffff; --ink: #1f2937; --muted: #5b6b7a;
+      --ok: #1a7f4b; --bad: #b3261e; --warn: #8a5200; --radius: 8px;
+      --mono: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+      --sans: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--ink); font-size: 13px; }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 20px; background: var(--surface); border-bottom: 1px solid var(--hair);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 16px; color: var(--blue-900); }
+    .brand .tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #edf3fc; color: var(--blue-700); border: 1px solid var(--blue-100); font-weight: 600; }
+    .stats { display: flex; flex-wrap: wrap; gap: 12px; font-variant-numeric: tabular-nums; }
+    .stat { font-size: 12px; color: var(--muted); }
+    .stat b { font-size: 14px; color: var(--blue-900); margin-left: 3px; }
+    .stat.ok b { color: var(--ok); } .stat.bad b { color: var(--bad); } .stat.warn b { color: var(--warn); }
+    .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    input, select, textarea {
+      font: inherit; color: var(--ink); background: var(--surface);
+      border: 1px solid var(--blue-100); border-radius: 6px; padding: 6px 10px;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--blue-500); }
+    button {
+      font: inherit; cursor: pointer; border-radius: 6px; padding: 6px 12px; font-weight: 600;
+      border: 1px solid var(--blue-100); background: var(--surface); color: var(--ink);
+    }
+    button:hover:not(:disabled) { border-color: var(--blue-300); color: var(--blue-700); }
+    button:disabled { opacity: .45; cursor: default; }
+    .btn-primary { background: var(--blue-700); border-color: var(--blue-700); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--blue-900); color: #fff; }
+    .btn-ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .btn-ok:hover:not(:disabled) { opacity: .92; color: #fff; }
+    .btn-bad { background: var(--bad); border-color: var(--bad); color: #fff; }
+    .btn-bad:hover:not(:disabled) { opacity: .92; color: #fff; }
+    .btn-warn { background: #fff8eb; border-color: #e6c68a; color: var(--warn); }
+
+    .layout { display: grid; grid-template-columns: 360px minmax(0, 1fr); height: calc(100vh - 54px); }
+    .sidebar {
+      display: flex; flex-direction: column; background: var(--surface);
+      border-right: 1px solid var(--hair); min-height: 0;
+    }
+    .filters { padding: 10px 12px; border-bottom: 1px solid var(--blue-100); display: grid; gap: 8px; }
+    .filter-row { display: flex; gap: 6px; }
+    .filter-row > * { flex: 1; min-width: 0; }
+    .filter-checks { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--muted); }
+    .filter-checks label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+    .list { flex: 1; overflow-y: auto; }
+    .item {
+      padding: 10px 12px; border-bottom: 1px solid #eef2f6; cursor: pointer; display: grid; gap: 4px;
+    }
+    .item:hover { background: #f7fafc; }
+    .item.active { background: #edf3fc; border-left: 3px solid var(--blue-700); padding-left: 9px; }
+    .item-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .item-title { font-weight: 600; color: var(--blue-900); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; }
+    .dot.pending { background: #9aa7b4; } .dot.approved { background: var(--ok); }
+    .dot.rejected { background: var(--bad); } .dot.needs_edit { background: #d97706; }
+    .risk { padding: 1px 5px; border-radius: 4px; background: #fff3e0; color: var(--warn); font-size: 10px; }
+    .src-badge { padding: 1px 6px; border-radius: 4px; background: #edf3fc; color: var(--blue-700); border: 1px solid var(--blue-100); font-size: 10px; font-weight: 600; }
+    .src-badge.orig { background: #e8f5ee; color: var(--ok); border-color: #bfe3cf; }
+    .pager {
+      display: flex; align-items: center; justify-content: space-between; padding: 8px 12px;
+      border-top: 1px solid var(--blue-100); font-size: 12px; color: var(--muted);
+    }
+
+    .main { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    .editor-scroll { flex: 1; overflow-y: auto; padding: 16px 20px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--hair); border-radius: var(--radius);
+      padding: 16px 18px; margin-bottom: 14px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 15px; color: var(--blue-900); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+    .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .field label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .stmt-preview {
+      white-space: pre-wrap; line-height: 1.65; font-size: 13px; background: #fafbfd;
+      border: 1px solid var(--blue-100); border-radius: 6px; padding: 12px 14px; max-height: 360px; overflow-y: auto;
+    }
+    .stmt-preview img { display: block; max-width: 100%; max-height: 260px; margin: 8px 0; border-radius: 6px; border: 1px solid var(--blue-100); background: #fff; }
+    .parallel-text { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; }
+    .parallel-text .stmt-preview, .parallel-text #fStmt { height: 420px; max-height: 60vh; overflow-wrap: anywhere; }
+    .parallel-text .field label { min-height: 27px; display: flex; align-items: center; }
+    .parallel-text a { color: var(--blue-700); }
+    .translation-info { font-size: 12px; color: var(--muted); margin: 4px 0 10px; }
+    .cases-grid { display: grid; gap: 8px; }
+    .case-row {
+      display: grid; grid-template-columns: 76px 1fr 1fr 56px; gap: 8px; align-items: start;
+      padding: 8px; border: 1px solid var(--blue-100); border-radius: 6px; background: #fafbfd;
+    }
+    .case-row pre {
+      margin: 0; font-family: var(--mono); font-size: 11px; white-space: pre-wrap; word-break: break-all;
+      max-height: 90px; overflow-y: auto; background: #fff; padding: 6px; border-radius: 4px; border: 1px solid #eef2f6;
+    }
+    .action-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 20px; background: var(--surface); border-top: 1px solid var(--hair);
+    }
+    .shortcut-hint { font-size: 11px; color: var(--muted); }
+    .toast { font-size: 12px; font-weight: 600; color: var(--ok); }
+    .toast.err { color: var(--bad); }
+    .empty { padding: 48px 20px; text-align: center; color: var(--muted); }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; height: auto; }
+      .sidebar { height: 42vh; border-right: none; border-bottom: 1px solid var(--hair); }
+      .grid2, .grid4, .case-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>广州理工 OJ · 题库审核台</h1>
+      <span class="tag">独立审核系统</span>
+    </div>
+    <div class="stats" id="statsBar">加载统计中…</div>
+    <div class="top-actions">
+      <input id="reviewerInput" placeholder="审核人姓名" style="width:110px" />
+      <button type="button" class="btn-warn" id="btnRejectDup" title="将所有待审的疑似重复题一键驳回">机筛驳回重复</button>
+      <button type="button" class="btn-warn" id="btnRejectImg" title="将所有待审的含外链图片题一键驳回">机筛驳回含图</button>
+      <button type="button" class="btn-primary" id="btnExportJson">导出已通过 JSON</button>
+      <button type="button" id="btnExportZip" title="按 300 题切分打包 ZIP，可直接喂给主 OJ 批量导入">导出 300 题分卷 ZIP</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="filters">
+        <input id="qInput" placeholder="搜索标题、slug、标签、来源…" />
+        <div class="filter-row">
+          <select id="statusFilter">
+            <option value="pending">待审核</option>
+            <option value="">全部状态</option>
+            <option value="approved">已通过</option>
+            <option value="needs_edit">待修改</option>
+            <option value="rejected">已驳回</option>
+          </select>
+          <select id="diffFilter">
+            <option value="">全部难度</option>
+            <option value="easy">简单</option>
+            <option value="medium">中等</option>
+            <option value="hard">困难</option>
+          </select>
+          <select id="langFilter">
+            <option value="">全部语言</option>
+            <option value="zh">仅中文</option>
+            <option value="en">仅英文</option>
+          </select>
+        </div>
+        <select id="sourceFilter">
+          <option value="">全部来源（平台/自创/赛事）</option>
+        </select>
+        <select id="hotTranslations" aria-label="英译中批次">
+          <option value="">全部批次</option>
+          <option value="hot-2000">热门英译中 · 第二批（2000 题）</option>
+          <option value="cf-hot-3000">热门英译中 · 第一批（3000 题）</option>
+        </select>
+        <div class="filter-checks">
+          <label><input type="checkbox" id="hideDup" checked /> 隐藏重复</label>
+          <label><input type="checkbox" id="noImg" /> 隐藏外链图</label>
+          <label><input type="checkbox" id="onlyHasImg" /> 仅看有配图</label>
+        </div>
+      </div>
+      <div class="list" id="problemList"></div>
+      <div class="pager">
+        <button type="button" id="prevPage">上一页</button>
+        <span id="pageInfo">第 1 页</span>
+        <button type="button" id="nextPage">下一页</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="editor-scroll" id="editorArea">
+        <div class="empty">从左侧选择一道题目开始审核。</div>
+      </div>
+      <div class="action-bar">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button type="button" class="btn-ok" id="btnApprove">通过并下一题 (A)</button>
+          <button type="button" class="btn-bad" id="btnReject">驳回并下一题 (R)</button>
+          <button type="button" class="btn-warn" id="btnNeedsEdit">标为待修 (E)</button>
+          <button type="button" id="btnSave">仅保存修改 (S)</button>
+          <span class="toast" id="toast"></span>
+        </div>
+        <span class="shortcut-hint">快捷键（非输入态）：A 通过 · R 驳回 · E 待修 · S 保存 · [ / ] 上/下一题</span>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const state = { page: 1, total: 0, pageSize: 30, list: [], current: null, previewMode: true };
+    const $ = id => document.getElementById(id);
+    const STATUS_CN = { pending: '待审核', approved: '已通过', rejected: '已驳回', needs_edit: '待修改' };
+    const DIFF_CN = { easy: '简单', medium: '中等', hard: '困难' };
+
+    $('reviewerInput').value = localStorage.getItem('oj_reviewer') || '管理员';
+    $('reviewerInput').addEventListener('input', e => localStorage.setItem('oj_reviewer', e.target.value));
+
+    function showToast(msg, isErr = false) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.className = isErr ? 'toast err' : 'toast';
+      if (msg) setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 3000);
+    }
+
+    async function api(url, opts = {}) {
+      const resp = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || '请求失败');
+      return data;
+    }
+
+    async function loadStats() {
+      const s = await api('/api/stats');
+      $('statsBar').innerHTML = `
+        <span class="stat">总题库<b>${s.total}</b></span>
+        <span class="stat">中文<b>${s.zh}</b></span>
+        <span class="stat">英文<b>${s.en}</b></span>
+        <span class="stat">待审<b>${s.pending}</b></span>
+        <span class="stat ok">已通过<b>${s.approved}</b></span>
+        <span class="stat warn">待修<b>${s.needs_edit}</b></span>
+        <span class="stat bad">已驳回<b>${s.rejected}</b></span>`;
+      const sel = $('sourceFilter');
+      const cur = sel.value;
+      sel.innerHTML = '<option value="">全部来源（平台/自创/赛事）</option>' +
+        (s.source_tags || []).map(x => `<option value="${esc(x.tag)}">${esc(x.tag)} (${x.count})</option>`).join('');
+      sel.value = cur;
+    }
+
+    async function loadList(selectFirst = false) {
+      const p = new URLSearchParams({
+        page: state.page, page_size: state.pageSize,
+        status: $('statusFilter').value,
+        difficulty: $('diffFilter').value,
+        lang: $('langFilter').value,
+        source_tag: $('sourceFilter').value,
+        q: $('qInput').value.trim(),
+        batch: $('hotTranslations').value,
+        hide_dup: $('hideDup').checked ? '1' : '0',
+        no_img: $('noImg').checked ? '1' : '0',
+        only_has_img: $('onlyHasImg').checked ? '1' : '0',
+      });
+      const res = await api('/api/problems?' + p.toString());
+      state.list = res.results;
+      state.total = res.total;
+      const pages = Math.max(1, Math.ceil(res.total / state.pageSize));
+      $('pageInfo').textContent = `第 ${state.page}/${pages} 页 · 共 ${res.total} 题`;
+      $('prevPage').disabled = state.page <= 1;
+      $('nextPage').disabled = state.page >= pages;
+      renderList();
+      if (selectFirst && state.list.length) await selectProblem(state.list[0].id);
+      else if (!state.list.length) { state.current = null; $('editorArea').innerHTML = '<div class="empty">当前筛选条件下没有题目。</div>'; }
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    function renderList() {
+      $('problemList').innerHTML = state.list.map(it => `
+        <div class="item ${state.current && state.current.id === it.id ? 'active' : ''}" data-id="${it.id}">
+          <div class="item-head">
+            <span class="item-title" title="${esc(it.title)}">#${it.id} ${esc(it.title)}</span>
+            <span style="font-size:11px;white-space:nowrap"><span class="dot ${it.status}"></span>${STATUS_CN[it.status]}</span>
+          </div>
+          <div class="item-meta">
+            <span class="src-badge ${it.source_tag && it.source_tag.startsWith('自创') ? 'orig' : ''}">${esc(it.source_tag || '其他来源')}</span>
+            <span>${DIFF_CN[it.difficulty] || it.difficulty}</span>
+            <span>${esc((it.tags || []).slice(0, 2).join(' · '))}</span>
+            ${(it.risk_flags || []).map(f => `<span class="risk">${esc(f)}</span>`).join('')}
+          </div>
+        </div>`).join('');
+      document.querySelectorAll('.item').forEach(el => el.addEventListener('click', () => selectProblem(Number(el.dataset.id))));
+    }
+
+    async function selectProblem(id) {
+      const p = await api('/api/problems/' + id);
+      state.current = p;
+      renderList();
+      renderEditor(p);
+    }
+
+    function renderStmtHtml(text) {
+      return esc(text).replace(/!\[([^\]]*)\]\((\/images\/[A-Za-z0-9._-]+)\)/g, (_, alt, url) =>
+        `<img src="${url}" alt="${alt}" loading="lazy" />`);
+    }
+
+    function renderEditor(p) {
+      const original = p.translation;
+      const risks = (p.risk_flags || []).map(f => `<span class="risk">${esc(f)}</span>`).join(' ');
+      const pubHtml = (p.public_cases || []).map((c, i) => `
+        <div class="case-row">
+          <div><b>公开 #${i+1}</b></div>
+          <pre>${esc(c[0])}</pre><pre>${esc(c[1])}</pre>
+          <button type="button" onclick="delCase('public', ${i})">删</button>
+        </div>`).join('') || '<div style="color:var(--muted)">无公开样例</div>';
+      const privHtml = (p.private_cases || []).map((c, i) => `
+        <div class="case-row">
+          <div><b>私测 #${i+1}</b></div>
+          <pre>${esc(c[0])}</pre><pre>${esc(c[1])}</pre>
+          <button type="button" onclick="delCase('private', ${i})">删</button>
+        </div>`).join('') || '<div style="color:var(--bad)">无私有测试（无法直接发布）</div>';
+
+      $('editorArea').innerHTML = `
+        <div class="card">
+          <h2>
+            <span>#${p.id} · <code>${esc(p.slug)}</code> <span class="src-badge ${p.source_tag && p.source_tag.startsWith('自创') ? 'orig' : ''}">${esc(p.source_tag || '其他来源')}</span> ${risks}</span>
+            <span style="font-size:12px;color:var(--muted);font-weight:400">${esc(p.source)}</span>
+          </h2>
+          <div class="grid2">
+            <div class="field"><label>题目标题</label><input id="fTitle" value="${esc(p.title)}" /></div>
+            <div class="field"><label>标签（逗号分隔）</label><input id="fTags" value="${esc((p.tags || []).join(', '))}" /></div>
+          </div>
+          <div class="grid4">
+            <div class="field"><label>难度</label>
+              <select id="fDiff">
+                <option value="easy" ${p.difficulty==='easy'?'selected':''}>简单</option>
+                <option value="medium" ${p.difficulty==='medium'?'selected':''}>中等</option>
+                <option value="hard" ${p.difficulty==='hard'?'selected':''}>困难</option>
+              </select>
+            </div>
+            <div class="field"><label>评测模式</label>
+              <select id="fMode">
+                <option value="exact" ${p.judge_mode==='exact'?'selected':''}>精确比对</option>
+                <option value="float" ${p.judge_mode==='float'?'selected':''}>浮点误差</option>
+                <option value="spj" ${p.judge_mode==='spj'?'selected':''}>Special Judge</option>
+                <option value="functional" ${p.judge_mode==='functional'?'selected':''}>函数式评测</option>
+              </select>
+            </div>
+            <div class="field"><label>时限 (ms)</label><input id="fTime" type="number" value="${p.time_limit_ms}" /></div>
+            <div class="field"><label>内存 (MB)</label><input id="fMem" type="number" value="${p.memory_limit_mb}" /></div>
+          </div>
+          ${original ? `<div class="translation-info">本批热度第 ${esc(original.popularity_rank)} 名 · ${original.source_url.startsWith('https://atcoder.jp/') ? 'AtCoder' : 'Codeforces'} 通过人数 ${Number(original.solved_count).toLocaleString('zh-CN')} · ${esc(STATUS_CN[p.status])}</div><div class="parallel-text">` : ''}
+          <div class="field">
+            <label style="display:flex;justify-content:space-between;align-items:center">
+              <span>${original ? '中文译稿' : '题面正文（可在此直接汉化或精修）'}</span>
+              <button type="button" style="padding:2px 8px;font-size:11px" onclick="togglePreview()">${state.previewMode ? '切换编辑源码' : '切换阅读预览'}</button>
+            </label>
+            ${state.previewMode
+              ? `<div class="stmt-preview">${renderStmtHtml(p.statement)}</div>`
+              : `<textarea id="fStmt" rows="12" class="mono">${esc(p.statement)}</textarea>`}
+          </div>
+          ${original ? `<div class="field">
+            <label>英文原文 ·&nbsp;<a href="${esc(original.source_url)}" target="_blank" rel="noopener noreferrer">${esc(original.original_title)}</a></label>
+            <div lang="en" class="stmt-preview" id="originalStatement">${esc(original.original_statement)}</div>
+          </div></div>` : ''}
+          <div class="grid2">
+            <div class="field"><label>输入说明</label><textarea id="fIn" rows="2">${esc(p.input_description)}</textarea></div>
+            <div class="field"><label>输出说明</label><textarea id="fOut" rows="2">${esc(p.output_description)}</textarea></div>
+          </div>
+          <div class="grid2">
+            <div class="field"><label>数据约束</label><input id="fCon" value="${esc(p.constraints)}" /></div>
+            <div class="field"><label>审核备注</label><input id="fNote" value="${esc(p.note)}" placeholder="如：已汉化 / 缺图驳回 / 边界清晰" /></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>测试用例检查（公开 ${(p.public_cases||[]).length} 组 · 私有 ${(p.private_cases||[]).length} 组）</h2>
+          <div class="cases-grid">${pubHtml}${privHtml}</div>
+        </div>`;
+    }
+
+    window.togglePreview = () => {
+      if (!state.current) return;
+      if (!state.previewMode && $('fStmt')) state.current.statement = $('fStmt').value;
+      state.previewMode = !state.previewMode;
+      renderEditor(state.current);
+    };
+
+    window.delCase = (kind, idx) => {
+      if (!state.current) return;
+      if (kind === 'public') state.current.public_cases.splice(idx, 1);
+      else state.current.private_cases.splice(idx, 1);
+      renderEditor(state.current);
+      showToast('已移除该用例，记得保存或通过。');
+    };
+
+    function collectPayload(nextStatus) {
+      const p = state.current;
+      return {
+        title: $('fTitle').value.trim(),
+        difficulty: $('fDiff').value,
+        judge_mode: $('fMode').value,
+        time_limit_ms: Number($('fTime').value) || 2000,
+        memory_limit_mb: Number($('fMem').value) || 256,
+        tags: $('fTags').value.split(/[,，]/).map(s => s.trim()).filter(Boolean),
+        statement: $('fStmt') ? $('fStmt').value : p.statement,
+        input_description: $('fIn').value,
+        output_description: $('fOut').value,
+        constraints: $('fCon').value,
+        note: $('fNote').value.trim(),
+        public_cases: p.public_cases,
+        private_cases: p.private_cases,
+        status: nextStatus || p.status,
+        reviewer: $('reviewerInput').value.trim() || '管理员',
+      };
+    }
+
+    async function saveCurrent(nextStatus, advance = false) {
+      if (!state.current) return;
+      const curIdx = state.list.findIndex(x => x.id === state.current.id);
+      try {
+        const updated = await api(`/api/problems/${state.current.id}/review`, {
+          method: 'POST', body: JSON.stringify(collectPayload(nextStatus)),
+        });
+        state.current = updated;
+        showToast(nextStatus ? `已标记为「${STATUS_CN[nextStatus]}」` : '已保存修改');
+        await loadStats();
+        await loadList(false);
+        if (advance && state.list.length) {
+          const nextItem = state.list[Math.min(curIdx, state.list.length - 1)] || state.list[0];
+          await selectProblem(nextItem.id);
+        }
+      } catch (err) { showToast(err.message, true); }
+    }
+
+    function step(delta) {
+      if (!state.list.length) return;
+      const idx = state.current ? state.list.findIndex(x => x.id === state.current.id) : -1;
+      const next = state.list[Math.max(0, Math.min(state.list.length - 1, idx + delta))];
+      if (next) selectProblem(next.id);
+    }
+
+    $('btnApprove').onclick = () => saveCurrent('approved', true);
+    $('btnReject').onclick = () => saveCurrent('rejected', true);
+    $('btnNeedsEdit').onclick = () => saveCurrent('needs_edit', true);
+    $('btnSave').onclick = () => saveCurrent(null, false);
+
+    $('btnExportJson').onclick = () => { window.location.href = '/api/export?fmt=json'; };
+    $('btnExportZip').onclick = () => { window.location.href = '/api/export?fmt=zip'; };
+
+    async function batchReject(flag) {
+      if (!confirm(`确认将所有【待审核】且带「${flag}」标记的题目一键驳回？`)) return;
+      const res = await api('/api/batch-reject-risks', {
+        method: 'POST', body: JSON.stringify({ flag, reviewer: $('reviewerInput').value.trim() || '系统机筛' }),
+      });
+      showToast(`已批量驳回 ${res.affected} 道「${flag}」题`);
+      await loadStats(); await loadList(true);
+    }
+    $('btnRejectDup').onclick = () => batchReject('疑似正文重复');
+    $('btnRejectImg').onclick = () => batchReject('含图片链接');
+
+    let qTimer;
+    $('qInput').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(() => { state.page = 1; loadList(true); }, 250); });
+    for (const id of ['statusFilter', 'diffFilter', 'langFilter', 'sourceFilter', 'hideDup', 'noImg', 'onlyHasImg']) {
+      $(id).addEventListener('change', () => { state.page = 1; loadList(true); });
+    }
+    $('prevPage').onclick = () => { if (state.page > 1) { state.page--; loadList(true); } };
+    $('nextPage').onclick = () => { state.page++; loadList(true); };
+
+    document.addEventListener('keydown', e => {
+      const tag = (e.target && e.target.tagName) || '';
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+      const k = e.key.toLowerCase();
+      if (k === 'a') { e.preventDefault(); saveCurrent('approved', true); }
+      else if (k === 'r') { e.preventDefault(); saveCurrent('rejected', true); }
+      else if (k === 'e') { e.preventDefault(); saveCurrent('needs_edit', true); }
+      else if (k === 's') { e.preventDefault(); saveCurrent(null, false); }
+      else if (k === '[') { e.preventDefault(); step(-1); }
+      else if (k === ']') { e.preventDefault(); step(1); }
+    });
+
+    const query = new URLSearchParams(location.search);
+    $('qInput').value = query.get('q') || '';
+    const batch = query.get('batch');
+    if (Array.from($('hotTranslations').options).some(option => option.value === batch)) {
+      $('hotTranslations').value = batch;
+    }
+    $('hotTranslations').onchange = () => {
+      state.page = 1;
+      const url = new URL(location.href);
+      if ($('hotTranslations').value) url.searchParams.set('batch', $('hotTranslations').value);
+      else url.searchParams.delete('batch');
+      history.replaceState(null, '', url);
+      loadList(true);
+    };
+    (async () => { await loadStats(); await loadList(true); })();
+  </script>
+</body>
+</html>

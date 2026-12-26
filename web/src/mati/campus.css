@@ -274,3 +274,94 @@
 @media (min-width: 901px) {
   .cs-student-grid, .cs-teacher-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
 }
+
+/* 教师/超管顶层模块切换（与高校空间发丝线与品牌蓝保持一致） */
+.cs-section-nav {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  margin: 0 0 18px; padding: 0 18px;
+}
+.cs-section-nav button {
+  padding: 7px 16px; border: 1px solid var(--mt-blue-100); border-radius: 999px;
+  background: var(--mt-surface); color: var(--mt-muted); font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: border-color .15s, color .15s, background .15s;
+}
+.cs-section-nav button:hover { border-color: var(--mt-blue-300); color: var(--mt-blue-700); }
+.cs-section-nav button.is-active {
+  background: var(--mt-blue-700); border-color: var(--mt-blue-700); color: #fff;
+}
+
+/* 题库管理 & 超管账号管理 */
+.cs-manage-wrap { padding: 0 18px; }
+.cs-manage-card { border: 1px solid var(--mt-hair); border-radius: var(--mt-radius); overflow: hidden; }
+.cs-mgr-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.cs-mgr-search { min-width: 170px; max-width: 240px; padding: 6px 10px; font-size: 13px; }
+.cs-mgr-select { min-width: 112px; padding: 6px 10px; font-size: 13px; }
+.cs-mgr-check { font-size: 13px; color: var(--mt-muted); white-space: nowrap; }
+.cs-mgr-pad { padding: 18px; }
+.cs-mgr-title-cell { max-width: 280px; white-space: normal !important; }
+.cs-mgr-title-link { color: var(--mt-blue-900); font-weight: 600; text-decoration: none; display: block; }
+.cs-mgr-title-link:hover { text-decoration: underline; }
+.cs-mgr-subtags { display: block; font-size: 11px; color: var(--mt-muted); margin-top: 2px; }
+.cs-mgr-actions { display: flex; gap: 10px; align-items: center; }
+.cs-mgr-pager { border-top: 1px solid var(--mt-blue-100); border-bottom: none; }
+.cs-mgr-pager-btns { display: flex; gap: 8px; align-items: center; }
+.cs-muted-text { font-size: 12px; color: var(--mt-muted); }
+.cs-danger-link { color: var(--mt-bad) !important; }
+.cs-badge {
+  display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 600;
+  background: var(--mt-bg); color: var(--mt-blue-700); border: 1px solid var(--mt-blue-100);
+}
+.cs-badge--super { margin-left: 6px; background: #edf3fc; color: var(--mt-blue-900); border-color: var(--mt-blue-300); }
+.cs-role-select { min-width: 84px; padding: 3px 8px; font-size: 12px; }
+
+/* 加宽编辑模态（题目与测试点） */
+.mati .cs-modal--xl { width: min(760px, calc(100vw - 32px)); }
+.cs-form-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+.cs-mono-area { font-family: var(--mt-mono); font-size: 12px; }
+.cs-spj-box { padding: 10px 12px; margin-bottom: 12px; border: 1px solid var(--mt-blue-100); border-radius: 6px; background: var(--mt-bg); }
+.cs-tc-list { max-height: 240px; overflow-y: auto; margin-bottom: 16px; border: 1px solid var(--mt-blue-100); border-radius: 6px; }
+.cs-tc-form { padding-top: 12px; border-top: 1px solid var(--mt-blue-100); }
+.cs-tc-form h3 { margin: 0 0 10px; font-size: 14px; color: var(--mt-blue-900); }
+
+/* 批量导入题目引导与预检 */
+.cs-import-guide {
+  padding: 12px 14px; margin-bottom: 14px;
+  background: #f4f7fb; border: 1px solid var(--mt-blue-100); border-radius: var(--mt-radius);
+  font-size: 12px; color: var(--mt-ink);
+}
+.cs-import-guide-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 8px; color: var(--mt-blue-900);
+}
+.cs-import-tpls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--mt-muted); }
+.cs-import-rules { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: var(--mt-muted); line-height: 1.5; }
+.cs-import-rules b { color: var(--mt-ink); }
+.cs-import-rules code { font-family: var(--mt-mono); font-size: 11px; background: var(--mt-surface); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--mt-blue-100); color: var(--mt-blue-900); }
+.cs-import-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+.cs-import-tabs button {
+  padding: 6px 14px; border: 1px solid var(--mt-blue-100); border-radius: 6px;
+  background: var(--mt-surface); color: var(--mt-muted); font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.cs-import-tabs button.is-active { background: #edf3fc; border-color: var(--mt-blue-500); color: var(--mt-blue-900); }
+.cs-import-drop {
+  padding: 16px; margin-bottom: 12px; border: 1px dashed var(--mt-blue-300); border-radius: var(--mt-radius);
+  background: var(--mt-bg); text-align: center;
+}
+.cs-import-file-label { display: block; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--mt-blue-700); }
+.cs-import-file-label input[type="file"] { display: none; }
+.cs-import-paste-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 6px; }
+.cs-import-opts { display: flex; flex-wrap: wrap; gap: 16px; margin: 10px 0 14px; }
+.cs-import-preview { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--mt-blue-100); }
+.cs-import-summary {
+  display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 10px;
+  font-size: 13px; color: var(--mt-muted);
+}
+.cs-sum-ok b { color: var(--mt-ok); }
+.cs-sum-warn b { color: var(--mt-warn-ink); }
+.cs-sum-bad b { color: var(--mt-bad); }
+.cs-import-reason { white-space: normal !important; max-width: 240px; font-size: 12px; color: var(--mt-muted); }
+
+@media (max-width: 720px) {
+  .cs-section-nav, .cs-manage-wrap { padding: 0; }
+  .cs-form-grid2 { grid-template-columns: 1fr; }
+}

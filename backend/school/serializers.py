@@ -1,8 +1,9 @@
 from django.contrib.auth.password_validation import validate_password as django_validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
-from .judge_languages import LANGUAGES
+from .judge_languages import LANGUAGES, effective_limits
 from .models import Assignment, Classroom, HintRequest, Problem, Run, Submission, Tag, TestCase, User
+from .services import online_judge_enabled_for
 
 MAX_CODE_BYTES = 128 * 1024
 MAX_STDIN_CHARS = 64 * 1024
@@ -72,7 +73,7 @@ class HintInputSerializer(serializers.Serializer):
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ['id', 'username', 'first_name', 'role', 'is_staff']
+        fields = ['id', 'username', 'first_name', 'role', 'is_staff', 'is_superuser']
 
 
 class UserAdminSerializer(serializers.ModelSerializer):
@@ -144,17 +145,56 @@ class ProblemSerializer(serializers.ModelSerializer):
     private_test_count = serializers.SerializerMethodField()
     user_status = serializers.SerializerMethodField()
     online_judge_available = serializers.SerializerMethodField()
+    language_limits = serializers.SerializerMethodField()
+    owner_username = serializers.CharField(source='owner.username', read_only=True)
+    submission_count = serializers.SerializerMethodField()
+    accepted_count = serializers.SerializerMethodField()
+    pass_rate = serializers.SerializerMethodField()
 
     class Meta:
         model = Problem
         fields = ['id', 'slug', 'title', 'statement', 'input_description', 'output_description',
-                  'constraints', 'starter', 'kind', 'difficulty', 'tags', 'source', 'upstream_id', 'version',
-                  'time_limit_ms', 'memory_limit_mb', 'published', 'owner', 'online_judge_available',
-                  'samples', 'sample_count', 'private_test_count', 'user_status']
-        read_only_fields = ['owner', 'upstream_id', 'version', 'kind']
+                  'constraints', 'starter', 'kind', 'judge_mode', 'float_tolerance',
+                  'checker_code', 'checker_language', 'fail_fast', 'difficulty', 'tags', 'source',
+                  'upstream_id', 'version', 'time_limit_ms', 'memory_limit_mb', 'language_limits',
+                  'published', 'owner', 'owner_username', 'online_judge_available',
+                  'samples', 'sample_count', 'private_test_count', 'user_status',
+                  'submission_count', 'accepted_count', 'pass_rate']
+        read_only_fields = ['owner', 'owner_username', 'upstream_id', 'version', 'kind']
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        if not user or not user.is_authenticated or (not user.is_superuser and instance.owner_id != user.pk):
+            data.pop('checker_code', None)
+        return data
 
     def get_online_judge_available(self, obj):
-        return obj.kind == Problem.Kind.STDIO
+        return online_judge_enabled_for(obj)
+
+    def get_language_limits(self, obj):
+        return {
+            lang: dict(zip(('time_limit_ms', 'memory_limit_mb'),
+                           effective_limits(lang, obj.time_limit_ms, obj.memory_limit_mb)))
+            for lang in LANGUAGES
+        }
+
+    def get_submission_count(self, obj):
+        val = getattr(obj, '_submission_count', None)
+        return val if val is not None else obj.submissions.count()
+
+    def get_accepted_count(self, obj):
+        val = getattr(obj, '_accepted_count', None)
+        if val is not None:
+            return val
+        return obj.submissions.filter(status=Submission.Status.SUCCEEDED, verdict='AC').count()
+
+    def get_pass_rate(self, obj):
+        total = self.get_submission_count(obj)
+        if not total:
+            return None
+        return round(self.get_accepted_count(obj) * 100.0 / total, 1)
 
     def get_samples(self, obj):
         return PublicTestCaseSerializer(obj.cases.filter(is_public=True), many=True).data
@@ -197,7 +237,21 @@ class ProblemSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError('内存限制应为 16–1024 MB。')
         return value
 
+    def validate_checker_language(self, value):
+        if value not in LANGUAGES:
+            raise serializers.ValidationError('不支持该校验器语言。')
+        return value
+
+    def validate_float_tolerance(self, value):
+        if value <= 0 or value > 1:
+            raise serializers.ValidationError('浮点误差容忍度应在 (0, 1] 范围内。')
+        return value
+
     def validate(self, attrs):
+        judge_mode = attrs.get('judge_mode', self.instance.judge_mode if self.instance else Problem.JudgeMode.EXACT)
+        checker_code = attrs.get('checker_code', self.instance.checker_code if self.instance else '')
+        if judge_mode == Problem.JudgeMode.SPJ and not checker_code.strip():
+            raise serializers.ValidationError({'checker_code': 'Special Judge 模式必须提供校验器代码。'})
         published = attrs.get('published', self.instance.published if self.instance else False)
         if published:
             if self.instance is None:
@@ -231,7 +285,7 @@ class ProblemSerializer(serializers.ModelSerializer):
 class TestCaseSerializer(serializers.ModelSerializer):
     class Meta:
         model = TestCase
-        fields = ['id', 'problem', 'stdin', 'expected_stdout', 'position', 'is_public']
+        fields = ['id', 'problem', 'stdin', 'expected_stdout', 'position', 'is_public', 'subtask', 'score']
 
     def validate(self, attrs):
         if self.instance is not None:

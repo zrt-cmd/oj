@@ -4,7 +4,15 @@ export const schoolMode = import.meta.env.VITE_API_MODE === 'school';
 
 export type Role = 'student' | 'teacher';
 
-export type User = { id: number; username: string; first_name: string; role: Role; is_staff: boolean };
+export type User = {
+  id: number; username: string; first_name: string; role: Role;
+  is_staff: boolean; is_superuser?: boolean;
+};
+
+export type AdminUser = {
+  id: number; username: string; first_name: string; role: Role;
+  is_active: boolean; is_staff: boolean; is_superuser: boolean; date_joined: string;
+};
 
 export type Classroom = {
   id: number; name: string; teacher: number; join_code?: string; student_count: number;
@@ -15,21 +23,32 @@ export type ClassroomMember = { id: number; username: string; first_name: string
 export type SubmissionStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
 export type Verdict = 'AC' | 'WA' | 'TLE' | 'MLE' | 'RE' | 'OLE' | 'CE';
 export type Difficulty = 'easy' | 'medium' | 'hard';
+export type JudgeMode = 'exact' | 'float' | 'spj' | 'functional';
 export type ProblemState = 'solved' | 'attempted' | 'untried';
 
 export type Sample = { id: number; stdin: string; expected_stdout: string; position: number };
+export type TestCase = {
+  id: number; problem: number; stdin: string; expected_stdout: string;
+  position: number; is_public: boolean; subtask: string; score: number;
+};
 
 export type Problem = {
   id: number; slug: string; title: string; statement: string;
   input_description: string; output_description: string; constraints: string;
-  starter: string; kind: 'stdio' | 'paperleet'; difficulty: Difficulty;
+  starter: string; kind: 'stdio' | 'paperleet';
+  judge_mode?: JudgeMode; float_tolerance?: number;
+  checker_code?: string; checker_language?: string; fail_fast?: boolean;
+  difficulty: Difficulty;
   tags: string[]; source: string; upstream_id: string; version: number;
-  time_limit_ms: number; memory_limit_mb: number; published: boolean; owner: number;
+  time_limit_ms: number; memory_limit_mb: number;
+  language_limits?: Record<string, { time_limit_ms: number; memory_limit_mb: number }>;
+  published: boolean; owner: number; owner_username?: string;
   online_judge_available: boolean;
   samples: Sample[]; sample_count: number;
   // 只有题目拥有者或管理员拿得到私有测试数量，其他人是 null。
   private_test_count: number | null;
   user_status: ProblemState;
+  submission_count?: number; accepted_count?: number; pass_rate?: number | null;
 };
 
 export type Assignment = {
@@ -147,7 +166,7 @@ export async function api<T>(path: string, init: RequestInit = {}, fetcher: type
     response = await fetcher(path, {
       ...init, credentials: 'same-origin', redirect: 'error', cache: 'no-store',
       headers: {
-        'Content-Type': 'application/json',
+        ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
         ...(!['GET', 'HEAD', 'OPTIONS'].includes(method) ? { 'X-CSRFToken': csrfToken } : {}),
         ...init.headers,
       },

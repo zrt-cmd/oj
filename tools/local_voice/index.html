@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知环 Live · 实时音视频编程助教</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: radial-gradient(circle at 50% 28%, #13283d 0%, #0a1420 55%, #060b12 100%);
+    color: #e6f1fa;
+    font: 15px/1.6 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 22px;
+    border-bottom: 1px solid rgba(148, 197, 235, 0.14);
+    background: rgba(8, 17, 28, 0.65);
+    backdrop-filter: blur(12px);
+    z-index: 5;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand h1 { font-size: 18px; margin: 0; font-weight: 650; letter-spacing: 0.4px; }
+  #call-timer {
+    font-size: 12.5px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.15);
+    color: #7dd3fc;
+    font-variant-numeric: tabular-nums;
+  }
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #c7dceb;
+  }
+  .pill[data-tone="cloud"] { background: rgba(16, 185, 129, 0.16); border-color: rgba(52, 211, 153, 0.35); color: #6ee7b7; }
+  .pill[data-tone="warn"] { background: rgba(245, 158, 11, 0.18); border-color: rgba(251, 191, 36, 0.4); color: #fcd34d; }
+  .pill[data-tone="muted"] { color: #94aec2; }
+
+  .workspace {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    position: relative;
+  }
+  .stage {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    position: relative;
+    gap: 14px;
+  }
+  #orb {
+    width: min(300px, 64vw);
+    height: min(300px, 64vw);
+    display: block;
+  }
+  #status {
+    margin: 0;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    color: #bae6fd;
+    font-size: 14px;
+    text-align: center;
+    max-width: 560px;
+  }
+  #status[data-warn="1"] {
+    background: rgba(239, 68, 68, 0.2);
+    color: #fecaca;
+    border: 1px solid rgba(248, 113, 113, 0.35);
+  }
+  .caption-card {
+    width: min(640px, 92%);
+    min-height: 74px;
+    padding: 13px 18px;
+    border-radius: 16px;
+    background: rgba(15, 30, 48, 0.72);
+    border: 1px solid rgba(148, 197, 235, 0.16);
+    backdrop-filter: blur(10px);
+    text-align: center;
+  }
+  #caption-speaker {
+    display: block;
+    font-size: 12px;
+    color: #7dd3fc;
+    margin-bottom: 4px;
+    letter-spacing: 0.5px;
+  }
+  #caption-text {
+    margin: 0;
+    font-size: 15.5px;
+    color: #f1f8fd;
+    white-space: pre-wrap;
+    max-height: 110px;
+    overflow-y: auto;
+  }
+
+  /* Floating Picture-in-Picture live camera / screen preview */
+  #video-pip {
+    position: absolute;
+    top: 18px;
+    right: 20px;
+    width: min(300px, 40vw);
+    border-radius: 14px;
+    overflow: hidden;
+    background: #050a10;
+    border: 1px solid rgba(125, 211, 252, 0.38);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    z-index: 4;
+  }
+  #video-pip[hidden] { display: none; }
+  #preview-video {
+    width: 100%;
+    max-height: 200px;
+    object-fit: cover;
+    display: block;
+    background: #000;
+  }
+  .video-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    background: rgba(8, 17, 28, 0.9);
+    color: #93c5fd;
+  }
+  .video-bar button {
+    padding: 2px 8px;
+    font-size: 11.5px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #f1f5f9;
+    border: none;
+    cursor: pointer;
+  }
+
+  /* Slide-out Transcript & Text/Code Drawer */
+  #drawer {
+    width: 350px;
+    max-width: 92vw;
+    border-left: 1px solid rgba(148, 197, 235, 0.16);
+    background: rgba(9, 19, 31, 0.94);
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
+    gap: 10px;
+  }
+  #drawer[hidden] { display: none; }
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .drawer-head h2 { font-size: 15px; margin: 0; color: #dbeafe; }
+  #log {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 4px;
+  }
+  .msg {
+    padding: 8px 11px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .msg-me { background: rgba(14, 116, 144, 0.26); border: 1px solid rgba(56, 189, 248, 0.25); }
+  .msg-head { font-size: 11.5px; color: #7dd3fc; margin-bottom: 2px; }
+  .msg p { margin: 0; white-space: pre-wrap; }
+  #code-input, #draft {
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 197, 235, 0.22);
+    background: rgba(4, 10, 18, 0.85);
+    color: #e6f1fa;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 13.5px;
+  }
+  #code-input { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+  #chat-form { display: flex; gap: 8px; }
+  #chat-form button {
+    padding: 0 14px;
+    border-radius: 10px;
+    border: none;
+    background: #0284c7;
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* Bottom Call Dock (Doubao / ChatGPT Live Call style) */
+  .dock {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 16px 20px 22px;
+    background: rgba(6, 13, 22, 0.82);
+    border-top: 1px solid rgba(148, 197, 235, 0.14);
+    backdrop-filter: blur(12px);
+  }
+  .dock button, .drawer-head button {
+    font: inherit;
+    font-size: 14px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 197, 235, 0.22);
+    background: rgba(255, 255, 255, 0.08);
+    color: #e6f1fa;
+    cursor: pointer;
+    transition: transform 0.12s, background 0.15s, border-color 0.15s;
+  }
+  .drawer-head button { padding: 4px 10px; font-size: 12.5px; }
+  .dock button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.15); transform: translateY(-1px); }
+  .dock button:disabled { opacity: 0.4; cursor: default; transform: none; }
+  #btn-call {
+    background: #10b981;
+    border-color: #10b981;
+    color: #032016;
+    font-weight: 700;
+    padding: 11px 26px;
+  }
+  #btn-call[data-active="1"] {
+    background: #ef4444;
+    border-color: #ef4444;
+    color: #ffffff;
+  }
+  .dock button[data-active="1"]:not(#btn-call) {
+    background: rgba(56, 189, 248, 0.26);
+    border-color: #38bdf8;
+    color: #ffffff;
+  }
+  #btn-mute[data-muted="1"] {
+    background: rgba(245, 158, 11, 0.25);
+    border-color: #f59e0b;
+    color: #fde68a;
+  }
+  @media (max-width: 720px) {
+    #video-pip { width: 165px; top: 10px; right: 10px; }
+    #drawer { position: absolute; inset: 0 0 0 auto; z-index: 6; }
+  }
+</style>
+
+<header class="topbar">
+  <div class="brand">
+    <h1>知环 Live</h1>
+    <span id="call-timer">未通话</span>
+  </div>
+  <div class="badges">
+    <span class="pill" id="mode-badge">正在检测服务…</span>
+    <span class="pill" id="vision-badge">检测视觉能力…</span>
+    <span class="pill" id="quota-badge">额度读取中…</span>
+  </div>
+</header>
+
+<div class="workspace">
+  <section class="stage" aria-label="实时通话区">
+    <div id="video-pip" hidden>
+      <video id="preview-video" autoplay playsinline muted></video>
+      <div class="video-bar">
+        <span id="video-label">实时画面</span>
+        <button type="button" id="btn-close-video">关闭画面</button>
+      </div>
+    </div>
+
+    <canvas id="orb" width="360" height="360" aria-hidden="true"></canvas>
+    <p id="status" role="status">点击下方「开始实时通话」，就像打电话一样直接开口聊，随时可插话打断。</p>
+
+    <div class="caption-card" aria-live="polite">
+      <span id="caption-speaker">知环</span>
+      <p id="caption-text">你可以开启「共享屏幕」让我看着你的代码编辑器边看边聊，或开启「摄像头」展示草稿纸。</p>
+    </div>
+  </section>
+
+  <aside id="drawer" hidden aria-label="字幕记录与键盘输入">
+    <div class="drawer-head">
+      <h2>字幕记录与键盘输入</h2>
+      <button type="button" id="btn-clear">清空</button>
+    </div>
+    <div id="log" role="log"></div>
+    <textarea id="code-input" rows="3" maxlength="4000" placeholder="可选：粘贴出错代码或报错信息，语音或打字提问时自动附带…"></textarea>
+    <form id="chat-form">
+      <input id="draft" maxlength="800" placeholder="也可以直接打字发给知环…" autocomplete="off">
+      <button type="submit">发送</button>
+    </form>
+  </aside>
+</div>
+
+<footer class="dock" aria-label="通话控制栏">
+  <button type="button" id="btn-call" data-active="0">📞 开始实时通话</button>
+  <button type="button" id="btn-mute" disabled data-muted="0">🎙️ 静音</button>
+  <button type="button" id="btn-screen" data-active="0">🖥️ 共享屏幕</button>
+  <button type="button" id="btn-cam" data-active="0">📷 摄像头</button>
+  <button type="button" id="btn-drawer" data-active="0">💬 字幕与键盘</button>
+</footer>
+
+<canvas id="frame-canvas" hidden></canvas>
+<script type="module" src="/voice.js"></script>
+</html>

@@ -1,19 +1,20 @@
-from datetime import timedelta
 from django.core.management.base import BaseCommand
-from django.utils import timezone
-from school.models import HintRequest, Run, Submission
+from school.services import dispatch_pending_outbox, recover_expired_leases
 
 
 class Command(BaseCommand):
-    help = 'Mark stale queued/running jobs failed after worker/broker loss. Run only after checking worker health; never silently execute twice.'
+    help = 'Dispatch pending transactional outbox jobs and mark expired-lease/stale jobs failed.'
 
     def add_arguments(self, parser):
         parser.add_argument('--minutes', type=int, default=15)
+        parser.add_argument('--no-outbox', action='store_true', help='Skip pending outbox re-dispatch.')
 
     def handle(self, *args, **options):
-        cutoff = timezone.now() - timedelta(minutes=max(options['minutes'], 5))
-        total = 0
-        for model in (Submission, Run, HintRequest):
-            total += model.objects.filter(status__in=['queued', 'running'], updated_at__lt=cutoff).update(
-                status='failed', error='任务超时或工作进程中断，请重新提交。', updated_at=timezone.now())
+        if not options['no_outbox']:
+            stats = dispatch_pending_outbox()
+            if stats['dispatched'] or stats['failed']:
+                self.stdout.write(
+                    f"Outbox dispatched={stats['dispatched']} failed={stats['failed']}."
+                )
+        total = recover_expired_leases(stale_minutes=options['minutes'])
         self.stdout.write(f'Marked {total} stale jobs failed.')

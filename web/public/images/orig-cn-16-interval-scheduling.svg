@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 175" width="420" height="175" style="font-family:system-ui,-apple-system,PingFang SC,Microsoft YaHei,sans-serif;background:#f8fafd">
+<rect x="1" y="1" width="418" height="173" rx="10" fill="#f8fafd" stroke="#e4e9ef" stroke-width="1.5"/>
+<text x="16" y="24" font-size="13" font-weight="700" fill="#0e3477">最多不重叠活动数示例（答案 = 2）</text>
+<line x1="40" y1="142" x2="380" y2="142" stroke="#5b82a8" stroke-width="1.5"/>
+<line x1="40" y1="137" x2="40" y2="147" stroke="#5b82a8"/>
+<text x="40" y="162" text-anchor="middle" font-size="11" fill="#5b6b7a">1</text>
+<line x1="116" y1="137" x2="116" y2="147" stroke="#5b82a8"/>
+<text x="116" y="162" text-anchor="middle" font-size="11" fill="#5b6b7a">2</text>
+<line x1="192" y1="137" x2="192" y2="147" stroke="#5b82a8"/>
+<text x="192" y="162" text-anchor="middle" font-size="11" fill="#5b6b7a">3</text>
+<line x1="268" y1="137" x2="268" y2="147" stroke="#5b82a8"/>
+<text x="268" y="162" text-anchor="middle" font-size="11" fill="#5b6b7a">4</text>
+<line x1="344" y1="137" x2="344" y2="147" stroke="#5b82a8"/>
+<text x="344" y="162" text-anchor="middle" font-size="11" fill="#5b6b7a">5</text>
+<rect x="40" y="48" width="152" height="22" rx="5" fill="#e8f5ee" stroke="#1a7f4b" stroke-width="1.5"/>
+<text x="116.0" y="63" text-anchor="middle" font-size="11" font-weight="600" fill="#1a7f4b">[1, 3] ✓ 选中</text>
+<rect x="116" y="80" width="152" height="22" rx="5" fill="#fdecec" stroke="#b3261e" stroke-width="1.5"/>
+<text x="192.0" y="95" text-anchor="middle" font-size="11" font-weight="600" fill="#b3261e">[2, 4] × 重叠跳过</text>
+<rect x="192" y="110" width="152" height="22" rx="5" fill="#e8f5ee" stroke="#1a7f4b" stroke-width="1.5"/>
+<text x="268.0" y="125" text-anchor="middle" font-size="11" font-weight="600" fill="#1a7f4b">[3, 5] ✓ 端点相接可选</text>
+</svg>

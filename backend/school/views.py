@@ -3,7 +3,8 @@ import secrets
 import uuid
 from datetime import datetime, timedelta
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
-from django.db.models import Count, Q
+from django.db.models import Case, Count, FloatField, IntegerField, Q, Value, When
+from django.db.models.functions import Cast
 from django.db.models.functions import TruncDate
 from django.http import HttpResponse
 from django.middleware.csrf import get_token
@@ -14,6 +15,7 @@ from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -21,6 +23,7 @@ from rest_framework.views import APIView
 from .judge_languages import VERDICTS
 from .models import Assignment, Classroom, Enrollment, HintRequest, Problem, Run, Submission, TestCase, User
 from .permissions import IsSuperUser, TeacherWrites, is_teacher
+from .problem_import import ImportFormatError, build_template, load_rows_from_bytes, run_problem_import
 from .reports import assignment_results, assignment_results_csv
 from .serializers import (AssignmentSerializer, ClassroomSerializer, HintInputSerializer, HintSerializer,
                           ProblemSerializer, PublicTestCaseSerializer, RunInputSerializer, RunSerializer,
@@ -179,17 +182,28 @@ class ClassroomViewSet(viewsets.ModelViewSet):
 class ProblemViewSet(viewsets.ModelViewSet):
     serializer_class = ProblemSerializer
     permission_classes = [TeacherWrites]
-    http_method_names = ['get', 'post', 'patch', 'head', 'options']
+    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
     def get_queryset(self):
-        qs = visible_problems(self.request.user).prefetch_related('tags')
+        qs = visible_problems(self.request.user).select_related('owner').prefetch_related('tags')
         if not is_teacher(self.request.user) or self.action in ('random_problem', 'recommendation', 'tag_counts') or (
                 self.action in ('list', 'retrieve') and self.request.query_params.get('online') == '1'):
             # The online problem bank only exposes published, formally judgeable tasks.
             qs = qs.filter(published=True, kind=Problem.Kind.STDIO)
-        if self.action in ('update', 'partial_update') and not self.request.user.is_superuser:
+        if self.action in ('update', 'partial_update', 'destroy') and not self.request.user.is_superuser:
             qs = qs.filter(owner=self.request.user)
         params = self.request.query_params
+        if is_teacher(self.request.user) and self.action == 'list':
+            if params.get('mine') == '1':
+                qs = qs.filter(owner=self.request.user)
+            published_param = params.get('published')
+            if published_param in ('true', 'false'):
+                qs = qs.filter(published=(published_param == 'true'))
+            judge_mode = params.get('judge_mode')
+            if judge_mode:
+                if judge_mode not in Problem.JudgeMode.values:
+                    raise ValidationError({'judge_mode': '评测模式筛选无效。'})
+                qs = qs.filter(judge_mode=judge_mode)
         q = params.get('q', '').strip()
         if q:
             matches = Q(title__icontains=q) | Q(slug__icontains=q) | Q(statement__icontains=q)
@@ -206,6 +220,14 @@ class ProblemViewSet(viewsets.ModelViewSet):
         if tag:
             qs = qs.filter(tags__name__iexact=tag)
         qs = annotate_user_status(qs, self.request.user)
+        qs = qs.annotate(
+            _submission_count=Count('submissions', distinct=True),
+            _accepted_count=Count(
+                'submissions',
+                filter=Q(submissions__status=Submission.Status.SUCCEEDED, submissions__verdict='AC'),
+                distinct=True,
+            ),
+        )
         problem_status = params.get('status')
         if problem_status:
             if problem_status == 'solved':
@@ -216,7 +238,34 @@ class ProblemViewSet(viewsets.ModelViewSet):
                 qs = qs.filter(_has_submission=False)
             else:
                 raise ValidationError({'status': '题目状态筛选无效。'})
+
+        ordering = params.get('ordering', 'id')
+        if ordering == '-id':
+            return qs.distinct().order_by('-id')
+        if ordering in ('difficulty', '-difficulty'):
+            qs = qs.annotate(_diff_rank=Case(
+                When(difficulty='easy', then=Value(1)),
+                When(difficulty='medium', then=Value(2)),
+                When(difficulty='hard', then=Value(3)),
+                default=Value(4), output_field=IntegerField(),
+            ))
+            return qs.distinct().order_by('-_diff_rank' if ordering.startswith('-') else '_diff_rank', 'id')
+        if ordering in ('submissions', '-submissions'):
+            return qs.distinct().order_by('-_submission_count' if ordering.startswith('-') else '_submission_count', 'id')
+        if ordering in ('pass_rate', '-pass_rate'):
+            qs = qs.annotate(_pass_rate=Case(
+                When(_submission_count__gt=0, then=Cast('_accepted_count', FloatField()) / Cast('_submission_count', FloatField())),
+                default=Value(-1.0), output_field=FloatField(),
+            ))
+            return qs.distinct().order_by('-_pass_rate' if ordering.startswith('-') else '_pass_rate', 'id')
         return qs.distinct().order_by('id')
+
+    def destroy(self, request, *args, **kwargs):
+        problem = self.get_object()
+        if problem.submissions.exists() or problem.assignments.exists():
+            raise ValidationError({'detail': '该题目已有提交或作业引用，不能删除；请改为下架。'})
+        problem.delete()
+        return Response(status=204)
 
     @action(detail=False, methods=['get'], url_path='random')
     def random_problem(self, request):
@@ -248,6 +297,52 @@ class ProblemViewSet(viewsets.ModelViewSet):
         problem = self.get_object()
         cases = problem.cases.filter(is_public=True)
         return Response(PublicTestCaseSerializer(cases, many=True).data)
+
+    @action(detail=False, methods=['get'], url_path='import-template')
+    def import_template(self, request):
+        if not is_teacher(request.user):
+            raise PermissionDenied('仅教师或管理员可下载导入模板。')
+        fmt = request.query_params.get('fmt', 'json')
+        try:
+            payload, content_type, filename = build_template(fmt)
+        except ImportFormatError as exc:
+            raise ValidationError({'fmt': str(exc)})
+        response = HttpResponse(payload, content_type=content_type)
+        response['Content-Disposition'] = f'attachment; filename="{filename}"'
+        return response
+
+    @action(detail=False, methods=['post'], url_path='import', parser_classes=[MultiPartParser, FormParser, JSONParser])
+    def import_problems(self, request):
+        if not is_teacher(request.user):
+            raise PermissionDenied('仅教师或管理员可批量导入题目。')
+
+        def parse_flag(val, default=False):
+            if isinstance(val, bool):
+                return val
+            if val is None:
+                return default
+            return str(val).strip().lower() in ('1', 'true', 'yes', 'on')
+
+        dry_run = parse_flag(request.data.get('dry_run'), True)
+        update = parse_flag(request.data.get('update'), False)
+        publish = parse_flag(request.data.get('publish'), False)
+
+        uploaded = request.FILES.get('file')
+        try:
+            if uploaded is not None:
+                rows = load_rows_from_bytes(uploaded.read(), filename=uploaded.name, fmt=str(request.data.get('format') or ''))
+            else:
+                content = request.data.get('content')
+                if not isinstance(content, str) or not content.strip():
+                    raise ValidationError({'content': '请上传题目文件或粘贴导入内容。'})
+                fmt = str(request.data.get('format') or 'json')
+                rows = load_rows_from_bytes(content.encode('utf-8'), fmt=fmt)
+            result = run_problem_import(
+                rows, owner=request.user, dry_run=dry_run, update=update, publish=publish,
+            )
+        except ImportFormatError as exc:
+            raise ValidationError({'detail': str(exc)})
+        return Response(result, status=status.HTTP_200_OK if dry_run else status.HTTP_201_CREATED)
 
 
 class TestCaseViewSet(viewsets.ModelViewSet):

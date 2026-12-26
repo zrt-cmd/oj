@@ -25,6 +25,9 @@ web/playwright-report/
 *.db-*
 # Restricted pilot pack: private tests/reference/wrong must stay outside the repository.
 pilot_pack*.json
+problem_packs/
+tools/problem_review/*.db
+tools/problem_review/*.db-*
 web/.esbuild-tmp/
 web/e2e/.auth/
 

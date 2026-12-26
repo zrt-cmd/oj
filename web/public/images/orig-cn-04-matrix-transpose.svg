@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 180" width="390" height="180" style="font-family:system-ui,-apple-system,PingFang SC,Microsoft YaHei,sans-serif;background:#f8fafd">
+<rect x="1" y="1" width="388" height="178" rx="10" fill="#f8fafd" stroke="#e4e9ef" stroke-width="1.5"/>
+<text x="16" y="24" font-size="13" font-weight="700" fill="#0e3477">矩阵转置示例：行与列互换</text>
+<rect x="28" y="48" width="40" height="36" rx="6" fill="#edf3fc" stroke="#5b82a8"/>
+<text x="48" y="71" text-anchor="middle" font-size="14" font-weight="700" fill="#0e3477">1</text>
+<rect x="74" y="48" width="40" height="36" rx="6" fill="#edf3fc" stroke="#5b82a8"/>
+<text x="94" y="71" text-anchor="middle" font-size="14" font-weight="700" fill="#0e3477">2</text>
+<rect x="120" y="48" width="40" height="36" rx="6" fill="#edf3fc" stroke="#5b82a8"/>
+<text x="140" y="71" text-anchor="middle" font-size="14" font-weight="700" fill="#0e3477">3</text>
+<rect x="28" y="90" width="40" height="36" rx="6" fill="#e8f5ee" stroke="#5b82a8"/>
+<text x="48" y="113" text-anchor="middle" font-size="14" font-weight="700" fill="#0e3477">4</text>
+<rect x="74" y="90" width="40" height="36" rx="6" fill="#e8f5ee" stroke="#5b82a8"/>
+<text x="94" y="113" text-anchor="middle" font-size="14" font-weight="700" fill="#0e3477">5</text>
+<rect x="120" y="90" width="40" height="36" rx="6" fill="#e8f5ee" stroke="#5b82a8"/>
+<text x="140" y="113" text-anchor="middle" font-size="14" font-weight="700" fill="#0e3477">6</text>
+<text x="95" y="148" text-anchor="middle" font-size="12" fill="#5b6b7a">原矩阵 (2×3)</text>
+<path d="M185 88 L235 88" stroke="#16467c" stroke-width="2.5" marker-end="url(#arr)"/>
+<defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#16467c"/></marker></defs>
+<rect x="258" y="36" width="40" height="32" rx="6" fill="#edf3fc" stroke="#5b82a8"/>
+<text x="278" y="57" text-anchor="middle" font-size="14" font-weight="700" fill="#0e3477">1</text>
+<rect x="304" y="36" width="40" height="32" rx="6" fill="#e8f5ee" stroke="#5b82a8"/>
+<text x="324" y="57" text-anchor="middle" font-size="14" font-weight="700" fill="#0e3477">4</text>
+<rect x="258" y="74" width="40" height="32" rx="6" fill="#edf3fc" stroke="#5b82a8"/>
+<text x="278" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#0e3477">2</text>
+<rect x="304" y="74" width="40" height="32" rx="6" fill="#e8f5ee" stroke="#5b82a8"/>
+<text x="324" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#0e3477">5</text>
+<rect x="258" y="112" width="40" height="32" rx="6" fill="#edf3fc" stroke="#5b82a8"/>
+<text x="278" y="133" text-anchor="middle" font-size="14" font-weight="700" fill="#0e3477">3</text>
+<rect x="304" y="112" width="40" height="32" rx="6" fill="#e8f5ee" stroke="#5b82a8"/>
+<text x="324" y="133" text-anchor="middle" font-size="14" font-weight="700" fill="#0e3477">6</text>
+<text x="302" y="164" text-anchor="middle" font-size="12" fill="#5b6b7a">转置矩阵 (3×2)</text>
+</svg>

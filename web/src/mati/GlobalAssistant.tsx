@@ -176,7 +176,9 @@ export default function GlobalAssistant({ page, open, setOpen, blocked, attachme
       <small>当前页面 · {page}</small>{attachment && <button type="button" className="zh-attachment" aria-label="移除附带内容" onClick={clearAttachment}>已附{attachment.kind} <X size={12}/></button>}
       <textarea ref={draftBox} rows={2} value={draft} aria-label="给知环发消息" placeholder="问知环…" onChange={e=>setDraft(e.target.value)}
         onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing&&e.nativeEvent.keyCode!==229){e.preventDefault();send();}}}/>
-      <div className="zh-tools"><small>本地导览 · AI 未接入</small><button type="submit" aria-label="发送消息" disabled={!draft.trim()&&!attachment}><ArrowUp size={17}/></button></div>
+      <div className="zh-tools"><small>本地导览</small>
+        {["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname) &&
+          <a href="http://127.0.0.1:8791/" target="_blank" rel="noopener noreferrer">本机语音试聊 ↗</a>}<button type="submit" aria-label="发送消息" disabled={!draft.trim()&&!attachment}><ArrowUp size={17}/></button></div>
     </form>
   </aside>;
 }

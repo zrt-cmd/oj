@@ -30,7 +30,8 @@ MIDDLEWARE = [
 ROOT_URLCONF = 'config.urls'
 WSGI_APPLICATION = 'config.wsgi.application'
 TEMPLATES = [{
-    'BACKEND': 'django.template.backends.django.DjangoTemplates', 'DIRS': [], 'APP_DIRS': True,
+    'BACKEND': 'django.template.backends.django.DjangoTemplates',
+    'DIRS': [BASE_DIR / 'templates'], 'APP_DIRS': True,
     'OPTIONS': {'context_processors': [
         'django.template.context_processors.request', 'django.contrib.auth.context_processors.auth',
         'django.contrib.messages.context_processors.messages',
@@ -60,6 +61,7 @@ TIME_ZONE = 'Asia/Shanghai'
 USE_TZ = True
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATICFILES_DIRS = [('brand', REPO_DIR / 'web' / 'public' / 'brand')]
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
@@ -113,6 +115,9 @@ def _positive_int_env(name, default):
 
 MAX_UNFINISHED_SUBMISSIONS = _positive_int_env('MAX_UNFINISHED_SUBMISSIONS', 5)
 MAX_UNFINISHED_RUNS = _positive_int_env('MAX_UNFINISHED_RUNS', 3)
+JUDGE_LEASE_SECONDS = _positive_int_env('JUDGE_LEASE_SECONDS', 180)
+OUTBOX_MAX_ATTEMPTS = _positive_int_env('OUTBOX_MAX_ATTEMPTS', 5)
+PAPERLEET_ONLINE_JUDGE_ENABLED = os.getenv('PAPERLEET_ONLINE_JUDGE_ENABLED', '0') == '1'
 AI_PROVIDER = os.getenv('AI_PROVIDER', 'disabled')
 AI_BASE_URL = os.getenv('AI_BASE_URL', '')
 AI_API_KEY = os.getenv('AI_API_KEY', '')

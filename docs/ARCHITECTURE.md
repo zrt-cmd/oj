@@ -34,7 +34,7 @@ flowchart LR
 
 教学工作台支持登录、角色区分、班级创建/加入、作业发布与查询、题库搜索/难度/标签/个人状态筛选、公开样例、自定义运行、正式提交与历史、个人进度、教师成绩汇总与 CSV、状态轮询，以及默认关闭的 AI 提示接口。
 
-正式服务端判题支持 Python 3、C、C++、Java、JavaScript（Node.js）、TypeScript、Go、Rust、C# 和 Kotlin 的单文件标准输入输出题。各语言共享题目测试数据和题目配置的执行时限、内存限制。公开样例与私有测试分离，已发布题目必须保留至少一组私有测试。测试数据保存在服务端并冻结进提交快照；浏览器无法直接修改正式判题结果。
+正式服务端判题支持 Python 3、C、C++、Java、JavaScript（Node.js）、TypeScript、Go、Rust、C# 和 Kotlin 的单文件标准输入输出题，以及可信函数式评测模式（`judge_mode=functional`，参考解与断言留在受信任 Worker 侧，沙箱仅运行最小化函数调用器）。各语言按 `judge_languages.py` 中的时限/内存倍率折算实际限制，支持 `exact`（精确文本）、`float`（浮点误差）、`spj`（独立沙箱 Special Judge）和子任务部分分（`subtask`/`score`）以及 `fail_fast`。公开样例与私有测试分离，已发布题目必须保留至少一组私有测试。测试数据与校验器代码保存在服务端并冻结进提交快照；浏览器无法直接修改正式判题结果。
 
 独立运行使用 `Run` 记录和同一隔离沙箱：公开样例可显示是否匹配，自定义输入只显示真实输出与资源信息，不写正式提交历史、个人进度或作业成绩。
 
@@ -58,9 +58,9 @@ PaperLeet 论文练习依赖函数式 pytest/PyTorch 检查，首版仅保留原
 
 作业成绩按学生 × 题目聚合：属于该作业的任意一次 `succeeded + AC` 计通过 1 题，分数为通过题数 / 题目数 × 100（两位小数）。出现排队/评测中或服务失败时标记待核查。教师汇总只读正式提交记录；CSV 与 JSON 复用同一行数据，并对以公式字符开头的单元格做中和。
 
-数据库提交与 broker 投递目前不是一个分布式事务。该骨架显式记录投递失败；在提交已提交、进程却尚未投递时意外退出，任务可能停在 queued。`recover_tasks` 可标记陈旧任务失败；更高可靠性要求应增加事务 outbox、定期补投与执行租约，不能声称已有 exactly-once 保证。
+事务提交同时写入 `TaskOutbox` 表；API 进程在提交后投递前崩溃时，可由 `recover_tasks` 或周期任务 `maintain_judge_reliability` 补投待发记录。Worker 领取任务时写入执行租约（`lease_owner`/`lease_expires_at`）并在多用例评测间隙续租；进程被强杀导致租约过期后，`recover_tasks` / `maintain_judge_reliability` 自动将其标记为失败，避免静默重复执行。自动任务重试与 AI 计费重试仍保持关闭。
 
-Worker 被强制杀死时可能保留 running；管理员确认状态后运行 `recover_tasks`，用户再新建提交。自动任务重试尚未开启，避免重复执行；AI 计费请求也不自动重试。
+目标 Linux 环境的沙箱隔离复验和并发压测分别使用 `scripts/verify_judge_isolation.py` 与 `scripts/load_test_judge.py`。
 
 ## 权限与安全边界
 

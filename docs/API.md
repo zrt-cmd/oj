@@ -7,7 +7,7 @@
 ## 会话与账号
 
 - `GET /api/health`：服务存活与模式。不是完整判题可用性或容量证明。
-- `GET /api/v1/session/`：`user`（可为 null）与 `csrfToken`。
+- `GET /api/v1/session/`：`user`（可为 null，包含 `is_staff`/`is_superuser`）与 `csrfToken`。
 - `POST /api/v1/login/`：`username`、`password`；成功后返回新的 CSRF token。
 - `POST /api/v1/logout/`：退出。
 - `POST /api/v1/password/`：本人修改密码，body `current_password`、`new_password`。当前密码错误或新密码未通过 Django 密码校验返回 400；成功后会话保持。
@@ -31,11 +31,14 @@
 - `GET /api/v1/problems/`：可见题目列表。
   - 学生只看到 `published=true` 且 `kind=stdio` 的正式在线题；
   - 教师看到自己创建的全部题目以及所有已发布的题；
-  - 查询参数：`q`（题名/题面/slug 模糊搜索）、`difficulty=easy|medium|hard`、`tag=标签名`、`status=solved|attempted|untried`、`page`。
-- `GET /api/v1/problems/{id}/`：题目详情。
+  - 查询参数：`q`（题名/题面/slug/题号模糊搜索）、`difficulty=easy|medium|hard`、`tag=标签名`、`status=solved|attempted|untried`、`ordering=id|-id|difficulty|-difficulty|pass_rate|-pass_rate|submissions|-submissions`、`page`；教师/管理员列表还支持 `mine=1`、`published=true|false`、`judge_mode=exact|float|spj|functional`。
+- `GET /api/v1/problems/{id}/`：题目详情（含 `submission_count`、`accepted_count`、`pass_rate`、`owner_username`）。
 - `GET /api/v1/problems/{id}/samples/`：只返回公开样例（`is_public=true`）。
 - `POST /api/v1/problems/`：教师创建 stdio 题，`owner` 由服务端写入。新题必须先保存为未发布，再添加私有测试后发布。
 - `PATCH /api/v1/problems/{id}/`：题目拥有者或管理员修改；不能修改 `kind`、`version`、`owner`、`upstream_id`。
+- `DELETE /api/v1/problems/{id}/`：题目拥有者或管理员删除未被引用的题；已有提交或作业引用时返回 400 并引导改为下架。
+- `GET /api/v1/problems/import-template/?fmt=json|jsonl|csv`：教师或管理员下载标准导入模板（CSV 带 UTF-8 BOM）。
+- `POST /api/v1/problems/import/`：教师或管理员批量导入题目（支持 `multipart/form-data` 上传 `file` 或 JSON 传入 `format` + `content`），参数 `dry_run`（默认 `true` 预检不写库）、`update`（覆盖已有，普通教师仅允许覆盖本人题目，超管可覆盖全校）、`publish`（仅含 ≥ 1 组私有测试的题自动发布）。返回汇总与逐条预检/导入诊断。
 
 题目字段：
 
@@ -53,6 +56,7 @@
 ```
 
 - `tags` 为字符串数组，最多 10 个，每个 1–30 字符；服务端按不区分大小写去重。
+- 评测扩展字段：`judge_mode`（`exact`/`float`/`spj`/`functional`，默认 `exact`）、`float_tolerance`（浮点误差容忍度，默认 `1e-6`）、`checker_language`、`checker_code`（仅题目拥有者或管理员可见，绝不下发学生）、`fail_fast`（默认 `false`）、`language_limits`（按语言倍率折算后的实际时限与内存只读表）。
 - `samples`/`sample_count` 只包含公开样例；`private_test_count` 仅题目拥有者或管理员可见，其他用户为 `null`。
 - `user_status` 由服务端根据本人正式提交聚合：`solved`（存在 `succeeded + AC`）、`attempted`（有正式提交但未 AC）、`untried`。样例运行、自由运行和历史未评记录不计入。
 - 创建/修改题面、输入输出说明、约束、模板、难度、限制、来源、公开状态或任一测试数据时，`version` 自动加 1；已有正式提交的快照与历史结果不变。
@@ -62,7 +66,7 @@
 
 - `/api/v1/test-cases/`：GET 列表、POST 创建；`PATCH/DELETE /api/v1/test-cases/{id}/`。
 - 只有题目拥有者或管理员可读写；学生列表恒为空且详情 404。支持 `?problem={id}` 过滤。
-- 字段：`id`、`problem`、`stdin`、`expected_stdout`、`position`、`is_public`。
+- 字段：`id`、`problem`、`stdin`、`expected_stdout`、`position`、`is_public`、`subtask`（子任务名，空表示普通分组）、`score`（子任务/用例分值，0 表示仅按通过数统计）。
 - 公开样例与私有测试严格分离；公开样例通过题目 `samples` 字段或 samples 路由下发，私有输入/期望输出绝不下发学生 API。
 - 不能把测试数据移动到其他题目；每次增删改都会提升所属题目的 `version`。
 - `stdin`/`expected_stdout` 各不超过 64 KB。
@@ -145,7 +149,7 @@ CSV 首列为用户名、姓名为第二列，随后每题一列，最后三列�
 - `status`：`queued`、`running`、`succeeded`、`failed`、`cancelled`。
 - `succeeded` 时 `verdict` 为 `AC`、`WA`、`TLE`、`MLE`、`RE`、`OLE` 或 `CE`（编译错误）。`CE` 的正式报告没有逐例结果，编译诊断可用运行接口查看。
 - `failed` 是服务故障/沙箱未知状态，不伪装为 WA 或 AC；未知沙箱状态、内部错误、格式异常都归为 `failed`。
-- `report` 只含安全摘要：题目 slug、语言、源码 hash、题目版本、限制、逐例通过状态/结论/耗时/内存，不含私有输入、期望输出、原始 stdout/stderr、内部路径。
+- `report` 只含安全摘要：题目 slug、语言、`judge_mode`、源码 hash、题目版本、基础及语言折算后限制、逐例通过状态/结论/耗时/内存，不含私有输入、期望输出、原始 stdout/stderr、内部路径。配置了子任务/分值时额外包含 `score`、`max_score` 和 `subtasks`。
 
 历史与筛选：
 
@@ -191,4 +195,6 @@ CSV 首列为用户名、姓名为第二列，随后每题一列，最后三列�
 
 - `MAX_UNFINISHED_SUBMISSIONS`：每用户未完成正式提交上限，默认 5。
 - `MAX_UNFINISHED_RUNS`：每用户未完成运行任务上限，默认 3。
+- `JUDGE_LEASE_SECONDS`：Worker 执行租约时长（秒），默认 180；`OUTBOX_MAX_ATTEMPTS`：事务 Outbox 最大补投次数，默认 5。
+- `PAPERLEET_ONLINE_JUDGE_ENABLED`：是否开启 PaperLeet 可信函数式在线评测（默认 `0`；需沙箱具备对应 Python/PyTorch 运行时）。
 - 正式教育数据（账号、私有题包、参考程序）按受限方式交接，不进入前端资源或公开仓库。

@@ -1,6 +1,6 @@
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin
-from .models import Assignment, Classroom, Enrollment, HintRequest, Problem, Run, Submission, Tag, TestCase, User
+from .models import Assignment, Classroom, Enrollment, HintRequest, Problem, Run, Submission, Tag, TaskOutbox, TestCase, User
 
 
 class SuperuserOnlyAdmin(admin.ModelAdmin):
@@ -32,18 +32,19 @@ class SchoolUserAdmin(SuperuserOnlyAdmin, UserAdmin):
 class TestCaseInline(admin.TabularInline):
     model = TestCase
     extra = 0
-    fields = ['stdin', 'expected_stdout', 'position', 'is_public']
+    fields = ['stdin', 'expected_stdout', 'position', 'is_public', 'subtask', 'score']
 
 
 @admin.register(Problem)
 class ProblemAdmin(admin.ModelAdmin):
-    list_display = ['slug', 'title', 'difficulty', 'kind', 'version', 'published']
-    list_filter = ['difficulty', 'kind', 'published']
+    list_display = ['slug', 'title', 'difficulty', 'kind', 'judge_mode', 'version', 'published']
+    list_filter = ['difficulty', 'kind', 'judge_mode', 'published']
     search_fields = ['title', 'slug']
     filter_horizontal = ['tags']
     inlines = [TestCaseInline]
     fields = ['slug', 'title', 'statement', 'input_description', 'output_description', 'constraints',
-              'starter', 'kind', 'difficulty', 'tags', 'source', 'upstream_id', 'version',
+              'starter', 'kind', 'judge_mode', 'float_tolerance', 'checker_language', 'checker_code',
+              'fail_fast', 'difficulty', 'tags', 'source', 'upstream_id', 'version',
               'time_limit_ms', 'memory_limit_mb', 'published', 'owner']
     readonly_fields = ['version', 'owner']
 
@@ -151,3 +152,10 @@ class EnrollmentAdmin(SuperuserOnlyAdmin):
 @admin.register(Assignment)
 class AssignmentAdmin(SuperuserOnlyAdmin):
     list_display = ['title', 'classroom', 'published', 'due_at', 'created_at']
+
+
+@admin.register(TaskOutbox)
+class TaskOutboxAdmin(SuperuserOnlyAdmin):
+    list_display = ['id', 'task_name', 'queue', 'object_id', 'status', 'attempts', 'updated_at']
+    list_filter = ['status', 'queue']
+    readonly_fields = [field.name for field in TaskOutbox._meta.fields]

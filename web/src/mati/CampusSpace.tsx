@@ -9,6 +9,8 @@ import { ApiError } from "../school/api";
 import { EmptyState, ErrorState, Forbidden, Skeleton } from "./States";
 import { cell, type Tone } from "../school/status";
 import { usePolling } from "../school/usePoll";
+import ProblemManager from "./ProblemManager";
+import AdminUsersPanel from "./AdminUsersPanel";
 import "./campus.css";
 
 /* ---------- 数据加载：状态四件套统一入口 ---------- */
@@ -167,7 +169,8 @@ export default function CampusSpace({ user: me, onLogin }: { user: User | null; 
     </section>
   );
 
-  const isTeacher = me.role === "teacher";
+  const isSuper = Boolean(me.is_superuser);
+  const isTeacher = me.role === "teacher" || isSuper;
   return (
     <section className="mt-band cs-space" aria-label="高校空间">
       <header className="cs-hero">
@@ -178,10 +181,12 @@ export default function CampusSpace({ user: me, onLogin }: { user: User | null; 
           </div>
           <p className="cs-hero-slogan">教与学，同环而行。</p>
           <p className="cs-head-sub">
-            <span className="mt-chip">{isTeacher ? "教师视图" : "学生视图"}</span>
-            <span>{isTeacher
-              ? `Hi，${me.first_name}。管班级、布作业、看成绩——你的教学工作台已就绪。`
-              : `Hi，${me.first_name}。入班、选题、写代码——每一环都算数。`}</span>
+            <span className="mt-chip">{isSuper ? "超级管理员" : isTeacher ? "教师视图" : "学生视图"}</span>
+            <span>{isSuper
+              ? `Hi，${me.first_name || me.username}。管理全校班级、题库与账号——平台管理台已就绪。`
+              : isTeacher
+              ? `Hi，${me.first_name || me.username}。管班级、布作业、建题库、看成绩——你的教学工作台已就绪。`
+              : `Hi，${me.first_name || me.username}。入班、选题、写代码——每一环都算数。`}</span>
           </p>
         </div>
       </header>
@@ -383,7 +388,11 @@ const TABS = [
 ] as const;
 type TabKey = typeof TABS[number]["key"];
 
+type WorkspaceSection = "teaching" | "problems" | "users";
+
 function TeacherView({ me }: { me: User }) {
+  const isSuper = Boolean(me.is_superuser);
+  const [section, setSection] = useState<WorkspaceSection>("teaching");
   const classrooms = useLoad(() => listClassrooms(), [me.id]);
   const assignments = useLoad(() => listAssignments(), [me.id]);
   const overview = useLoad(teacherOverview, [me.id]);
@@ -396,7 +405,7 @@ function TeacherView({ me }: { me: User }) {
 
   const refreshCounts = () => { classrooms.refresh(); overview.refresh(); };
   const refreshWork = () => { assignments.refresh(); overview.refresh(); };
-  usePolling(true, overview.refresh, 5000);
+  usePolling(section === "teaching", overview.refresh, 5000);
 
   function onTabKey(e: KeyboardEvent<HTMLDivElement>) {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
@@ -416,7 +425,32 @@ function TeacherView({ me }: { me: User }) {
       { label: "待核查", icon: "review", value: overview.data?.needs_review_count ?? null, title: "评测中或服务失败、需人工确认的作业学生行数",
         error: overview.phase === "error" ? overview.message : undefined, onRetry: () => void overview.reload() },
     ]} />
-    <div className="cs-teacher-grid">
+
+    <nav className="cs-section-nav" aria-label="管理模块切换">
+      <button type="button" className={section === "teaching" ? "is-active" : ""} onClick={() => setSection("teaching")}>班级与作业</button>
+      <button type="button" className={section === "problems" ? "is-active" : ""} onClick={() => setSection("problems")}>题库管理</button>
+      {isSuper && (
+        <button type="button" className={section === "users" ? "is-active" : ""} onClick={() => setSection("users")}>账号管理</button>
+      )}
+    </nav>
+
+    {section === "problems" && (
+      <div className="cs-manage-wrap">
+        <div className="mt-card cs-manage-card">
+          <ProblemManager user={me} />
+        </div>
+      </div>
+    )}
+
+    {section === "users" && isSuper && (
+      <div className="cs-manage-wrap">
+        <div className="mt-card cs-manage-card">
+          <AdminUsersPanel user={me} />
+        </div>
+      </div>
+    )}
+
+    {section === "teaching" && <div className="cs-teacher-grid">
       <aside className="cs-side" aria-label="班级选择">
         <div className="mt-sec-h"><h2>班级</h2><button className="mt-btn mt-btn-pill cs-btn-sm" onClick={() => setCreating(true)}>新建班级</button></div>
         <Inline kind="ok" text={notice} />
@@ -469,7 +503,7 @@ function TeacherView({ me }: { me: User }) {
               </div>
             </>}
       </div>
-    </div>
+    </div>}
     {creating && <CreateClassroomModal onClose={() => setCreating(false)} onCreated={classroom => {
       setCreating(false); setPicked(classroom.id); setTab("members");
       setNotice(`已创建「${classroom.name}」。`); refreshCounts();

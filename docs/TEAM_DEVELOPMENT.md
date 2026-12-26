@@ -1,5 +1,11 @@
 # 团队开发指南
 
+## 热门英文题翻译审核
+
+在独立审核台的批次下拉框选择 [热门英译中第一批](http://127.0.0.1:8787/?batch=cf-hot-3000) 或 [热门英译中第二批](http://127.0.0.1:8787/?batch=hot-2000)。列表接口 `GET /api/problems` 的 `batch` 参数分别为 `cf-hot-3000` 和 `hot-2000`，可与审核状态、来源、难度和关键词组合使用。批次内按选题时的通过人数降序排列。第一批来自 Codeforces，第二批根据 Codeforces 和 AtCoder Problems 的通过人数合并排序。题目详情的 `translation` 字段保存原题链接、英文标题、英文正文、通过人数及批次排名。
+
+中文稿沿用原审核记录的题号和测试数据。审核时请对照右侧英文原文核实变量、上下标、数据范围、输出字面量及样例。审核保存只修改中文稿，独立审核库的 `review_translations` 表保留只读原文。通过后导出使用核定的中文题面。
+
 ## 当前阶段：基础 OJ MVP
 
 本期按 [MVP版本项目分配（软开）](MVP版本项目分配（软开）.md) 执行：A 负责前端与做题体验，B 负责业务后端并兼任集成负责人，C 负责判题与部署。该文档包含具体任务、接口约定和必验项目，排期与完成期限由项目负责人另行确定。
@@ -105,3 +111,18 @@ B 后端的完整交接说明（交付清单、A/C 待接入动作、验证边�
 ## 数据与部署
 
 PostgreSQL 是正式记录来源，Redis 是任务 broker，不能只备份 Redis。参考 `docs/DEPLOYMENT.md` 做数据库备份和恢复演练。worker 与 API 使用同一个数据库；SQLite UI 开发模式不能接到使用另一套 PostgreSQL 的 worker。
+
+## 知环 Live 实时音视频助教（云端、本机、混合模式）
+
+独立实时音视频通话服务位于 `tools/local_voice/server.py`，默认监听 [http://127.0.0.1:8791/](http://127.0.0.1:8791/)（本机打开知环面板时带有快捷入口）。采用**全双工实时通话交互**：点击「开始实时通话」后常驻免提收音，支持**随时开口插话打断**、流式低延迟语音播报，以及一键开启 **「共享屏幕（看代码/报错）」** 或 **「摄像头」** 画面（说话时自动压缩抽帧随问题发给视觉模型，不持续上传高码率视频流）。服务不写业务数据库，也不记录录音、视频帧和聊天明文日志。
+
+支持通过根目录 `.env` 中的 `VOICE_PROVIDER` 切换运行模式（未配置有效密钥或权重时显式返回 503，不返回伪造回复）：
+
+**混合语音模式（适合本机识别与朗读，复用 DeepSeek）**。设置 `VOICE_PROVIDER=hybrid`，并在服务端 `.env` 配置 `DEEPSEEK_API_KEY`。直连官方接口默认 `deepseek-flash`，也可通过 `DEEPSEEK_MODEL` 指定账号支持的模型。已有兼容文本模型配置时，可以复用完整的 `AI_BASE_URL`、`AI_API_KEY`、`AI_MODEL`，或者配置完整的 `VOICE_LLM_BASE_URL`、`VOICE_LLM_API_KEY`、`VOICE_LLM_MODEL`。以上三种来源分别作为一组使用，独立的 VOICE_LLM 配置优先。官方 DeepSeek 通话采用非深度思考模式以控制接话延迟。运行 `workspace/local-voice/runtime/bin/python tools/local_voice/server.py`，只需要下面的 Vosk 和 Piper 权重，无需加载本地 Qwen。远程对话服务只接收对话文字、用户输入的代码片段；录音和摄像头、屏幕画面不发送给远程文字模型。未配置密钥时混合模式明确停用。密钥仅存服务端，不提交 Git。
+
+1. **云端省钱多模态模式（推荐无显卡服务器，如 `2C2G` 节点）**：设置 `VOICE_PROVIDER=cloud`、`VOICE_API_BASE`（默认 `https://api.siliconflow.cn/v1`）、`VOICE_API_KEY`，默认调用 `FunAudioLLM/SenseVoiceSmall`（中英混合编程术语识别）与 `Qwen/Qwen2.5-Coder-7B-Instruct`；视觉画面支持通过 `VOICE_VLM_BASE_URL`、`VOICE_VLM_API_KEY`、`VOICE_VLM_MODEL`（默认 `Qwen/Qwen2.5-VL-7B-Instruct`，也可单独填智谱免费 `glm-4v-flash`）接入实时看屏/看摄像头能力。云端模式仅使用 Python 3.12 标准库，无需安装离线推理包，常驻内存小于 50 MB；内置本地静音零成本过滤、单句 15 秒上限、单 IP 每分钟限流（`VOICE_RPM_LIMIT`，默认 30）与每日配额硬熔断（`VOICE_DAILY_ASR_LIMIT=200`、`VOICE_DAILY_LLM_LIMIT=300`），服务端不调用付费 TTS（改用浏览器原生免费语音）。启动命令：`python tools/local_voice/server.py`。
+2. **本机离线 CPU 模式**：设置 `VOICE_PROVIDER=local`（或 `auto` 且未配置云端密钥时自动回退），运行 `workspace/local-voice/runtime/bin/python tools/local_voice/server.py`。离线模式自带实时语音通话与打断能力（本地纯文本模型不识别画面像素，开启画面时会明确提示）。首次准备 Python 3.12 独立环境时按 `tools/local_voice/requirements.txt` 安装依赖，并下载以下权重到 `workspace/local-voice/models/`（将 Vosk 解压到同名目录）：
+
+- [Vosk 中文小模型](https://alphacephei.com/vosk/models/vosk-model-small-cn-0.22.zip)
+- [Qwen2.5-1.5B-Instruct-GGUF](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF)，采用 q4_k_m 量化文件。
+- [Piper 中文 Huayan medium](https://huggingface.co/rhasspy/piper-voices/tree/main/zh/zh_CN/huayan/medium)，下载同名 ONNX 权重与 JSON 配置。Huayan 模型卡将训练数据许可列为 Unknown，本机试验权重放在忽略目录，不随项目分发。

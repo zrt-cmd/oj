@@ -3,6 +3,7 @@ import uuid
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 
 
 def join_code():
@@ -56,6 +57,12 @@ class Problem(models.Model):
         MEDIUM = 'medium', '中等'
         HARD = 'hard', '困难'
 
+    class JudgeMode(models.TextChoices):
+        EXACT = 'exact', '精确文本比对'
+        FLOAT = 'float', '浮点误差比对'
+        SPJ = 'spj', '自定义 Special Judge'
+        FUNCTIONAL = 'functional', '可信函数式评测'
+
     slug = models.SlugField(max_length=180, unique=True)
     title = models.CharField(max_length=200)
     statement = models.TextField()
@@ -64,6 +71,11 @@ class Problem(models.Model):
     constraints = models.TextField(blank=True)
     starter = models.TextField(blank=True)
     kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.STDIO)
+    judge_mode = models.CharField(max_length=20, choices=JudgeMode.choices, default=JudgeMode.EXACT)
+    float_tolerance = models.FloatField(default=1e-6)
+    checker_code = models.TextField(blank=True, default='')
+    checker_language = models.CharField(max_length=20, default='python')
+    fail_fast = models.BooleanField(default=False)
     difficulty = models.CharField(max_length=10, choices=Difficulty.choices, default=Difficulty.MEDIUM)
     tags = models.ManyToManyField(Tag, blank=True, related_name='problems')
     source = models.CharField(max_length=300, blank=True)
@@ -77,7 +89,8 @@ class Problem(models.Model):
 
     VERSIONED_FIELDS = (
         'slug', 'title', 'statement', 'input_description', 'output_description', 'constraints',
-        'starter', 'kind', 'difficulty', 'source', 'time_limit_ms', 'memory_limit_mb', 'published',
+        'starter', 'kind', 'judge_mode', 'float_tolerance', 'checker_code', 'checker_language',
+        'fail_fast', 'difficulty', 'source', 'time_limit_ms', 'memory_limit_mb', 'published',
     )
 
     def __str__(self):
@@ -95,6 +108,10 @@ class Problem(models.Model):
 
     def clean(self):
         super().clean()
+        if self.judge_mode == self.JudgeMode.FLOAT and self.float_tolerance <= 0:
+            raise ValidationError({'float_tolerance': '浮点误差容忍度必须大于 0。'})
+        if self.judge_mode == self.JudgeMode.SPJ and not self.checker_code.strip():
+            raise ValidationError({'checker_code': '自定义 Special Judge 必须提供校验器代码。'})
         # Publishing is only meaningful once the server has a hidden test.
         if self.published and self.pk and not self.cases.filter(is_public=False).exists():
             raise ValidationError({'published': '已发布题目至少需要一组私有测试。'})
@@ -106,6 +123,8 @@ class TestCase(models.Model):
     expected_stdout = models.TextField()
     position = models.PositiveIntegerField(default=0)
     is_public = models.BooleanField(default=False)
+    subtask = models.CharField(max_length=40, blank=True, default='')
+    score = models.PositiveIntegerField(default=0)
 
     class Meta:
         ordering = ['position', 'id']
@@ -141,6 +160,8 @@ class Submission(models.Model):
     verdict = models.CharField(max_length=20, blank=True)
     report = models.JSONField(null=True, blank=True)
     error = models.TextField(blank=True)
+    lease_owner = models.CharField(max_length=120, blank=True, default='')
+    lease_expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -168,6 +189,8 @@ class Run(models.Model):
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.QUEUED)
     result = models.JSONField(default=dict, blank=True)
     error = models.TextField(blank=True)
+    lease_owner = models.CharField(max_length=120, blank=True, default='')
+    lease_expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -185,5 +208,30 @@ class HintRequest(models.Model):
     status = models.CharField(max_length=16, choices=Submission.Status.choices, default=Submission.Status.QUEUED)
     answer = models.TextField(blank=True)
     error = models.TextField(blank=True)
+    lease_owner = models.CharField(max_length=120, blank=True, default='')
+    lease_expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class TaskOutbox(models.Model):
+    """Transactional outbox ensuring DB commits survive broker/process crashes."""
+    class Status(models.TextChoices):
+        PENDING = 'pending', '待投递'
+        DISPATCHED = 'dispatched', '已投递'
+        FAILED = 'failed', '投递失败'
+
+    task_name = models.CharField(max_length=120)
+    queue = models.CharField(max_length=32)
+    model_label = models.CharField(max_length=32)
+    object_id = models.CharField(max_length=64, db_index=True)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING, db_index=True)
+    attempts = models.PositiveIntegerField(default=0)
+    last_error = models.TextField(blank=True, default='')
+    next_retry_at = models.DateTimeField(default=timezone.now)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['id']
+        indexes = [models.Index(fields=['status', 'next_retry_at'])]

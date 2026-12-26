@@ -1,0 +1,202 @@
+/* 与 web/src/mati/tokens.css 的浅色主题同步。Django 的暗色变量随后加载。 */
+:root,
+html[data-theme="light"] {
+    --primary: #16467c;
+    --secondary: #16467c;
+    --accent: #0e3477;
+    --body-fg: #1f2937;
+    --body-bg: #fff;
+    --body-quiet-color: #5b6b7a;
+    --body-loud-color: #0e3477;
+    --breadcrumbs-fg: #5b6b7a;
+    --breadcrumbs-link-fg: #0f4b8e;
+    --breadcrumbs-bg: #fff;
+    --link-fg: #0f4b8e;
+    --link-hover-color: #0e3477;
+    --hairline-color: #e4e9ef;
+    --border-color: #d9d9d9;
+    --darkened-bg: #f5f7fa;
+    --selected-bg: #eef3f8;
+    --selected-row: #e8f0fa;
+    --header-bg: var(--body-bg);
+    --header-color: var(--body-fg);
+    --header-link-color: var(--body-fg);
+    --button-bg: #16467c;
+    --button-hover-bg: #0f4b8e;
+    --default-button-bg: var(--button-bg);
+    --default-button-hover-bg: var(--button-hover-bg);
+    --object-tools-bg: var(--button-bg);
+    --object-tools-hover-bg: var(--button-hover-bg);
+    --font-family-primary: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --font-family-monospace: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+    --zh-admin-radius: 8px;
+    --zh-admin-gutter: clamp(16px, 3vw, 32px);
+}
+
+body {
+    background: var(--darkened-bg);
+}
+
+body #header {
+    box-sizing: border-box;
+    flex-shrink: 0;
+    min-height: 60px;
+    gap: 12px;
+    padding: 10px var(--zh-admin-gutter);
+    border-bottom: 1px solid var(--hairline-color);
+}
+
+#header #branding {
+    align-items: center;
+    gap: 12px;
+}
+
+#header #site-name {
+    margin: 0;
+}
+
+#site-name a.zh-admin-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--body-fg);
+    font-size: 14px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.zh-admin-brand img {
+    display: block;
+    width: auto;
+}
+
+html[data-theme="dark"] .zh-admin-brand img {
+    filter: brightness(0) invert(1);
+}
+
+@media (prefers-color-scheme: dark) {
+    html[data-theme="auto"] .zh-admin-brand img { filter: brightness(0) invert(1); }
+}
+
+.zh-admin-mark { height: 26px; }
+.zh-admin-wordmark { height: 17px; }
+
+.zh-admin-brand span {
+    border-inline-start: 1px solid var(--border-color);
+    padding-inline-start: 10px;
+}
+
+#header #user-tools,
+#header #logout-form button {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+#container .breadcrumbs {
+    border-bottom: 1px solid var(--hairline-color);
+    padding-inline: var(--zh-admin-gutter);
+}
+
+body #content h1 {
+    color: var(--body-loud-color);
+    font-size: 24px;
+    font-weight: 750;
+}
+
+body.dashboard #content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(230px, 280px);
+    align-items: start;
+    gap: 20px;
+    width: auto;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px var(--zh-admin-gutter);
+}
+
+body.dashboard #content > h1 {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+.dashboard #content > br.clear { display: none; }
+
+.dashboard #content #content-related {
+    float: none;
+    width: auto;
+    margin: 0;
+    background: var(--body-bg);
+    border: 1px solid var(--hairline-color);
+    border-radius: var(--zh-admin-radius);
+}
+
+.dashboard #content-main .module,
+.change-form #content-main fieldset.module,
+body.change-list #changelist {
+    border: 1px solid var(--hairline-color);
+    border-radius: var(--zh-admin-radius);
+    background: var(--body-bg);
+}
+
+.dashboard #content-main .module { overflow: hidden; }
+
+#content-main .module caption,
+#content-main .module h2,
+#nav-sidebar .module caption {
+    background: var(--darkened-bg);
+    border-bottom: 1px solid var(--hairline-color);
+    color: var(--body-loud-color);
+    font-weight: 700;
+}
+
+.module caption a.section:link,
+.module caption a.section:visited {
+    color: var(--link-fg);
+}
+
+body.login { padding: 0; }
+
+body.login > #container {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+}
+
+body.login #header {
+    justify-content: flex-start;
+    padding: 10px var(--zh-admin-gutter);
+}
+
+body.login #content {
+    box-sizing: border-box;
+    width: min(calc(100% - 32px), 480px);
+    margin: clamp(32px, 9vh, 96px) auto 32px;
+    padding: clamp(24px, 5vw, 40px);
+    border: 1px solid var(--hairline-color);
+    border-radius: 12px;
+    background: var(--body-bg);
+}
+
+body.login #login-form :is(#id_username, #id_password) {
+    padding: 11px 12px;
+    border-radius: var(--zh-admin-radius);
+}
+
+body.login #login-form .submit-row input {
+    width: 100%;
+    padding: 11px 18px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 650;
+}
+
+@media (max-width: 767px) {
+    body.dashboard #content { grid-template-columns: minmax(0, 1fr); }
+}
