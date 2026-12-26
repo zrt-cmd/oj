@@ -274,6 +274,7 @@
   }
 </style>
 
+<!-- 顶部状态栏：品牌名、通话计时、当前运行模式/视觉能力/今日剩余额度 -->
 <header class="topbar">
   <div class="brand">
     <h1>知环 Live</h1>
@@ -286,8 +287,10 @@
   </div>
 </header>
 
+<!-- 中间主工作区：左侧实时通话舞台 + 右侧可折叠的字幕和键盘输入抽屉 -->
 <div class="workspace">
   <section class="stage" aria-label="实时通话区">
+    <!-- 右上角画中画预览框：开启共享屏幕或摄像头时显示，说话时自动从这里抽帧发给视觉模型 -->
     <div id="video-pip" hidden>
       <video id="preview-video" autoplay playsinline muted></video>
       <div class="video-bar">
@@ -296,15 +299,19 @@
       </div>
     </div>
 
+    <!-- 动态声音波形球（由 voice.js 的 startOrbVisualizer 实时绘制） -->
     <canvas id="orb" width="360" height="360" aria-hidden="true"></canvas>
+    <!-- 当前通话状态提示条（空闲 / 正在听 / 思考中 / 正在说话 / 报错提醒） -->
     <p id="status" role="status">点击下方「开始实时通话」，就像打电话一样直接开口聊，随时可插话打断。</p>
 
+    <!-- 实时字幕卡片：显示你或知环当前正在说的话 -->
     <div class="caption-card" aria-live="polite">
       <span id="caption-speaker">知环</span>
       <p id="caption-text">你可以开启「共享屏幕」让我看着你的代码编辑器边看边聊，或开启「摄像头」展示草稿纸。</p>
     </div>
   </section>
 
+  <!-- 右侧抽屉：完整历史字幕记录 + 可选粘贴代码框 + 键盘文字输入 -->
   <aside id="drawer" hidden aria-label="字幕记录与键盘输入">
     <div class="drawer-head">
       <h2>字幕记录与键盘输入</h2>
@@ -319,6 +326,7 @@
   </aside>
 </div>
 
+<!-- 底部通话控制栏：拨号/挂断、静音、共享屏幕、摄像头、开关字幕抽屉 -->
 <footer class="dock" aria-label="通话控制栏">
   <button type="button" id="btn-call" data-active="0">📞 开始实时通话</button>
   <button type="button" id="btn-mute" disabled data-muted="0">🎙️ 静音</button>
@@ -327,6 +335,8 @@
   <button type="button" id="btn-drawer" data-active="0">💬 字幕与键盘</button>
 </footer>
 
+<!-- 隐藏画布：专门用来把 video 里的当前画面缩放到合适尺寸并转成 JPEG 发给后端 -->
 <canvas id="frame-canvas" hidden></canvas>
+<!-- 加载前端主控逻辑 voice.js -->
 <script type="module" src="/voice.js"></script>
 </html>

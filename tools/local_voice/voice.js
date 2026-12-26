@@ -1,15 +1,28 @@
+// ============================================================================
+// 知环 Live 前端主控脚本（运行在浏览器主线程）
+// 整体工作流程：
+// 1. 页面打开时请求 /health，知道后端当前是云端/本机/混合模式，以及支不支持看图
+// 2. 点击「开始实时通话」后，打开麦克风并挂上 capture.js 检测人声
+// 3. 人一开口 -> 立刻打断 AI 当前说话（全双工插话）
+// 4. 人说完停顿 -> 把录音发给后端 /listen 转文字 -> 截取当前屏幕/摄像头画面 -> 发给 /answer
+// 5. 后端一句一句流式返回答案 -> SpeechPipeline 边收边读出来（同时更新字幕和波形球）
+// ============================================================================
+
+// 快捷获取页面元素的小工具，例如 $("btn-call") 等价于 document.getElementById("btn-call")
 const $ = id => document.getElementById(id);
 
-let serverInfo = { ready: false, mode: "disabled", vision_ready: false, server_tts: false };
-let inCall = false, muted = false, callSession = 0, callTimer = null, callStartedAt = 0;
-let micCtx = null, micStream = null, micNode = null;
-let outCtx = null, currentAudioSrc = null, currentAnalyser = null;
-let videoStream = null, videoSource = ""; // "" | "camera" | "screen"
-let activeTurn = null;
-let callState = "idle"; // "idle" | "listening" | "thinking" | "speaking"
-let micLevel = 0, smoothLevel = 0;
-const history = [];
+// ---------- 全局运行状态 ----------
+let serverInfo = { ready: false, mode: "disabled", vision_ready: false, server_tts: false }; // 后端健康检查返回的能力信息
+let inCall = false, muted = false, callSession = 0, callTimer = null, callStartedAt = 0;     // 通话开关、静音、会话版本号（防并发串台）、计时器
+let micCtx = null, micStream = null, micNode = null;                                         // 麦克风录音相关对象
+let outCtx = null, currentAudioSrc = null, currentAnalyser = null;                           // 播报后端 WAV 语音和音量分析器
+let videoStream = null, videoSource = ""; // 当前开启的视频源："" | "camera"（摄像头） | "screen"（共享屏幕）
+let activeTurn = null;                    // 当前正在进行的这一轮对话的 AbortController（用于随时打断请求）
+let callState = "idle";                   // 界面状态："idle"空闲 | "listening"在听 | "thinking"思考中 | "speaking"在说
+let micLevel = 0, smoothLevel = 0;        // 麦克风实时音量 & 平滑后的动画能量值
+const history = [];                       // 最近几轮对话历史（最多保留 6 条，发给大模型当上下文）
 
+// 把代码符号和 Markdown 清洗成适合语音朗读的中文口语（比如把 <= 读成“小于等于”）
 export function normalizeForSpeech(raw) {
   return String(raw || "")
     .replace(/```[\s\S]*?```/g, "，请看字幕里的代码，")
@@ -29,6 +42,9 @@ export function normalizeForSpeech(raw) {
     .trim();
 }
 
+// ---------- 界面状态与顶部徽章更新 ----------
+
+// 切换通话状态（idle/listening/thinking/speaking）并更新中间提示文字
 function setState(next, hint, warn = false) {
   callState = next;
   document.body.dataset.state = next;
@@ -37,11 +53,13 @@ function setState(next, hint, warn = false) {
   el.dataset.warn = warn ? "1" : "0";
 }
 
+// 更新中间大字幕卡片上的说话人和文字
 function setCaption(speaker, text) {
   $("caption-speaker").textContent = speaker;
   $("caption-text").textContent = text;
 }
 
+// 每秒刷新一次左上角的通话时长（00:00）
 function updateClock() {
   if (!inCall) {
     $("call-timer").textContent = "未通话";
@@ -53,6 +71,7 @@ function updateClock() {
   $("call-timer").textContent = `${mm}:${ss}`;
 }
 
+// 根据 /health 返回的信息，刷新顶部三个状态徽章（运行模式、视觉能力、今日额度）
 function updateBadges(info) {
   if (!info) return;
   const modeEl = $("mode-badge");
@@ -91,6 +110,7 @@ function updateBadges(info) {
   }
 }
 
+// 启动时调用后端 /health 接口，探测服务是否配置好
 async function refreshHealth() {
   try {
     const res = await fetch("/health", { cache: "no-store" });
@@ -105,6 +125,9 @@ async function refreshHealth() {
   }
 }
 
+// ---------- 语音播放与随时打断 ----------
+
+// 确保浏览器音频输出上下文已激活（浏览器要求用户点击后才能出声）
 async function ensureOutputAudio() {
   if (!outCtx || outCtx.state === "closed") {
     outCtx = new AudioContext();
@@ -114,6 +137,7 @@ async function ensureOutputAudio() {
   }
 }
 
+// 立刻停止当前正在播放的语音（无论是浏览器自带朗读还是后端 WAV）
 function stopPlayback() {
   if ("speechSynthesis" in window) {
     window.speechSynthesis.cancel();
@@ -126,12 +150,14 @@ function stopPlayback() {
   currentAnalyser = null;
 }
 
+// 打断当前整轮对话：取消未完成的网络请求 + 立刻闭嘴
 function interruptTurn() {
   activeTurn?.abort();
   activeTurn = null;
   stopPlayback();
 }
 
+// 从浏览器自带语音库里挑一个最自然的中文发音人（云端省钱模式用）
 function pickChineseVoice() {
   if (!("speechSynthesis" in window)) return null;
   const voices = window.speechSynthesis.getVoices() || [];
@@ -143,6 +169,7 @@ function pickChineseVoice() {
   );
 }
 
+// 统一封装 POST 请求（raw=true 时传二进制录音，false 时传 JSON）
 async function api(path, body, signal, raw = false) {
   const response = await fetch(path, {
     method: "POST",
@@ -162,7 +189,7 @@ async function api(path, body, signal, raw = false) {
   return response;
 }
 
-// Pipelined speech player: prefetches next sentence WAV in local mode while current sentence plays!
+// 流水线语音播放器：后端每吐出一句文字就入队，一边播当前句，一边预请求下一句的 WAV（大幅降低卡顿）
 class SpeechPipeline {
   constructor(signal) {
     this.signal = signal;
@@ -259,6 +286,7 @@ class SpeechPipeline {
   }
 }
 
+// 往右侧抽屉的聊天记录里追加一条消息，并返回文本节点方便流式逐字追加
 function appendTranscript(who, text, tag = "") {
   const row = document.createElement("div");
   row.className = who === "知环" ? "msg msg-ai" : "msg msg-me";
@@ -274,6 +302,10 @@ function appendTranscript(who, text, tag = "") {
   return node;
 }
 
+// ---------- 视频画面采集（共享屏幕 / 摄像头） ----------
+
+// 从画中画 <video> 里抓拍一帧静态图，按比例缩放到合适大小并压缩为 JPEG Base64
+// 这样只在你提问那一瞬间传一张清晰截图，不持续推高码率视频流，省流量又快
 function captureVideoFrame() {
   const video = $("preview-video");
   if (!videoStream || !video || video.readyState < 2 || !video.videoWidth) {
@@ -292,6 +324,7 @@ function captureVideoFrame() {
   return { image: dataUrl, visual_source: videoSource };
 }
 
+// 关闭当前屏幕共享或摄像头并释放硬件占用
 function stopVideo() {
   videoStream?.getTracks().forEach(t => t.stop());
   videoStream = null;
@@ -303,6 +336,7 @@ function stopVideo() {
   $("btn-screen").dataset.active = "0";
 }
 
+// 切换开启/关闭“共享屏幕”或“摄像头”
 async function toggleVideo(kind) {
   if (videoSource === kind) {
     stopVideo();
@@ -337,14 +371,17 @@ async function toggleVideo(kind) {
   }
 }
 
+// ---------- 核心对话主流程（一轮完整问答） ----------
+// isAudio=true 表示来自麦克风录音（先发 /listen 转文字）；false 表示来自键盘打字
 async function handleTurn(value, isAudio = false) {
-  interruptTurn();
+  interruptTurn(); // 开始新一轮前，先把上一轮没说完的彻底打断
   activeTurn = new AbortController();
   const signal = activeTurn.signal;
   let question = "";
   let spokenReply = "";
 
   try {
+    // 第 1 步：拿到用户的文字问题（语音先调 /listen 做语音识别 ASR）
     if (isAudio) {
       setState("thinking", "正在听清你的问题…");
       const res = await api("/listen", value, signal, true);
@@ -360,12 +397,14 @@ async function handleTurn(value, isAudio = false) {
       return;
     }
 
+    // 第 2 步：如果开了屏幕共享或摄像头，顺手抓拍当前画面一帧
     const frame = captureVideoFrame();
     const tag = frame.visual_source === "screen" ? "附屏幕画面" : frame.visual_source === "camera" ? "附摄像头画面" : "";
     appendTranscript("你", question, tag);
     setCaption("你", question);
     setState("thinking", frame.image ? "知环正在结合画面思考…" : "知环正在思考…");
 
+    // 第 3 步：组装最近 6 条历史对话 + 可选代码框 + 可选视频截图，发给后端 /answer
     const turns = [...history.slice(-6), { role: "user", content: question.slice(0, 800) }];
     const code = $("code-input").value.trim().slice(0, 4000);
     const res = await api(
@@ -374,6 +413,7 @@ async function handleTurn(value, isAudio = false) {
       signal
     );
 
+    // 第 4 步：流式读取后端返回的 NDJSON（每行是一个 JSON 包），收到一句就立刻更新字幕并开始朗读
     const aiNode = appendTranscript("知环", "");
     const speech = new SpeechPipeline(signal);
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -428,6 +468,9 @@ async function handleTurn(value, isAudio = false) {
   }
 }
 
+// ---------- 通话生命周期（接通 / 挂断 / 静音） ----------
+
+// 点击「开始实时通话」：申请麦克风权限（开启回声消除和降噪），挂载 capture.js 音频处理器
 async function startCall() {
   const mySession = ++callSession;
   try {
@@ -451,6 +494,10 @@ async function startCall() {
     silent.gain.value = 0;
     src.connect(micNode).connect(silent).connect(micCtx.destination);
 
+    // 监听 capture.js 从音频线程发来的 3 种事件：
+    // - level：实时音量，用来驱动球体动画
+    // - speech_start：用户刚开口，立刻打断 AI 说话
+    // - utterance：用户说完一句了，把整段音频交给 handleTurn 处理
     micNode.port.onmessage = ({ data }) => {
       if (mySession !== callSession) return;
       if (data.type === "level") {
@@ -489,6 +536,7 @@ async function startCall() {
   }
 }
 
+// 挂断通话：停止计时、打断对话、关闭视频流和麦克风，彻底释放设备
 async function endCall() {
   callSession++;
   inCall = false;
@@ -517,6 +565,7 @@ async function endCall() {
   setState("idle", "通话已结束，麦克风与画面均已释放。");
 }
 
+// 切换麦克风静音（通知 capture.js 暂停检测，但不断开通话）
 function toggleMute() {
   if (!inCall || !micNode) return;
   muted = !muted;
@@ -530,7 +579,8 @@ function toggleMute() {
   }
 }
 
-// 60fps fluid reactive orb visualization (responds to real mic & AI speech energy)
+// ---------- 中间发光球动画（60fps Canvas 绘图） ----------
+// 会根据当前状态变色，并随麦克风音量或 AI 说话声音实时起伏波动
 function startOrbVisualizer() {
   const canvas = $("orb");
   const ctx = canvas.getContext("2d");
@@ -624,7 +674,7 @@ function startOrbVisualizer() {
   requestAnimationFrame(draw);
 }
 
-// Event bindings
+// ---------- 页面按钮事件绑定与初始化启动 ----------
 if ("speechSynthesis" in window) {
   window.speechSynthesis.onvoiceschanged = () => pickChineseVoice();
 }
